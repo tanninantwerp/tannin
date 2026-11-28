@@ -1,10 +1,11 @@
 # Tannin: status
 
-**Updated:** 2026-11-27 19:40 CET (Cyprus and Slovakia added to the wine country filter; web Worker deployed by Sacha).
+**Updated:** 2026-11-29 00:40 CET (My PIN page is PR #13; admin deploy with PR #9 and #13 waits on Sacha).
 
 ## State
+- **My PIN page (PR #13, 2026-11-29; NOT MERGED, NOT DEPLOYED):** /account lets anyone signed in change their own PIN (current PIN checked by signing in again, then `auth.updateUser`). Reached from the username in the admin header and a My PIN button on the hub. Other people's PINs stay on People, behind `people`. Typecheck, lint and admin build pass; not yet tried signed in.
 - **Wine country filter (2026-11-27, web deployed):** Cyprus and Slovakia added to `COUNTRIES` (packages/core/src/origin.ts) and `WINE_COUNTRIES` (wines.ts) + test. Only apps/web uses this list. Checked live: both in the dropdown on /wine and /nl/wijnkaart, nothing under 'Not filed by country'. szaidman55 is now a collaborator (Write) on this repo. Open: Vouni Panayia 'Woman in the Wine Press' still has region 'Cyprus' (should be empty); off-menu wines not yet searched for other Cypriot bottles.
-- **Print menus printed blank (fixed in PR #9, 2026-11-26; NOT DEPLOYED YET: deploy admin from the Mac):** a print rule for the shopping list (`body * { visibility: hidden }` in admin globals.css) hid every print page. Now scoped to pages with `.order-print`, and print.css forces `.print-root` visible. Checked with a headless print of the food menu.
+- **Print menus printed blank (fixed in PR #9, 2026-11-26, on main; NOT DEPLOYED YET, the 2026-11-29 deploy attempt was blocked by the Mac's auto-mode check):** a print rule for the shopping list (`body * { visibility: hidden }` in admin globals.css) hid every print page. Now scoped to pages with `.order-print`, and print.css forces `.print-root` visible. Checked with a headless print of the food menu.
 - **Printed food menu fix (PR #7, admin deployed 2026-11-26):** on two-line dishes the price now follows the last word instead of sitting at the far right. The print QR ('Scan me for drinks') now points to ta-nnin.be/drinks; it pointed to the Vercel demo before, so cards printed earlier open the demo's bar list.
 - **Menus updated to November 2026 on 2026-11-26** (food PDF 'MENU TANNIN NOV 26', wine list 'Winelist to print NOVEMBER 2026', bar list from the one2three QR menu). Food: 9 new, 4 changed, 10 off the menu (afterhours untouched). Bar: 20 new, 24 off. Wine: 224 on the list (72 new), 55 off; countries/regions cleaned for listed bottles. Nothing deleted. Change list and the exact SQL: project files `menu-update-2026-11/`. Checked live: /menu, /wine, /drinks show new items and not the hidden ones.
 - **'Not on the menu' flag (PR #5, migration 0056 run on live):** `on_menu` on `menu_items`, `drinks`, `wines`. Off-menu rows are hidden on the website and print pages; admin keeps them (Food/Bar: Hide button + folded 'Not on the menu' list with Put back; Wine: filter + 'Off the menu'/'Put back on menu'). Sold out still means 'greyed out tonight'.
@@ -27,6 +28,7 @@
 - Tested on Free: a real Stripe test purchase (voucher 10007, 150 EUR, 2026-11-25) was activated by the new webhook, so payment + confirmation work. **The voucher PDF download fails on Free**: 5 of 12 parallel downloads hit `exceededCpu` (503) on fresh isolates; warm ones work (about 0.5 s). Sacha's own download failed this way. Fixed by Workers Paid (bought 2026-11-25 on Sacha's card, monthly; swap to the owner's card in Billing > Payment info): 24 of 24 parallel downloads OK. Stripe webhook rejects unsigned calls (400); admin voucher PDF refuses without login (403). Instagram sync runs but says no Instagram account is connected in the database: that is true on Vercel too (no INSTAGRAM_APP_ID/SECRET anywhere), so it has not been syncing.
 
 ## Needs Sacha
+- Merge PR #13 (My PIN), then deploy admin from a fresh clone of main (command in Watch out). Then check food, wine and after-hours print and try My PIN.
 0. Try Admin > Texts and Admin > Pages signed in (incl. one Translate click).
 1. Later: move the Workers Paid billing to the owner's card.
 4. Hero decision (CE-LLAR logo, old branch `cellar-logo` in szaidman55/Tannin; not copied here).
@@ -44,5 +46,6 @@
 - The Mac deploy clone `~/Documents/GitHub/tannin-cloudflare` is BEHIND main (no content editor; local uncommitted changes equal what is on main). Deploying from it as it is would remove the editor. The 2026-11-25 deploy was done from a fresh clone of main in /tmp: `source ~/.config/tannin-cf/build-env.sh`, `npm ci --include=dev`, `npm run cf:deploy` in apps/web then apps/admin. Bring that clone up to main before using it again.
 - In the old repo `szaidman55/Tannin`, pushing `main` deploys Vercel (the demo, old database). `secrets/web.env`/`admin.env` still hold the OLD Supabase secret key (the copy scripts use it); the live key is `NEW_SUPABASE_SECRET_KEY` in `secrets/supabase.env`. DB copy scripts: `~/.config/tannin-cf/dbtool` on the Mac. This repo deploys nothing yet.
 - Commit messages and files carry no co-author trailers, session links or tool names.
-- Worktree branches are never pushed as they are: rename or merge first.
+- Worktree branches are never pushed as they are: rename or merge first. This repo is PUBLIC, so branch names carry no tool names either.
+- Admin deploy (Mac): `rm -rf ~/tannin-deploy && gh repo clone tanninantwerp/tannin ~/tannin-deploy && cd ~/tannin-deploy && npm ci --include=dev && cd apps/admin && source ~/.config/tannin-cf/build-env.sh && npm run cf:deploy`. Auto mode blocks deploys and merges, so Sacha runs them.
 - Never write secrets, keys or payment details here.
