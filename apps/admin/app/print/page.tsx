@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { readHub } from '@/lib/hub';
 
 const MENUS = [
-  { href: '/print/food', title: 'Food menu', sub: 'A5 portrait · recto/verso' },
+  { href: '/print/food', title: 'Food menu', sub: 'A4 landscape · fold to A5' },
   { href: '/print/night', title: 'Afterhours menu', sub: 'A5 portrait · single side' },
   { href: '/print/wine', title: 'Wine list', sub: 'A4 portrait · by section' },
 ];
@@ -34,8 +34,8 @@ export default function PrintHub() {
       </Link>
       <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Print menus</h1>
       <p style={{ marginTop: '0.4rem', color: '#b8b2a6', fontSize: '0.9rem' }}>
-        Each opens a print-ready page built from the live menu. Click Print on it, pick the paper
-        size shown, and set margins to “Default”.
+        Each opens a print-ready page built from the live menu. Tap Print on it: a PDF opens in
+        the right size and orientation, ready to print on the paper shown.
       </p>
       <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
         {MENUS.map((m) => (
