@@ -1,6 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { sheetsToPdf } from './pdf';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPrice, type MenuItem, type MenuSection } from '@tannin/core';
 
@@ -9,20 +11,49 @@ export function drinksUrl(): string {
   return 'https://ta-nnin.be/drinks';
 }
 
-/** Screen-only bar across the top: a Print button and a size reminder. */
+/**
+ * Screen-only bar across the top.
+ *
+ * Print builds a PDF of the sheets and opens it, and the PDF is what gets
+ * printed. Printing the web page directly works in Chrome on a computer, but
+ * Safari on iPad and iPhone prints it portrait with the address and date in
+ * the margins (see `pdf.ts`). The PDF prints the same everywhere.
+ */
 export function PrintToolbar({ title, size }: { title: string; size: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function openPdf() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    // Open the tab now, while the tap still counts: Safari blocks a window
+    // opened after the PDF is built, because by then the tap is over.
+    const tab = window.open('', '_blank');
+    try {
+      const url = URL.createObjectURL(await sheetsToPdf(size));
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
+    } catch (e) {
+      tab?.close();
+      setError(e instanceof Error ? e.message : 'Could not build the PDF.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="print-toolbar no-print">
       <Link href="/print" className="print-back">
         ← Back
       </Link>
-      <button className="print-btn" onClick={() => window.print()}>
-        Print
+      <button className="print-btn" onClick={openPdf} disabled={busy}>
+        {busy ? 'Preparing…' : 'Print'}
       </button>
       <span style={{ fontWeight: 700 }}>{title}</span>
       <span className="print-hint">
-        {size} · in the print dialog set paper to {size.split(' ')[0]} and margins to “Default”. Prints
-        on your coloured stock - no background is printed.
+        {error ??
+          `${size} · opens a PDF: print it from there (Share > Print on iPad) on ${size.split(' ')[0]} paper. Prints on your coloured stock - no background is printed.`}
       </span>
     </div>
   );
