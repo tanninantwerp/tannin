@@ -54,6 +54,12 @@ const TABS: { href: string; label: string; needs: Permission[] }[] = [
 ];
 
 /**
+ * Tiles everyone signed in gets, whatever their permissions. Your own PIN is
+ * yours to change; setting somebody else's stays behind People.
+ */
+const EVERYONE_TABS: { href: string; label: string }[] = [{ href: '/account', label: 'My PIN' }];
+
+/**
  * The tiles that belong to the in-house reservation system.
  *
  * Ta-nnin books through Zenchef, so the hub does not show these. Closures stays on both: it is how the bar marks a day it is
@@ -203,7 +209,7 @@ export function AuthGate({
    * The password lives in Supabase Auth and nowhere else - not in this repo,
    * not in an env var, not in a config file. Supabase hashes it and this
    * component never sees anything but what the person at the keyboard typed.
-   * Changing it is a job for the Supabase dashboard, not a deploy.
+   * Anyone changes their own on My PIN (/account); People can set anyone's.
    */
   async function signIn(e: React.SyntheticEvent) {
     e.preventDefault();
@@ -349,11 +355,12 @@ export function AuthGate({
     );
   }
 
-  const tabs = TABS.filter(
+  const permitted = TABS.filter(
     (tab) =>
       !RESERVATION_TABS.includes(tab.href) &&
       tab.needs.some((p) => state.permissions.includes(p)),
   );
+  const tabs = [...permitted, ...EVERYONE_TABS];
 
   return (
     <>
@@ -370,9 +377,14 @@ export function AuthGate({
             {/* A request that came in while nobody was watching, made obvious on
                 every screen - the same `bookings` permission the Tonight tile needs. */}
             {state.permissions.includes('bookings') && <PendingBadge />}
-            <span className="truncate text-[0.75rem] text-[var(--text-muted)]">
+            {/* Your name is the way to your own PIN, from every page. */}
+            <Link
+              href="/account"
+              title="Change my PIN"
+              className="truncate text-[0.75rem] text-[var(--text-muted)] underline-offset-2 hover:underline"
+            >
               {displayIdentity(state.email)}
-            </span>
+            </Link>
             <ThemeToggle />
             <button onClick={signOut} className="btn btn-quiet min-h-11 px-4">
               Sign out
@@ -383,32 +395,31 @@ export function AuthGate({
 
       {variant === 'hub' ? (
         <main className="mx-auto max-w-md px-4 py-8">
-          {tabs.length > 0 ? (
-            /*
+          {permitted.length === 0 && (
+            <p className="mb-4 text-sm text-[var(--text-muted)]">
+              Nothing else here yet - someone with People access has to give you a permission first.
+            </p>
+          )}
+          {/*
              * Big tiles, not a row of small caps. This is used one-handed, on
              * a phone, by somebody holding something else - min-h-28 with
              * min-h-11 (~44px) worth of tap target is the smallest a thumb
              * reliably finds, and two columns keep every tile reachable
              * without scrolling on a phone screen.
-             */
-            <nav className="grid grid-cols-2 gap-3">
-              {tabs.map((tab) => (
-                <a
-                  key={tab.href}
-                  href={tab.href}
-                  className="card relative flex min-h-28 flex-col items-center justify-center gap-1 px-4 py-6 text-center text-[0.85rem] font-medium uppercase tracking-[0.1em]"
-                >
-                  {tab.label}
-                  {tab.href === '/bookings' && <NewEventsBadge scope="today" />}
-                  {tab.href === '/reservations' && <NewEventsBadge scope="reservations" />}
-                </a>
-              ))}
-            </nav>
-          ) : (
-            <p className="text-sm text-[var(--text-muted)]">
-              Nothing here yet - someone with People access has to give you a permission first.
-            </p>
-          )}
+             */}
+          <nav className="grid grid-cols-2 gap-3">
+            {tabs.map((tab) => (
+              <a
+                key={tab.href}
+                href={tab.href}
+                className="card relative flex min-h-28 flex-col items-center justify-center gap-1 px-4 py-6 text-center text-[0.85rem] font-medium uppercase tracking-[0.1em]"
+              >
+                {tab.label}
+                {tab.href === '/bookings' && <NewEventsBadge scope="today" />}
+                {tab.href === '/reservations' && <NewEventsBadge scope="reservations" />}
+              </a>
+            ))}
+          </nav>
         </main>
       ) : (
         <>
