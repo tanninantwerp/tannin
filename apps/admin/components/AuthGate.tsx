@@ -203,7 +203,8 @@ export function AuthGate({
    * The password lives in Supabase Auth and nowhere else - not in this repo,
    * not in an env var, not in a config file. Supabase hashes it and this
    * component never sees anything but what the person at the keyboard typed.
-   * Changing it is a job for the Supabase dashboard, not a deploy.
+   * Anyone signed in changes their own on /account (My PIN); someone with
+   * `people` can set anyone's on the People screen.
    */
   async function signIn(e: React.SyntheticEvent) {
     e.preventDefault();
@@ -370,9 +371,15 @@ export function AuthGate({
             {/* A request that came in while nobody was watching, made obvious on
                 every screen - the same `bookings` permission the Tonight tile needs. */}
             {state.permissions.includes('bookings') && <PendingBadge />}
-            <span className="truncate text-[0.75rem] text-[var(--text-muted)]">
+            {/* Your own name opens My PIN, for everyone: changing your own PIN
+                needs no permission. */}
+            <Link
+              href="/account"
+              title="Change my PIN"
+              className="truncate text-[0.75rem] text-[var(--text-muted)] underline-offset-2 hover:underline"
+            >
               {displayIdentity(state.email)}
-            </span>
+            </Link>
             <ThemeToggle />
             <button onClick={signOut} className="btn btn-quiet min-h-11 px-4">
               Sign out
@@ -409,6 +416,10 @@ export function AuthGate({
               Nothing here yet - someone with People access has to give you a permission first.
             </p>
           )}
+          {/* Everyone gets this, whatever their permissions. */}
+          <a href="/account" className="btn btn-quiet mt-6 flex min-h-11 w-full items-center justify-center">
+            My PIN
+          </a>
         </main>
       ) : (
         <>
