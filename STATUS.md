@@ -1,9 +1,9 @@
 # Tannin: status
 
-**Updated:** 2026-11-29 00:30 CET (PR #12: every admin user can change their own PIN; not merged or deployed yet).
+**Updated:** 2026-11-29 00:30 CET (PR #12 merged: every admin user can change their own PIN; admin NOT deployed yet).
 
 ## State
-- **Own PIN change (PR #12, draft, NOT MERGED/DEPLOYED, 2026-11-29):** new admin page /account ('My PIN'), via a hub tile everyone sees and the username in the header. Checks the current PIN by signing in with it, then `auth.updateUser` with the user's own session (no service key). Setting someone else's PIN stays People-only (`PUT /api/staff`). tsc + eslint pass; not yet tried signed in. Next: merge, deploy admin from the Mac, try it with a non-People user.
+- **Own PIN change (PR #12, merged 2026-11-29; NOT DEPLOYED: deploy admin from the Mac):** new admin page /account ('My PIN'), via a hub tile everyone sees and the username in the header. Checks the current PIN by signing in with it, then `auth.updateUser` with the user's own session (no service key). Setting someone else's PIN stays People-only (`PUT /api/staff`). tsc + eslint pass; not yet tried signed in. Next: deploy admin, try it with a non-People user.
 - **Wine country filter (2026-11-27, web deployed):** Cyprus and Slovakia added to `COUNTRIES` (packages/core/src/origin.ts) and `WINE_COUNTRIES` (wines.ts) + test. Only apps/web uses this list. Checked live: both in the dropdown on /wine and /nl/wijnkaart, nothing under 'Not filed by country'. szaidman55 is now a collaborator (Write) on this repo. Open: Vouni Panayia 'Woman in the Wine Press' still has region 'Cyprus' (should be empty); off-menu wines not yet searched for other Cypriot bottles.
 - **Print menus printed blank (fixed in PR #9, 2026-11-26; NOT DEPLOYED YET: deploy admin from the Mac):** a print rule for the shopping list (`body * { visibility: hidden }` in admin globals.css) hid every print page. Now scoped to pages with `.order-print`, and print.css forces `.print-root` visible. Checked with a headless print of the food menu.
 - **Printed food menu fix (PR #7, admin deployed 2026-11-26):** on two-line dishes the price now follows the last word instead of sitting at the far right. The print QR ('Scan me for drinks') now points to ta-nnin.be/drinks; it pointed to the Vercel demo before, so cards printed earlier open the demo's bar list.
@@ -28,7 +28,7 @@
 - Tested on Free: a real Stripe test purchase (voucher 10007, 150 EUR, 2026-11-25) was activated by the new webhook, so payment + confirmation work. **The voucher PDF download fails on Free**: 5 of 12 parallel downloads hit `exceededCpu` (503) on fresh isolates; warm ones work (about 0.5 s). Sacha's own download failed this way. Fixed by Workers Paid (bought 2026-11-25 on Sacha's card, monthly; swap to the owner's card in Billing > Payment info): 24 of 24 parallel downloads OK. Stripe webhook rejects unsigned calls (400); admin voucher PDF refuses without login (403). Instagram sync runs but says no Instagram account is connected in the database: that is true on Vercel too (no INSTAGRAM_APP_ID/SECRET anywhere), so it has not been syncing.
 
 ## Needs Sacha
-- Review/merge PR #12 (My PIN), deploy admin, then try a PIN change with a user without People rights.
+- Deploy admin (PR #12 My PIN is merged but not live), then try a PIN change with a user without People rights.
 0. Try Admin > Texts and Admin > Pages signed in (incl. one Translate click).
 1. Later: move the Workers Paid billing to the owner's card.
 4. Hero decision (CE-LLAR logo, old branch `cellar-logo` in szaidman55/Tannin; not copied here).
