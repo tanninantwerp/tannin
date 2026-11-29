@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { sheetsToPdf } from './pdf';
 import { QRCodeSVG } from 'qrcode.react';
@@ -14,46 +14,75 @@ export function drinksUrl(): string {
 /**
  * Screen-only bar across the top.
  *
- * Print builds a PDF of the sheets and opens it, and the PDF is what gets
- * printed. Printing the web page directly works in Chrome on a computer, but
- * Safari on iPad and iPhone prints it portrait with the address and date in
- * the margins (see `pdf.ts`). The PDF prints the same everywhere.
+ * The PDF of the sheets is built as soon as the menu is on screen, so Print is
+ * a plain link to it: one tap opens the finished PDF in a new tab, ready for
+ * Share > Print. Printing the web page itself works in Chrome on a computer,
+ * but Safari on iPad and iPhone prints it portrait with the address and date
+ * in the margins (see `pdf.ts`). The PDF prints the same everywhere.
+ *
+ * Building it on tap instead does not work on iPad: Safari only opens a tab
+ * straight from a tap, so the tab opened blank and showed the PDF only after
+ * switching away and back.
  */
 export function PrintToolbar({ title, size }: { title: string; size: string }) {
-  const [busy, setBusy] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function openPdf() {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    // Open the tab now, while the tap still counts: Safari blocks a window
-    // opened after the PDF is built, because by then the tap is over.
-    const tab = window.open('', '_blank');
-    try {
-      const url = URL.createObjectURL(await sheetsToPdf(size));
-      if (tab) tab.location.href = url;
-      else window.location.href = url;
-    } catch (e) {
-      tab?.close();
-      setError(e instanceof Error ? e.message : 'Could not build the PDF.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  useEffect(() => {
+    let cancelled = false;
+    let made: string | null = null;
+
+    (async () => {
+      // Wait for the menu to load and draw, fonts and logo included.
+      for (let i = 0; i < 100 && !document.querySelector('.print-root .sheet'); i++) {
+        await new Promise((r) => setTimeout(r, 200));
+        if (cancelled) return;
+      }
+      await document.fonts?.ready;
+      await Promise.all(
+        Array.from(document.querySelectorAll<HTMLImageElement>('.print-root img')).map((img) =>
+          img.complete ? null : new Promise((r) => img.addEventListener('load', r, { once: true })),
+        ),
+      );
+      try {
+        const blob = await sheetsToPdf(size);
+        if (cancelled) return;
+        made = URL.createObjectURL(blob);
+        setUrl(made);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not build the PDF.');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [size]);
 
   return (
     <div className="print-toolbar no-print">
       <Link href="/print" className="print-back">
         ← Back
       </Link>
-      <button className="print-btn" onClick={openPdf} disabled={busy}>
-        {busy ? 'Preparing…' : 'Print'}
-      </button>
+      {url ? (
+        <a className="print-btn" href={url} target="_blank" rel="noopener" style={{ textDecoration: 'none' }}>
+          Print
+        </a>
+      ) : error ? (
+        // The PDF failed: printing the page itself is still better than nothing.
+        <button className="print-btn" onClick={() => window.print()}>
+          Print
+        </button>
+      ) : (
+        <button className="print-btn" disabled>
+          Preparing…
+        </button>
+      )}
       <span style={{ fontWeight: 700 }}>{title}</span>
       <span className="print-hint">
         {error ??
-          `${size} · opens a PDF: print it from there (Share > Print on iPad) on ${size.split(' ')[0]} paper. Prints on your coloured stock - no background is printed.`}
+          `${size} · Print opens the PDF: then Share > Print, on ${size.split(' ')[0]} paper. Prints on your coloured stock - no background is printed.`}
       </span>
     </div>
   );

@@ -34,8 +34,8 @@ export default function PrintHub() {
       </Link>
       <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Print menus</h1>
       <p style={{ marginTop: '0.4rem', color: '#b8b2a6', fontSize: '0.9rem' }}>
-        Each opens a print-ready page built from the live menu. Tap Print on it: a PDF opens in
-        the right size and orientation, ready to print on the paper shown.
+        Each opens a print-ready page built from the live menu. Tap Print on it: the PDF opens in
+        the right size and orientation; print it with Share {'>'} Print on the paper shown.
       </p>
       <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
         {MENUS.map((m) => (
