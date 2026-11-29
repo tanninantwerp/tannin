@@ -1,12 +1,12 @@
 # Tannin: status
 
-**Updated:** 2026-11-29 01:00 CET (iPad print fix merged, https://github.com/tanninantwerp/tannin/pull/17; admin NOT redeployed yet).
+**Updated:** 2026-11-29 01:07 CET (admin deployed: print via PDF https://github.com/tanninantwerp/tannin/pull/17 and afterhours on A4 landscape https://github.com/tanninantwerp/tannin/pull/19).
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
 
 ## State
-- **iPad printing (merged 2026-11-29, https://github.com/tanninantwerp/tannin/pull/17; NOT DEPLOYED):** Safari on iPad ignores `@page` size and margins, so the food menu printed portrait with the address and date in the margins. Print now builds a PDF of the sheets (html-to-image + pdf-lib) at the menu's own page size and opens it; print it with Share > Print. Next: deploy admin, test on the iPad.
+- **iPad printing (admin deployed 2026-11-29, https://github.com/tanninantwerp/tannin/pull/17):** Safari on iPad ignores `@page` size and margins, so the food menu printed portrait with the address and date in the margins. Print now builds a PDF of the sheets (html-to-image + pdf-lib) at the menu's own page size and opens it; print it with Share > Print. Afterhours menu now prints twice per A4 landscape sheet, cut in half (https://github.com/tanninantwerp/tannin/pull/19, deployed). Food A4 landscape (fold), wine A4 portrait. Next: Sacha tests on the iPad.
 - **Own PIN change (PR #12, admin deployed 2026-11-29 00:42 CET):** new admin page /account ('My PIN'), via a hub tile everyone sees and the username in the header. Checks the current PIN by signing in with it, then `auth.updateUser` with the user's own session (no service key). Setting someone else's PIN stays People-only (`PUT /api/staff`). tsc + eslint pass; not yet tried signed in. /account answers 200 live. Next: try it signed in with a non-People user. (Duplicate PRs #13/#14 closed.)
 - **Wine country filter (2026-11-27, web deployed):** Cyprus and Slovakia added to `COUNTRIES` (packages/core/src/origin.ts) and `WINE_COUNTRIES` (wines.ts) + test. Only apps/web uses this list. Checked live: both in the dropdown on /wine and /nl/wijnkaart, nothing under 'Not filed by country'. szaidman55 is now a collaborator (Write) on this repo. Open: Vouni Panayia 'Woman in the Wine Press' still has region 'Cyprus' (should be empty); off-menu wines not yet searched for other Cypriot bottles.
 - **Print menus printed blank (fixed in PR #9, admin deployed 2026-11-29; headless print of /print/food, /print/wine, /print/night all show the full menus):** a print rule for the shopping list (`body * { visibility: hidden }` in admin globals.css) hid every print page. Now scoped to pages with `.order-print`, and print.css forces `.print-root` visible. Checked with a headless print of the food menu.
