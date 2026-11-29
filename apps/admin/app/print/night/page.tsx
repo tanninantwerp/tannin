@@ -26,79 +26,95 @@ export default function NightPrint() {
 
   const anyCrackers = (items ?? []).some((i) => i.withCrackers);
 
+  /** One A5 card: the left or the right half of the sheet. */
+  function face(list: MenuItem[], key: number) {
+    return (
+      <div
+        key={key}
+        style={{
+          width: '148.5mm',
+          height: '210mm',
+          boxSizing: 'border-box',
+          padding: '10mm 12mm',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <div style={{ marginBottom: '8mm' }}>
+          <Logo />
+        </div>
+        <p className="strapline" style={{ marginBottom: '8mm', textAlign: 'center' }}>
+          The afterhours menu - {AFTERHOURS_STRAPLINE}
+        </p>
+
+        {/* Centered and spread down the page, as on the printed card. */}
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-evenly',
+            textAlign: 'center',
+          }}
+        >
+          {list.map((item) => (
+            <div key={item.id}>
+              <div className="dish-line" style={{ justifyContent: 'center' }}>
+                <span>
+                  {item.name}
+                  {item.withCrackers ? ' *' : ''}
+                </span>
+                <span className="dish-price">{formatPrice(item.price)}</span>
+              </div>
+              {item.note && (
+                <div className="dish-note" style={{ marginTop: '2px' }}>
+                  {item.note}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: '8mm',
+            marginTop: '6mm',
+          }}
+        >
+          {anyCrackers ? (
+            <p className="foot-box" style={{ maxWidth: '78mm' }}>
+              * These afterhours dishes will be served with crackers
+            </p>
+          ) : (
+            <span />
+          )}
+          <QrBlock size={84} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
-      <style>{`@page { size: A5 portrait; margin: 0; }`}</style>
-      <PrintToolbar title="Afterhours (night) menu" size="A5 portrait" />
+      <style>{`@page { size: A4 landscape; margin: 0; }`}</style>
+      <PrintToolbar title="Afterhours (night) menu - two per sheet, cut in half" size="A4 landscape" />
       {items === null ? (
         <p style={{ color: '#f7f4ec' }} className="no-print">
           Loading the menu…
         </p>
       ) : (
-        <div
-          className="sheet"
-          style={{
-            width: '148mm',
-            minHeight: '210mm',
-            padding: '10mm 12mm',
-            overflow: 'visible',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          <div style={{ marginBottom: '8mm' }}>
-            <Logo />
-          </div>
-          <p className="strapline" style={{ marginBottom: '8mm', textAlign: 'center' }}>
-            The afterhours menu - {AFTERHOURS_STRAPLINE}
-          </p>
-
-          {/* Centered and spread down the page, as on the printed card. */}
+        // One A4 landscape sheet with the A5 card twice, side by side: print,
+        // cut down the middle, two menus.
+        <div className="sheet" style={{ width: '297mm', height: '210mm', display: 'flex', position: 'relative' }}>
+          {/* Screen-only guide showing where to cut; never printed. */}
           <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-evenly',
-              textAlign: 'center',
-            }}
-          >
-            {items.map((item) => (
-              <div key={item.id}>
-                <div className="dish-line" style={{ justifyContent: 'center' }}>
-                  <span>
-                    {item.name}
-                    {item.withCrackers ? ' *' : ''}
-                  </span>
-                  <span className="dish-price">{formatPrice(item.price)}</span>
-                </div>
-                {item.note && (
-                  <div className="dish-note" style={{ marginTop: '2px' }}>
-                    {item.note}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-              gap: '8mm',
-              marginTop: '6mm',
-            }}
-          >
-            {anyCrackers ? (
-              <p className="foot-box" style={{ maxWidth: '78mm' }}>
-                * These afterhours dishes will be served with crackers
-              </p>
-            ) : (
-              <span />
-            )}
-            <QrBlock size={84} />
-          </div>
+            className="no-print"
+            style={{ position: 'absolute', top: 0, bottom: 0, left: '148.5mm', borderLeft: '1px dashed var(--rule)' }}
+          />
+          {[0, 1].map((copy) => face(items, copy))}
         </div>
       )}
     </>
