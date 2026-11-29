@@ -6,7 +6,7 @@ import { readHub } from '@/lib/hub';
 
 const MENUS = [
   { href: '/print/food', title: 'Food menu', sub: 'A4 landscape · fold to A5' },
-  { href: '/print/night', title: 'Afterhours menu', sub: 'A5 portrait · single side' },
+  { href: '/print/night', title: 'Afterhours menu', sub: 'A4 landscape · two per sheet, cut' },
   { href: '/print/wine', title: 'Wine list', sub: 'A4 portrait · by section' },
 ];
 
