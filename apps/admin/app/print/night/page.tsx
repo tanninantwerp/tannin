@@ -26,11 +26,10 @@ export default function NightPrint() {
 
   const anyCrackers = (items ?? []).some((i) => i.withCrackers);
 
-  /** One A5 card: the left or the right half of the sheet. */
-  function face(list: MenuItem[], key: number) {
+  /** The A5 card, on the right half of the sheet. */
+  function card(list: MenuItem[]) {
     return (
       <div
-        key={key}
         style={{
           width: '148.5mm',
           height: '210mm',
@@ -100,21 +99,23 @@ export default function NightPrint() {
   return (
     <>
       <style>{`@page { size: A4 landscape; margin: 0; }`}</style>
-      <PrintToolbar title="Afterhours (night) menu - two per sheet, cut in half" size="A4 landscape" />
+      <PrintToolbar title="Afterhours (night) menu - fold in half" size="A4 landscape" />
       {items === null ? (
         <p style={{ color: '#f7f4ec' }} className="no-print">
           Loading the menu…
         </p>
       ) : (
-        // One A4 landscape sheet with the A5 card twice, side by side: print,
-        // cut down the middle, two menus.
+        // One A4 landscape sheet, folded down the middle: the card is on the
+        // right half, so it is the front once folded; the left half stays
+        // blank and becomes the back.
         <div className="sheet" style={{ width: '297mm', height: '210mm', display: 'flex', position: 'relative' }}>
-          {/* Screen-only guide showing where to cut; never printed. */}
+          {/* Screen-only guide showing where to fold; never printed. */}
           <div
             className="no-print"
             style={{ position: 'absolute', top: 0, bottom: 0, left: '148.5mm', borderLeft: '1px dashed var(--rule)' }}
           />
-          {[0, 1].map((copy) => face(items, copy))}
+          <div style={{ width: '148.5mm', height: '210mm' }} />
+          {card(items)}
         </div>
       )}
     </>
