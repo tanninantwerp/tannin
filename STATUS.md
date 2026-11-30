@@ -1,11 +1,12 @@
 # Tannin: status
 
-**Updated:** 2026-11-29 01:24 CET (admin deployed with https://github.com/tanninantwerp/tannin/pull/20: one-tap PDF print, afterhours folded A4, admin favicon).
+**Updated:** 2026-11-30 05:20 CET (weekly database backup fixed: GitHub secret `SUPABASE_DB_URL` set, test run passed).
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
 
 ## State
+- **Weekly database backup works (2026-11-30):** workflow 'Database backup' (.github/workflows/db-backup.yml, Mondays 02:30 UTC, also runnable by hand from the Actions tab) failed on its first scheduled run because the secret `SUPABASE_DB_URL` was missing. Sacha set it (Session pooler URI, eu-central-1, port 5432; the apps do not use the database password, so resetting it is safe). Test run passed and kept artifact `supabase-backup-3` (roles, schema 97 KB, data 178 KB) for 90 days: https://github.com/tanninantwerp/tannin/actions/runs/46351829870. Harmless warning: actions still on Node 20.
 - **iPad printing (admin deployed 2026-11-29, https://github.com/tanninantwerp/tannin/pull/17):** Safari on iPad ignores `@page` size and margins, so the food menu printed portrait with the address and date in the margins. Print now builds a PDF of the sheets (html-to-image + pdf-lib) at the menu's own page size and opens it; print it with Share > Print. Since https://github.com/tanninantwerp/tannin/pull/20 (deployed 2026-11-29 01:22 CET) the PDF is built when the menu loads and Print is a link to it (building it on tap opened a blank tab on iPad). Afterhours: one card on the right half of an A4 landscape sheet, folded (Sacha: fold, not cut). Food A4 landscape folded, wine A4 portrait. Admin now has the Ta-nnin favicon (Safari showed the cached WordPress one). Open: Sacha to test on the iPad with the bar printer connected; if direct Safari printing comes out clean there, Sacha may prefer going back to window.print().
 - **Own PIN change (PR #12, admin deployed 2026-11-29 00:42 CET):** new admin page /account ('My PIN'), via a hub tile everyone sees and the username in the header. Checks the current PIN by signing in with it, then `auth.updateUser` with the user's own session (no service key). Setting someone else's PIN stays People-only (`PUT /api/staff`). tsc + eslint pass; not yet tried signed in. /account answers 200 live. Next: try it signed in with a non-People user. (Duplicate PRs #13/#14 closed.)
 - **Wine country filter (2026-11-27, web deployed):** Cyprus and Slovakia added to `COUNTRIES` (packages/core/src/origin.ts) and `WINE_COUNTRIES` (wines.ts) + test. Only apps/web uses this list. Checked live: both in the dropdown on /wine and /nl/wijnkaart, nothing under 'Not filed by country'. szaidman55 is now a collaborator (Write) on this repo. Open: Vouni Panayia 'Woman in the Wine Press' still has region 'Cyprus' (should be empty); off-menu wines not yet searched for other Cypriot bottles.
@@ -42,7 +43,7 @@
 0. After PR #1 is live: fill the French texts that are missing (57, incl. the whole gift page, which shows raw keys on /fr/gift today) in Admin > Texts.
 1. Decide whether to connect Instagram (needs a Meta app ID/secret).
 2. (done) Admin login confirmed on the new database 2026-11-25.
-3. Connect this repo to Cloudflare Workers Builds (Git) so pushes deploy; set the weekly backup secret `SUPABASE_DB_URL`.
+3. Connect this repo to Cloudflare Workers Builds (Git) so pushes deploy.
 4. Keep Vercel as the demo; delete the disabled live webhook `tannin-web-vercel-live` when sure. Optional: Google Search Console for ta-nnin.be + submit sitemap.
 
 ## Watch out
