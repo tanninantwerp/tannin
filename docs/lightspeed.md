@@ -9,7 +9,9 @@ Sacha says Tannin uses "Lightspeed L for restaurants". Lightspeed sells two rest
 - **L-Series** (the original Ghent-built Posios till). Back office "Restaurant Manager". App icon: red logo on white.
 - **K-Series** (ex-iKentoo). Back office https://manager.lsk.lightspeed.app. App icon: white logo on red.
 
-Lightspeed now sells and promotes K-Series in Belgium and offers L-Series customers an upgrade (https://www.lightspeedhq.com/fr/legal/spring-promo-fr/). No European end date for L-Series found. To confirm: check the app icon or the back office address.
+Lightspeed now sells and promotes K-Series in Belgium and offers L-Series customers an upgrade (https://www.lightspeedhq.com/fr/legal/spring-promo-fr/). No European end date for L-Series found.
+
+**Confirmed 2026-12-01 (Sacha): Tannin is on L-Series.** So the L-Series API applies, and voucher option 2 below (K-Series web extension) is not available unless Tannin moves to K-Series.
 
 ## API access
 
@@ -36,7 +38,7 @@ Options:
 
 ## Recommendation
 
-1. Confirm L or K (app icon / back office address).
+1. (done) Tannin is on L-Series.
 2. Tawat (account owner) asks his Lightspeed account manager: API access as a customer for a custom integration (menu items + gift card redemption), cost, and whether an L-Series to K-Series move is planned. If a move is coming, build for K-Series only.
 3. Meanwhile use voucher option 1 (needs only a payment type in Lightspeed).
 4. Once access is granted: build the menu push (link table, matching run, push on save), then the voucher web extension if on K-Series.
