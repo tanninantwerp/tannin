@@ -66,6 +66,79 @@ export interface Wine {
   staffPick?: boolean;
   /** Absent (as on the static list) means available - only the live cellar table ever sets this false. */
   available?: boolean;
+  /** The wine-list section it sits under (`wine_sections.id`). Absent: the section named after its colour. */
+  sectionId?: string;
+  /** Shown under "Last bottles" instead of its own section, until switched off. */
+  lastBottle?: boolean;
+  /** Order inside its section. */
+  position?: number;
+}
+
+/** A heading on the wine list, in list order. */
+export interface WineSection {
+  id: string;
+  title: string;
+  titleNl?: string;
+  titleFr?: string;
+  position: number;
+}
+
+/** Same rows migration 0059 seeds; used until the table exists. */
+export const DEFAULT_WINE_SECTIONS: readonly WineSection[] = [
+  { id: 'sparkling', title: 'Sparkling', titleNl: 'Bubbels', titleFr: 'Pétillants', position: 10 },
+  { id: 'white', title: 'White', titleNl: 'Wit', titleFr: 'Blanc', position: 20 },
+  { id: 'orange', title: 'Orange', titleNl: 'Oranje', titleFr: 'Orange', position: 30 },
+  { id: 'rose', title: 'Rosé', titleNl: 'Rosé', titleFr: 'Rosé', position: 40 },
+  { id: 'red', title: 'Red', titleNl: 'Rood', titleFr: 'Rouge', position: 50 },
+  { id: 'sweet', title: 'Sweet', titleNl: 'Zoet', titleFr: 'Doux', position: 60 },
+  { id: 'last-bottles', title: 'Last bottles', titleNl: 'Laatste flessen', titleFr: 'Dernières bouteilles', position: 70 },
+];
+
+/** The section id every "Last bottle" wine is shown under. */
+export const LAST_BOTTLES_SECTION = 'last-bottles';
+
+/** Section title in the page's language, falling back to English. */
+export function wineSectionTitle(section: WineSection, locale: string): string {
+  if (locale === 'nl' && section.titleNl) return section.titleNl;
+  if (locale === 'fr' && section.titleFr) return section.titleFr;
+  return section.title;
+}
+
+/** The section a wine is shown under right now. */
+export function wineSectionOf(wine: Pick<Wine, 'sectionId' | 'lastBottle' | 'colour'>): string {
+  if (wine.lastBottle) return LAST_BOTTLES_SECTION;
+  return wine.sectionId ?? wine.colour;
+}
+
+/**
+ * Wines grouped under their sections, in section order then position order.
+ * Empty sections are left out. A wine pointing at a section that is not in the
+ * list (should not happen) lands at the end under its colour title rather than
+ * vanishing.
+ */
+export function groupWinesBySection<W extends Wine>(
+  wines: readonly W[],
+  sections: readonly WineSection[],
+): { section: WineSection; wines: W[] }[] {
+  const ordered = [...sections].sort((a, b) => a.position - b.position);
+  const byId = new Map<string, W[]>();
+  for (const w of wines) {
+    const id = wineSectionOf(w);
+    const list = byId.get(id);
+    if (list) list.push(w);
+    else byId.set(id, [w]);
+  }
+  const out: { section: WineSection; wines: W[] }[] = [];
+  const known = new Set(ordered.map((s) => s.id));
+  const sortRows = (rows: W[]) => rows.sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  for (const s of ordered) {
+    const rows = byId.get(s.id);
+    if (rows?.length) out.push({ section: s, wines: sortRows(rows) });
+  }
+  for (const [id, rows] of byId) {
+    if (!known.has(id)) out.push({ section: { id, title: id, position: 9999 }, wines: sortRows(rows) });
+  }
+  return out;
 }
 
 // ── Bookings ─────────────────────────────────────────────────────────────────

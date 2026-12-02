@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
-import type { DrinkCategory } from '@tannin/core';
+import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
@@ -35,7 +35,29 @@ interface Wine {
   available: boolean;
   staff_pick: boolean;
   on_menu?: boolean;
+  section_id?: string | null;
+  last_bottle?: boolean;
   position: number;
+}
+
+interface Section {
+  id: string;
+  title: string;
+  title_nl: string | null;
+  title_fr: string | null;
+  position: number;
+}
+
+/** The section a wine sits in, ignoring Last bottles (that is a flag on top). */
+const ownSection = (w: Wine) => w.section_id ?? w.colour;
+
+function slugify(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 
 /** In the order the cellar list runs, which is the order the page shows. */
@@ -58,6 +80,7 @@ const BLANK = {
   glass: '',
   bottle: '',
   tastingNote: '',
+  sectionId: '',
 };
 
 /**
@@ -86,7 +109,10 @@ export function WineEditor() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [listFilter, setListFilter] = useState<'on' | 'off' | 'all'>('on');
-  const [colour, setColour] = useState<Colour | 'all'>('all');
+  const [sectionFilter, setSectionFilter] = useState<string>('all');
+  const [sections, setSections] = useState<Section[]>([]);
+  const [editingSections, setEditingSections] = useState(false);
+  const [newSection, setNewSection] = useState('');
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState(BLANK);
   const [busy, setBusy] = useState(false);
@@ -100,14 +126,19 @@ export function WineEditor() {
     setError(null);
     // `*` rather than a fixed list, so tasting_note is read the moment its
     // migration lands, without this failing before it.
-    const { data, error: err } = await getDb()
-      .from('wines')
-      .select('*')
-      .order('colour')
-      .order('position');
+    const [{ data, error: err }, secs] = await Promise.all([
+      getDb().from('wines').select('*').order('colour').order('position'),
+      getDb().from('wine_sections').select('*').order('position'),
+    ]);
 
     if (err) setError(err.message);
     else setWines((data ?? []) as Wine[]);
+    // Before migration 0059 there is no table: show the colour sections, read-only.
+    setSections(
+      secs.error || !secs.data?.length
+        ? DEFAULT_WINE_SECTIONS.map((d) => ({ id: d.id, title: d.title, title_nl: d.titleNl ?? null, title_fr: d.titleFr ?? null, position: d.position }))
+        : (secs.data as Section[]),
+    );
     setLoading(false);
   }, []);
 
@@ -142,9 +173,13 @@ export function WineEditor() {
       return setError('Give a bottle price.');
     }
 
-    // Last in its colour, so a new bottle lands at the foot of its own section
+    // Last in its section, so a new bottle lands at the foot of its own section
     // rather than at the top of the whole list.
-    const last = wines.filter((w) => w.colour === draft.colour).at(-1);
+    const sectionId = draft.sectionId || draft.colour;
+    const last = wines
+      .filter((w) => ownSection(w) === sectionId)
+      .sort((a, b) => a.position - b.position)
+      .at(-1);
 
     const { error: err } = await getDb().from('wines').insert({
       producer: draft.producer.trim(),
@@ -156,6 +191,7 @@ export function WineEditor() {
       glass: draft.glass ? Number(draft.glass) : null,
       bottle,
       ...(draft.tastingNote.trim() ? { tasting_note: draft.tastingNote.trim() } : {}),
+      ...(draft.sectionId ? { section_id: draft.sectionId } : {}),
       position: (last?.position ?? 0) + 1,
     });
 
@@ -176,7 +212,7 @@ export function WineEditor() {
    * colour first and reads position as the order inside that group.
    */
   async function move(wine: Wine, direction: -1 | 1) {
-    const group = wines.filter((w) => w.colour === wine.colour).sort((a, b) => a.position - b.position);
+    const group = wines.filter((w) => ownSection(w) === ownSection(wine)).sort((a, b) => a.position - b.position);
     const idx = group.findIndex((w) => w.id === wine.id);
     const other = group[idx + direction];
     if (!other) return;
@@ -189,9 +225,7 @@ export function WineEditor() {
       const updated = prev.map((w) =>
         w.id === wine.id ? { ...w, position: b } : w.id === other.id ? { ...w, position: a } : w,
       );
-      return updated.sort((x, y) =>
-        x.colour === y.colour ? x.position - y.position : x.colour.localeCompare(y.colour),
-      );
+      return updated.sort((x, y) => x.position - y.position);
     });
 
     const [r1, r2] = await Promise.all([
@@ -212,6 +246,75 @@ export function WineEditor() {
     const { error: err } = await getDb().from('wines').delete().eq('id', wine.id);
     if (err) setError(err.message);
     load();
+  }
+
+  /** Moves a section one place up or down in the list order. */
+  async function moveSection(section: Section, direction: -1 | 1) {
+    const ordered = [...sections].sort((a, b) => a.position - b.position);
+    const idx = ordered.findIndex((x) => x.id === section.id);
+    const other = ordered[idx + direction];
+    if (!other) return;
+    const [a, b] = [section.position, other.position];
+    setSections((prev) =>
+      prev
+        .map((x) => (x.id === section.id ? { ...x, position: b } : x.id === other.id ? { ...x, position: a } : x))
+        .sort((x, y) => x.position - y.position),
+    );
+    const [r1, r2] = await Promise.all([
+      getDb().from('wine_sections').update({ position: b }).eq('id', section.id),
+      getDb().from('wine_sections').update({ position: a }).eq('id', other.id),
+    ]);
+    if (r1.error || r2.error) {
+      setError((r1.error ?? r2.error)!.message);
+      load();
+    }
+  }
+
+  async function patchSection(id: string, change: Partial<Section>) {
+    setSections((prev) => prev.map((x) => (x.id === id ? { ...x, ...change } : x)));
+    const { error: err } = await getDb().from('wine_sections').update(change).eq('id', id);
+    if (err) {
+      setError(err.message);
+      load();
+    }
+  }
+
+  async function addSection(e: React.FormEvent) {
+    e.preventDefault();
+    const title = newSection.trim();
+    const id = slugify(title);
+    if (!id) return;
+    if (sections.some((x) => x.id === id)) return setError(`There is already a section "${title}".`);
+    // Just above Last bottles, which stays at the foot unless moved.
+    const last = sections.find((x) => x.id === LAST_BOTTLES_SECTION);
+    const maxPos = Math.max(0, ...sections.filter((x) => x.id !== LAST_BOTTLES_SECTION).map((x) => x.position));
+    const position = maxPos + 1;
+    if (last && last.position <= position) await getDb().from('wine_sections').update({ position: position + 1 }).eq('id', last.id);
+    const { error: err } = await getDb().from('wine_sections').insert({ id, title, position });
+    if (err) return setError(err.message);
+    setNewSection('');
+    load();
+  }
+
+  /** Removes an empty section. One with bottles in it cannot go. */
+  async function removeSection(section: Section) {
+    if (section.id === LAST_BOTTLES_SECTION) return;
+    if (wines.some((w) => ownSection(w) === section.id)) {
+      return setError(`Move the bottles out of "${section.title}" first.`);
+    }
+    if (!confirm(`Remove the section "${section.title}"?`)) return;
+    const { error: err } = await getDb().from('wine_sections').delete().eq('id', section.id);
+    if (err) setError(err.message);
+    load();
+  }
+
+  /** Into another section: lands at the foot of it. */
+  function changeSection(wine: Wine, sectionId: string) {
+    const last = wines
+      .filter((w) => ownSection(w) === sectionId)
+      .sort((a, b) => a.position - b.position)
+      .at(-1);
+    patch(wine.id, { section_id: sectionId, position: (last?.position ?? 0) + 1 });
   }
 
   /**
@@ -241,13 +344,25 @@ export function WineEditor() {
 
   const needle = query.trim().toLowerCase();
   const onMenuCount = wines.filter((w) => w.on_menu !== false).length;
-  const shown = wines.filter((w) => {
-    if (listFilter === 'on' && w.on_menu === false) return false;
-    if (listFilter === 'off' && w.on_menu !== false) return false;
-    if (colour !== 'all' && w.colour !== colour) return false;
-    if (!needle) return true;
-    return `${w.producer} ${w.name} ${w.country} ${w.region ?? ''}`.toLowerCase().includes(needle);
-  });
+  // In list order: section order first, then position inside the section.
+  const sectionRank = new Map(sections.map((x) => [x.id, x.position]));
+  const shown = wines
+    .filter((w) => {
+      if (listFilter === 'on' && w.on_menu === false) return false;
+      if (listFilter === 'off' && w.on_menu !== false) return false;
+      if (sectionFilter === LAST_BOTTLES_SECTION) {
+        if (!w.last_bottle) return false;
+      } else if (sectionFilter !== 'all' && ownSection(w) !== sectionFilter) return false;
+      if (!needle) return true;
+      return `${w.producer} ${w.name} ${w.country} ${w.region ?? ''}`.toLowerCase().includes(needle);
+    })
+    .sort(
+      (a, b) =>
+        (sectionRank.get(ownSection(a)) ?? 9999) - (sectionRank.get(ownSection(b)) ?? 9999) ||
+        a.position - b.position,
+    );
+  const sectionTitle = (id: string) => sections.find((x) => x.id === id)?.title ?? id;
+  const placeable = sections.filter((x) => x.id !== LAST_BOTTLES_SECTION);
 
   return (
     <main className="admin-main">
@@ -273,14 +388,14 @@ export function WineEditor() {
           className="field min-h-11 flex-1"
         />
         <select
-          value={colour}
-          onChange={(e) => setColour(e.target.value as Colour | 'all')}
-          aria-label="Filter by colour"
+          value={sectionFilter}
+          onChange={(e) => setSectionFilter(e.target.value)}
+          aria-label="Filter by section"
           className="field min-h-11 w-auto"
         >
-          <option value="all">All colours</option>
-          {COLOURS.map((c) => (
-            <option key={c.key} value={c.key}>{c.label}</option>
+          <option value="all">All sections</option>
+          {sections.map((x) => (
+            <option key={x.id} value={x.id}>{x.title}</option>
           ))}
         </select>
         <select
@@ -293,10 +408,73 @@ export function WineEditor() {
           <option value="off">Not on the menu</option>
           <option value="all">Everything</option>
         </select>
+        <button onClick={() => setEditingSections(!editingSections)} className="btn btn-quiet min-h-11 px-4">
+          {editingSections ? 'Done with sections' : 'Sections'}
+        </button>
         <button onClick={() => setAdding(!adding)} className="btn btn-primary min-h-11 px-4">
           {adding ? 'Cancel' : 'Add a wine'}
         </button>
       </div>
+
+      {editingSections && (
+        <div className="card mt-4 p-4">
+          <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+            The headings of the wine list, in the order the website and the printed list show them. Empty sections
+            are not shown to guests. <strong>Last bottles</strong> holds every bottle marked Last bottle.
+          </p>
+          <ul className="mt-3 divide-y divide-[var(--surface-edge)]">
+            {sections.map((x, i) => {
+              const count =
+                x.id === LAST_BOTTLES_SECTION
+                  ? wines.filter((w) => w.last_bottle && w.on_menu !== false).length
+                  : wines.filter((w) => ownSection(w) === x.id && !w.last_bottle && w.on_menu !== false).length;
+              return (
+                <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
+                  <input
+                    value={x.title}
+                    onChange={(e) => setSections((p) => p.map((y) => (y.id === x.id ? { ...y, title: e.target.value } : y)))}
+                    onBlur={(e) => patchSection(x.id, { title: e.target.value.trim() || x.id })}
+                    aria-label={`Title of section ${x.title}`}
+                    className="field min-h-11 min-w-40 flex-1"
+                  />
+                  <input
+                    value={x.title_nl ?? ''}
+                    onChange={(e) => setSections((p) => p.map((y) => (y.id === x.id ? { ...y, title_nl: e.target.value } : y)))}
+                    onBlur={(e) => patchSection(x.id, { title_nl: e.target.value.trim() || null })}
+                    placeholder="NL"
+                    aria-label={`Dutch title of section ${x.title}`}
+                    className="field min-h-11 w-32"
+                  />
+                  <input
+                    value={x.title_fr ?? ''}
+                    onChange={(e) => setSections((p) => p.map((y) => (y.id === x.id ? { ...y, title_fr: e.target.value } : y)))}
+                    onBlur={(e) => patchSection(x.id, { title_fr: e.target.value.trim() || null })}
+                    placeholder="FR"
+                    aria-label={`French title of section ${x.title}`}
+                    className="field min-h-11 w-32"
+                  />
+                  <span className="w-16 text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">{count} on list</span>
+                  <button onClick={() => moveSection(x, -1)} disabled={i === 0} aria-label={`Move section ${x.title} up`} className="btn btn-quiet min-h-11 w-11 px-0">↑</button>
+                  <button onClick={() => moveSection(x, 1)} disabled={i === sections.length - 1} aria-label={`Move section ${x.title} down`} className="btn btn-quiet min-h-11 w-11 px-0">↓</button>
+                  {x.id !== LAST_BOTTLES_SECTION && (
+                    <button onClick={() => removeSection(x)} className="btn btn-quiet min-h-11 px-3 text-[var(--danger)]">Remove</button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <form onSubmit={addSection} className="mt-3 flex flex-wrap gap-2">
+            <input
+              value={newSection}
+              onChange={(e) => setNewSection(e.target.value)}
+              placeholder="New section, e.g. Light reds"
+              aria-label="New section title"
+              className="field min-h-11 flex-1"
+            />
+            <button type="submit" className="btn btn-primary min-h-11 px-4">Add section</button>
+          </form>
+        </div>
+      )}
 
       {adding && (
         <form onSubmit={add} className="card mt-4 grid gap-3 p-4 sm:grid-cols-3">
@@ -304,6 +482,10 @@ export function WineEditor() {
           <input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Name" className="field min-h-11" />
           <select value={draft.colour} onChange={(e) => setDraft({ ...draft, colour: e.target.value as Colour })} aria-label="Colour" className="field min-h-11">
             {COLOURS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+          </select>
+          <select value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} aria-label="Section" className="field min-h-11">
+            <option value="">Section: same as colour</option>
+            {placeable.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
           </select>
           <input required value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value })} placeholder="Country" className="field min-h-11" />
           <input value={draft.region} onChange={(e) => setDraft({ ...draft, region: e.target.value })} placeholder="Region (optional)" className="field min-h-11" />
@@ -325,7 +507,7 @@ export function WineEditor() {
         {shown.map((wine) => {
           const isOpen = expanded === wine.id;
           const meta = [wine.country, wine.region, wine.vintage].filter(Boolean).join(' · ');
-          const group = wines.filter((w) => w.colour === wine.colour).sort((a, b) => a.position - b.position);
+          const group = wines.filter((w) => ownSection(w) === ownSection(wine)).sort((a, b) => a.position - b.position);
           const groupIdx = group.findIndex((w) => w.id === wine.id);
 
           return (
@@ -344,6 +526,7 @@ export function WineEditor() {
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   {wine.staff_pick && <span aria-hidden className="text-[var(--accent)]">★</span>}
+                  {wine.last_bottle && wine.on_menu !== false && <span className="chip chip-on">Last bottle</span>}
                   <span className="text-[var(--fs-emphasis)] font-semibold tabular-nums">€{wine.bottle}</span>
                   {wine.on_menu === false ? (
                     <span className="chip chip-off">Off menu</span>
@@ -382,6 +565,17 @@ export function WineEditor() {
                       className="field min-h-11 w-auto"
                     >
                       {COLOURS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                    </select>
+                    <select
+                      value={ownSection(wine)}
+                      onChange={(e) => changeSection(wine, e.target.value)}
+                      aria-label={`Section of ${wine.producer} ${wine.name}`}
+                      className="field min-h-11 w-auto"
+                    >
+                      {!placeable.some((x) => x.id === ownSection(wine)) && (
+                        <option value={ownSection(wine)}>{sectionTitle(ownSection(wine))}</option>
+                      )}
+                      {placeable.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
                     </select>
                     <input
                       value={wine.country}
@@ -434,7 +628,7 @@ export function WineEditor() {
                     <button
                       onClick={() => move(wine, -1)}
                       disabled={groupIdx <= 0}
-                      title={`Move up within ${COLOURS.find((c) => c.key === wine.colour)?.label ?? wine.colour}`}
+                      title={`Move up within ${sectionTitle(ownSection(wine))}`}
                       aria-label={`Move ${wine.producer} ${wine.name} up`}
                       className="btn btn-quiet min-h-11 w-11 px-0"
                     >
@@ -443,7 +637,7 @@ export function WineEditor() {
                     <button
                       onClick={() => move(wine, 1)}
                       disabled={groupIdx >= group.length - 1}
-                      title={`Move down within ${COLOURS.find((c) => c.key === wine.colour)?.label ?? wine.colour}`}
+                      title={`Move down within ${sectionTitle(ownSection(wine))}`}
                       aria-label={`Move ${wine.producer} ${wine.name} down`}
                       className="btn btn-quiet min-h-11 w-11 px-0"
                     >
@@ -462,6 +656,17 @@ export function WineEditor() {
                       className="btn btn-quiet min-h-11 px-4"
                     >
                       {wine.on_menu === false ? 'Put back on menu' : 'Off the menu'}
+                    </button>
+                    <button
+                      onClick={() => patch(wine.id, { last_bottle: !wine.last_bottle })}
+                      title={
+                        wine.last_bottle
+                          ? `Back to ${sectionTitle(ownSection(wine))}`
+                          : 'Show under Last bottles on the website and the printed list'
+                      }
+                      className={`btn btn-quiet min-h-11 px-4 ${wine.last_bottle ? 'text-[var(--accent)]' : ''}`}
+                    >
+                      {wine.last_bottle ? '✓ Last bottle' : 'Last bottle'}
                     </button>
                     <button
                       onClick={() => patch(wine.id, { staff_pick: !wine.staff_pick })}
