@@ -81,7 +81,8 @@
   font-weight: 400;
   letter-spacing: 0.01em;
   text-transform: none;
-  color: var(--muted);
+  /* Black, not grey: grey italic prints faint on the coloured stock. */
+  color: var(--ink);
 }
 
 .dish-soldout {
