@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
-import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, type DrinkCategory } from '@tannin/core';
+import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
@@ -49,7 +49,7 @@ interface Section {
 }
 
 /** The section a wine sits in, ignoring Last bottles (that is a flag on top). */
-const ownSection = (w: Wine) => w.section_id ?? w.colour;
+const ownSection = (w: Wine) => w.section_id ?? suggestWineSection(w.colour, w.country);
 
 function slugify(title: string): string {
   return title
@@ -175,7 +175,7 @@ export function WineEditor() {
 
     // Last in its section, so a new bottle lands at the foot of its own section
     // rather than at the top of the whole list.
-    const sectionId = draft.sectionId || draft.colour;
+    const sectionId = draft.sectionId || suggestWineSection(draft.colour, draft.country.trim());
     const last = wines
       .filter((w) => ownSection(w) === sectionId)
       .sort((a, b) => a.position - b.position)
@@ -191,7 +191,8 @@ export function WineEditor() {
       glass: draft.glass ? Number(draft.glass) : null,
       bottle,
       ...(draft.tastingNote.trim() ? { tasting_note: draft.tastingNote.trim() } : {}),
-      ...(draft.sectionId ? { section_id: draft.sectionId } : {}),
+      // Only once the sections exist (migration 0059); before that the column is missing.
+      ...(sections.some((x) => x.id === sectionId) ? { section_id: sectionId } : {}),
       position: (last?.position ?? 0) + 1,
     });
 
@@ -484,7 +485,7 @@ export function WineEditor() {
             {COLOURS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
           <select value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} aria-label="Section" className="field min-h-11">
-            <option value="">Section: same as colour</option>
+            <option value="">Section: by colour and country</option>
             {placeable.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
           </select>
           <input required value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value })} placeholder="Country" className="field min-h-11" />

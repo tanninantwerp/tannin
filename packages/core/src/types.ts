@@ -83,15 +83,15 @@ export interface WineSection {
   position: number;
 }
 
-/** Same rows migration 0059 seeds; used until the table exists. */
+/** The colour sections, used until migration 0059 has run (the site looks as before). */
 export const DEFAULT_WINE_SECTIONS: readonly WineSection[] = [
-  { id: 'sparkling', title: 'Sparkling', titleNl: 'Bubbels', titleFr: 'Pétillants', position: 10 },
-  { id: 'white', title: 'White', titleNl: 'Wit', titleFr: 'Blanc', position: 20 },
-  { id: 'orange', title: 'Orange', titleNl: 'Oranje', titleFr: 'Orange', position: 30 },
-  { id: 'rose', title: 'Rosé', titleNl: 'Rosé', titleFr: 'Rosé', position: 40 },
-  { id: 'red', title: 'Red', titleNl: 'Rood', titleFr: 'Rouge', position: 50 },
-  { id: 'sweet', title: 'Sweet', titleNl: 'Zoet', titleFr: 'Doux', position: 60 },
-  { id: 'last-bottles', title: 'Last bottles', titleNl: 'Laatste flessen', titleFr: 'Dernières bouteilles', position: 70 },
+  { id: 'sparkling', title: 'Sparkling Wines', titleNl: 'Mousserende wijnen', titleFr: 'Vins effervescents', position: 10 },
+  { id: 'rose', title: 'Rosé Wines', titleNl: 'Roséwijnen', titleFr: 'Vins rosés', position: 20 },
+  { id: 'orange', title: 'Orange Wines', titleNl: 'Oranjewijnen', titleFr: 'Vins orange', position: 30 },
+  { id: 'white', title: 'White Wines', titleNl: 'Witte wijnen', titleFr: 'Vins blancs', position: 200 },
+  { id: 'red', title: 'Red Wines', titleNl: 'Rode wijnen', titleFr: 'Vins rouges', position: 210 },
+  { id: 'sweet', title: 'Sweet Wines', titleNl: 'Zoete wijnen', titleFr: 'Vins doux', position: 220 },
+  { id: 'last-bottles', title: 'Last bottles', titleNl: 'Laatste flessen', titleFr: 'Dernières bouteilles', position: 230 },
 ];
 
 /** The section id every "Last bottle" wine is shown under. */
@@ -104,10 +104,33 @@ export function wineSectionTitle(section: WineSection, locale: string): string {
   return section.title;
 }
 
+const EASTERN_EUROPE = new Set(['Slovakia', 'Czech Republic', 'Slovenia', 'Bulgaria', 'Georgia', 'Serbia', 'Hungary', 'Croatia', 'Romania', 'Moldova', 'North Macedonia', 'Macedonia']);
+const NEW_WORLD = new Set(['Canada', 'Chile', 'South Africa', 'New Zealand', 'USA', 'Australia', 'Argentina', 'Uruguay']);
+
+/**
+ * The section a wine belongs in by colour and country, the way the paper list
+ * groups them (same rule as migration 0059). Used for new bottles and as the
+ * fallback for a wine with no section; falls back to the colour section.
+ */
+export function suggestWineSection(colour: WineColour, country: string): string {
+  if (colour === 'sparkling' || colour === 'rose' || colour === 'orange' || colour === 'sweet') return colour;
+  const red = colour === 'red';
+  const pick = (white: string, redId: string) => (red ? redId : white);
+  if (country === 'Austria' || country === 'Germany') return pick('aus-ger-white', 'aus-ger-red');
+  if (country === 'France') return pick('french-white', 'french-red');
+  if (country === 'Spain') return pick('spanish-white', 'spanish-red');
+  if (country === 'Portugal') return pick('portuguese-white', 'portuguese-red');
+  if (country === 'Italy') return pick('italian-white', 'italian-red');
+  if (country === 'Greece' || country === 'Cyprus') return pick('greek-cypriot-white', 'greek-red');
+  if (EASTERN_EUROPE.has(country)) return pick('eastern-european-white', 'eastern-european-red');
+  if (NEW_WORLD.has(country)) return pick('new-world-white', 'new-world-red');
+  return colour;
+}
+
 /** The section a wine is shown under right now. */
-export function wineSectionOf(wine: Pick<Wine, 'sectionId' | 'lastBottle' | 'colour'>): string {
+export function wineSectionOf(wine: Pick<Wine, 'sectionId' | 'lastBottle' | 'colour' | 'country'>): string {
   if (wine.lastBottle) return LAST_BOTTLES_SECTION;
-  return wine.sectionId ?? wine.colour;
+  return wine.sectionId ?? suggestWineSection(wine.colour, wine.country);
 }
 
 /**
@@ -121,15 +144,18 @@ export function groupWinesBySection<W extends Wine>(
   sections: readonly WineSection[],
 ): { section: WineSection; wines: W[] }[] {
   const ordered = [...sections].sort((a, b) => a.position - b.position);
+  const known = new Set(ordered.map((s) => s.id));
   const byId = new Map<string, W[]>();
   for (const w of wines) {
-    const id = wineSectionOf(w);
+    // A section that is not in the list (e.g. before migration 0059 has run)
+    // falls back to the colour section.
+    let id = wineSectionOf(w);
+    if (!known.has(id)) id = w.colour;
     const list = byId.get(id);
     if (list) list.push(w);
     else byId.set(id, [w]);
   }
   const out: { section: WineSection; wines: W[] }[] = [];
-  const known = new Set(ordered.map((s) => s.id));
   const sortRows = (rows: W[]) => rows.sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   for (const s of ordered) {
     const rows = byId.get(s.id);
