@@ -18,7 +18,7 @@ type State =
   | { status: 'loading' }
   | { status: 'signed-out' }
   | { status: 'not-staff'; email: string }
-  | { status: 'ready'; email: string; permissions: Permission[] };
+  | { status: 'ready'; email: string; permissions: Permission[]; logs: boolean };
 
 /**
  * The hub tiles, and what each needs to be worth showing.
@@ -115,16 +115,20 @@ export function AuthGate({
      * behind them is guarded by row-level security whatever this returns -
      * hiding a tab is a courtesy, not a lock.
      */
-    const { data } = await getDb()
-      .from('staff')
-      .select('permissions')
-      .eq('user_id', session.user.id)
-      .maybeSingle();
+    const [{ data }, logs] = await Promise.all([
+      getDb().from('staff').select('permissions').eq('user_id', session.user.id).maybeSingle(),
+      // The change log is for named logins only (is_log_viewer, migration
+      // 0057). Before that migration runs the call fails: no tile.
+      getDb()
+        .rpc('is_log_viewer')
+        .then(({ data: ok }) => ok === true, () => false),
+    ]);
 
     setState({
       status: 'ready',
       email: addr,
       permissions: ((data?.permissions ?? []) as Permission[]),
+      logs,
     });
   }
 
@@ -360,7 +364,7 @@ export function AuthGate({
       !RESERVATION_TABS.includes(tab.href) &&
       tab.needs.some((p) => state.permissions.includes(p)),
   );
-  const tabs = [...permitted, ...EVERYONE_TABS];
+  const tabs = [...permitted, ...(state.logs ? [{ href: '/logs', label: 'Logs' }] : []), ...EVERYONE_TABS];
 
   return (
     <>
