@@ -1,55 +1,66 @@
 # Tannin: status
 
-**Updated:** 2026-11-30 05:20 CET (weekly database backup fixed: GitHub secret `SUPABASE_DB_URL` set, test run passed).
+**Updated:** 2026-12-02 03:00 CET (full handoff refresh: Sacha is switching Claude accounts).
+
+Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
 ## Working preferences (Sacha)
-- Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
+- Always give links as full clickable URLs (https://...), never a bare PR number. Sacha is often on a phone.
+- Workflow: branch, PR, squash-merge to main. STATUS.md changes go through small PRs too.
+- Commits and files: no co-author trailers, session links, tool names or em dashes.
+- Sacha merges PRs from the phone and deploys from the Mac (see Deploy). Sacha iterates visually: send screenshots before merging visual changes.
 
-## State
-- **Weekly database backup works (2026-11-30):** workflow 'Database backup' (.github/workflows/db-backup.yml, Mondays 02:30 UTC, also runnable by hand from the Actions tab) failed on its first scheduled run because the secret `SUPABASE_DB_URL` was missing. Sacha set it (Session pooler URI, eu-central-1, port 5432; the apps do not use the database password, so resetting it is safe). Test run passed and kept artifact `supabase-backup-3` (roles, schema 97 KB, data 178 KB) for 90 days: https://github.com/tanninantwerp/tannin/actions/runs/46351829870. Harmless warning: actions still on Node 20.
-- **iPad printing (admin deployed 2026-11-29, https://github.com/tanninantwerp/tannin/pull/17):** Safari on iPad ignores `@page` size and margins, so the food menu printed portrait with the address and date in the margins. Print now builds a PDF of the sheets (html-to-image + pdf-lib) at the menu's own page size and opens it; print it with Share > Print. Since https://github.com/tanninantwerp/tannin/pull/20 (deployed 2026-11-29 01:22 CET) the PDF is built when the menu loads and Print is a link to it (building it on tap opened a blank tab on iPad). Afterhours: one card on the right half of an A4 landscape sheet, folded (Sacha: fold, not cut). Food A4 landscape folded, wine A4 portrait. Admin now has the Ta-nnin favicon (Safari showed the cached WordPress one). Open: Sacha to test on the iPad with the bar printer connected; if direct Safari printing comes out clean there, Sacha may prefer going back to window.print().
-- **Own PIN change (PR #12, admin deployed 2026-11-29 00:42 CET):** new admin page /account ('My PIN'), via a hub tile everyone sees and the username in the header. Checks the current PIN by signing in with it, then `auth.updateUser` with the user's own session (no service key). Setting someone else's PIN stays People-only (`PUT /api/staff`). tsc + eslint pass; not yet tried signed in. /account answers 200 live. Next: try it signed in with a non-People user. (Duplicate PRs #13/#14 closed.)
-- **Wine country filter (2026-11-27, web deployed):** Cyprus and Slovakia added to `COUNTRIES` (packages/core/src/origin.ts) and `WINE_COUNTRIES` (wines.ts) + test. Only apps/web uses this list. Checked live: both in the dropdown on /wine and /nl/wijnkaart, nothing under 'Not filed by country'. szaidman55 is now a collaborator (Write) on this repo. Open: Vouni Panayia 'Woman in the Wine Press' still has region 'Cyprus' (should be empty); off-menu wines not yet searched for other Cypriot bottles.
-- **Print menus printed blank (fixed in PR #9, admin deployed 2026-11-29; headless print of /print/food, /print/wine, /print/night all show the full menus):** a print rule for the shopping list (`body * { visibility: hidden }` in admin globals.css) hid every print page. Now scoped to pages with `.order-print`, and print.css forces `.print-root` visible. Checked with a headless print of the food menu.
-- **Printed food menu fix (PR #7, admin deployed 2026-11-26):** on two-line dishes the price now follows the last word instead of sitting at the far right. The print QR ('Scan me for drinks') now points to ta-nnin.be/drinks; it pointed to the Vercel demo before, so cards printed earlier open the demo's bar list.
-- **Menus updated to November 2026 on 2026-11-26** (food PDF 'MENU TANNIN NOV 26', wine list 'Winelist to print NOVEMBER 2026', bar list from the one2three QR menu). Food: 9 new, 4 changed, 10 off the menu (afterhours untouched). Bar: 20 new, 24 off. Wine: 224 on the list (72 new), 55 off; countries/regions cleaned for listed bottles. Nothing deleted. Change list and the exact SQL: project files `menu-update-2026-11/`. Checked live: /menu, /wine, /drinks show new items and not the hidden ones.
-- **'Not on the menu' flag (PR #5, migration 0056 run on live):** `on_menu` on `menu_items`, `drinks`, `wines`. Off-menu rows are hidden on the website and print pages; admin keeps them (Food/Bar: Hide button + folded 'Not on the menu' list with Put back; Wine: filter + 'Off the menu'/'Put back on menu'). Sold out still means 'greyed out tonight'.
-- **Content editor LIVE since 2026-11-25 ~23:45 CET** (PR #1, ported from 58diamonds; PR #3 fixed the "missing a language" filter hiding a text before Save, admin redeployed 23:50): admin tiles Texts (all 353 website texts in EN/NL/FR, search, 'missing a language' filter, Original, DeepL Translate) and Pages (new pages at /<slug>, /nl/<slug>, /fr/<slug>, Markdown text, photo, footer link, sitemap). Needs the `marketing` permission. Messages now live in `packages/content/messages`. Migration 0055 (`site_texts`, `pages`) run on the live Supabase. DeepL API Free key `DEEPL_API_KEY` on the admin Worker (also in `secrets/admin.env`). Checked live: a test page and a French text edit showed on ta-nnin.be and went away when deleted; anon can read, not write; /texts and /pages answer 200. Not yet tried signed in.
-- **ta-nnin.be is LIVE on Cloudflare since 2026-11-25 ~21:50 CET** (replaced the old WordPress site). Registrar Easyhost; nameservers alexia/donovan.ns.cloudflare.com (zone in the Tannin Cloudflare account; the old zone sat in a third-party Cloudflare account). Worker custom domains: ta-nnin.be + www.ta-nnin.be -> tannin-web, admin.ta-nnin.be -> tannin-admin (in `wrangler.jsonc`, workers.dev kept on). Redirect rule www -> apex (301). Old WordPress URLs redirect (next.config.mjs: /about-us, /contact, /food-menu, /wine-menu, /jobs). Checked: pages 200, webhook 400 unsigned, admin 200 on the new nameservers (some resolvers still cached 'no admin' at 22:05).
-- Live Stripe webhook renamed `tannin-web-live`, now -> https://ta-nnin.be/api/stripe/webhook (same secret). Both Workers rebuilt with NEXT_PUBLIC_SITE_URL/WEB_URL=https://ta-nnin.be and ADMIN_URL=https://admin.ta-nnin.be. Admin crons are back ON (reminders are harmless: booking is off).
-- **Live site is on the NEW Supabase since 2026-11-25** (`vbtscmnskepilywenquu`, eu-central-1, under the Tannin account). Schema = the 54 migrations; data, 6 auth users (same passwords) and the 11 `media` files copied from the old project; counts matched old vs new right before the switch; 6 image links rewritten to the new project. Both Workers rebuilt (`build-env.sh` reads the new URL + publishable key from `secrets/supabase.env`) and given the new `SUPABASE_SECRET_KEY`. Checked: pages, event images, wine list, voucher PDF (service key) all OK; admin bundle points at the new project.
-- **Vercel (tannin-web.vercel.app) = Sacha's DEMO** on the OLD Supabase `otkngcakummnuwnqnqvg`, which stays as it is. Back on Stripe TEST in Production since 2026-11-25 (sk_test, pk_test, test webhook `tannin-web-vercel-demo-test` we_1Ufk5i… -> tannin-web.vercel.app). The old live webhook `tannin-web-vercel-live` is DISABLED (not deleted).
-- In-house booking switched off 2026-11-25 (`IN_HOUSE_BOOKING_ENABLED = false` in packages/core/src/booking.ts): `/book` (all languages), the manage-booking page and the booking API answer 404, and `/book` is out of the sitemap. Code kept. Reserve goes to Zenchef.
-- `tanninantwerp/Tannin` `main` is a fresh copy (no history) of old `main` plus the Cloudflare work from old PR #12, **without the pitch demo** (Sacha's choice, 2026-11-25): no `/demo` pages on web or admin, no demo mode, no demo QR codes, no demo-user seed script. The in-house booking code (`/book`, admin reservation screens) is still in the repo, just not linked.
-- Nothing is connected to this repo yet: pushing `main` deploys nothing; deploy from the Mac.
-- Stripe live: account Ta-nnin x Ce-llar (acct_1UVYtZC73Jjab0CZ), restricted key rk_live `tannin-web`. Only ta-nnin.be takes live payments now. Vouchers 10000-10007 are test purchases.
-- **Stripe is LIVE on Cloudflare too since 2026-11-25** (tannin-web.tannin.workers.dev): same rk_live key, live webhook `tannin-web-cloudflare-live` (we_1UfllpC73Jjab0CZZKHxFmem, 4 events), rebuilt with pk_live (`build-env.sh` now reads pk_live from `secrets/live.env`). Checked: build has only pk_live, webhook rejects unsigned (400), pages 200. Admin Worker has no Stripe key.
+## What is live
+- **ta-nnin.be (+ www, 301 to apex)** -> Worker `tannin-web`; **admin.ta-nnin.be** -> Worker `tannin-admin` (crons 06:00 and 07:00 UTC). Cloudflare Workers Paid, account tannin@18diam.com, since 2026-11-25. Registrar Easyhost, DNS zone in that Cloudflare account. Old WordPress URLs redirect.
+- **Database:** Supabase `vbtscmnskepilywenquu` (eu-central-1, Tannin account). Migrations through 0056.
+- **Weekly database backup works** since 2026-11-30: GitHub Actions "Database backup", Mondays 02:30 UTC, artifact kept 90 days. Secret `SUPABASE_DB_URL` = Session pooler URI (port 5432). The apps do not use the DB password, so resetting it is safe. https://github.com/tanninantwerp/tannin/actions/runs/46351829870
+- **Stripe LIVE** (account Ta-nnin x Ce-llar) on ta-nnin.be, webhook `tannin-web-live` -> https://ta-nnin.be/api/stripe/webhook. Vouchers 10000-10007 are test purchases.
+- **Email:** Brevo HTTP API (`BREVO_API_KEY` on both Workers).
+- **Bookings:** Zenchef only. In-house booking is off (`IN_HOUSE_BOOKING_ENABLED = false` in packages/core/src/booking.ts), code kept. No /demo pages in this repo.
+- **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
-## Cloudflare (Workers Paid since 2026-11-25, account of tannin@18diam.com)
-- Deployed from Sacha's Mac on 2026-11-25: https://tannin-web.tannin.workers.dev and https://tannin-admin.tannin.workers.dev (crons 06:00 and 07:00 UTC on admin).
-- Local clone for deploys: `~/Documents/GitHub/tannin-cloudflare` on the Mac. Wrangler for this account uses `XDG_CONFIG_HOME=~/.config/tannin-cf` (the default wrangler login is another account). Build variables: `source ~/.config/tannin-cf/build-env.sh`, then `npm run cf:deploy` in `apps/web` / `apps/admin` with `NEXT_PUBLIC_SITE_URL` set. The Mac's npm has `omit=dev`, so install with `npm ci --include=dev`.
-- Tested 2026-11-25: all main pages 200 (home, en/nl/fr, wine, menu, drinks, events, gift, book, admin hub/print/closures/vouchers); `/demo` 404 on both.
-- Both Workers read the **new** Supabase (see State). Secrets loaded 2026-11-25 from `secrets/{web,admin}.env` on the Mac (`wrangler secret bulk`, gitignored via .git/info/exclude): Supabase secret key, Stripe key + webhook (now live, see above), booking email, generated THROTTLE_SALT/REVALIDATE_SECRET/CRON_SECRET. BREVO_API_KEY (`tannin-cloudflare`, API key) loaded on both Workers 2026-11-25; Brevo IP blocking turned off (needed for Cloudflare); a test send via the API worked. Vercel still sends via SMTP.
-- Tested on Free: a real Stripe test purchase (voucher 10007, 150 EUR, 2026-11-25) was activated by the new webhook, so payment + confirmation work. **The voucher PDF download fails on Free**: 5 of 12 parallel downloads hit `exceededCpu` (503) on fresh isolates; warm ones work (about 0.5 s). Sacha's own download failed this way. Fixed by Workers Paid (bought 2026-11-25 on Sacha's card, monthly; swap to the owner's card in Billing > Payment info): 24 of 24 parallel downloads OK. Stripe webhook rejects unsigned calls (400); admin voucher PDF refuses without login (403). Instagram sync runs but says no Instagram account is connected in the database: that is true on Vercel too (no INSTAGRAM_APP_ID/SECRET anywhere), so it has not been syncing.
+## Done (newest first)
+- **Lightspeed till research (2026-12-01)**, notes in docs/lightspeed.md, PR still open: https://github.com/tanninantwerp/tannin/pull/23. Till is Lightspeed Restaurant **L-Series**. API access is approval only (partner or selected customer), cost unknown. Menu sync admin -> till is doable (link our items to Lightspeed item ids, push name, price and hidden on save). Vouchers only partly: external apps can spend Lightspeed gift cards but cannot create or top them up. Partial spends already work in our admin (Vouchers); staff close the bill in Lightspeed with an "Online gift voucher" payment type. Real voucher sync only on K-Series. Nothing built.
+- **Backup fixed (2026-11-30):** https://github.com/tanninantwerp/tannin/pull/22
+- **Menu printing on iPad (admin deployed 2026-11-29), tested OK on the iPad:** Print opens a prebuilt PDF of the sheets at the menu's page size (Share > Print). Food A4 landscape (fold), after-hours ONE A5 card on the right half of A4 landscape (fold, not cut), wine A4 portrait. Admin favicon is Ta-nnin's. https://github.com/tanninantwerp/tannin/pull/17, https://github.com/tanninantwerp/tannin/pull/19, https://github.com/tanninantwerp/tannin/pull/20, status https://github.com/tanninantwerp/tannin/pull/21
+- **My PIN page (admin deployed 2026-11-29):** https://admin.ta-nnin.be/account lets anyone signed in change their own PIN; setting someone else's stays People-only. https://github.com/tanninantwerp/tannin/pull/12
+- **Print menus no longer blank (2026-11-29):** https://github.com/tanninantwerp/tannin/pull/9
+- **Texts editor fixes:** https://github.com/tanninantwerp/tannin/pull/3, https://github.com/tanninantwerp/tannin/pull/8
+- **Wine country filter (2026-11-27):** Cyprus and Slovakia added (packages/core/src/origin.ts, wines.ts).
+- **Printed food menu (2026-11-26):** price follows the last word on two-line dishes; print QR points to ta-nnin.be/drinks. https://github.com/tanninantwerp/tannin/pull/7
+- **Menus updated to November 2026 (2026-11-26):** food, bar, wine. Change list and SQL in project files `menu-update-2026-11/`.
+- **"Not on the menu" flag (2026-11-25, migration 0056):** `on_menu` on menu_items, drinks, wines; hidden on website and print, kept in admin. https://github.com/tanninantwerp/tannin/pull/5
+- **Content editor (2026-11-25, migration 0055):** admin Texts (EN/NL/FR, DeepL Translate) and Pages; needs the `marketing` permission. https://github.com/tanninantwerp/tannin/pull/1
+- **Move to Cloudflare + new Supabase (2026-11-25):** see What is live and docs/hosting-cloudflare.md.
+
+## Open PRs
+- https://github.com/tanninantwerp/tannin/pull/23 Lightspeed research notes: ready to merge.
+- https://github.com/tanninantwerp/tannin/pull/11 stale STATUS PR: close it.
 
 ## Needs Sacha
-- Try a PIN change on admin.ta-nnin.be/account with a user without People rights.
-0. Try Admin > Texts and Admin > Pages signed in (incl. one Translate click).
-1. Later: move the Workers Paid billing to the owner's card.
-4. Hero decision (CE-LLAR logo, old branch `cellar-logo` in szaidman55/Tannin; not copied here).
-5. Confirm the live Stripe account is in the owner's name with the right bank account (payouts). VAT treatment of vouchers with the accountant. Optional: one small real purchase + refund to prove the live webhook.
+1. **Lightspeed:** ask Tawat to ask the Lightspeed account manager about custom API access, its cost, and whether a move to K-Series is planned. Add an "Online gift voucher" payment type in Lightspeed so staff can close bills paid with an online voucher.
+2. Try a PIN change at https://admin.ta-nnin.be/account with a user without People rights.
+3. Try Admin > Texts and Admin > Pages signed in (incl. one Translate click).
+4. Move the Workers Paid billing to the owner's card (Cloudflare Billing > Payment info).
+5. CE-LLAR hero logo decision (old branch `cellar-logo` in szaidman55/Tannin; not copied here).
+6. Confirm the live Stripe account is in the owner's name with the right bank account; voucher VAT with the accountant. Optional: one small real purchase + refund.
+7. Cancel the old Fraai WordPress hosting in writing (at least 3 months before the contract year ends).
 
 ## Next steps
-0. After PR #1 is live: fill the French texts that are missing (57, incl. the whole gift page, which shows raw keys on /fr/gift today) in Admin > Texts.
-1. Decide whether to connect Instagram (needs a Meta app ID/secret).
-2. (done) Admin login confirmed on the new database 2026-11-25.
-3. Connect this repo to Cloudflare Workers Builds (Git) so pushes deploy.
-4. Keep Vercel as the demo; delete the disabled live webhook `tannin-web-vercel-live` when sure. Optional: Google Search Console for ta-nnin.be + submit sitemap.
+1. Fill the 57 missing French texts in Admin > Texts (the whole /fr/gift page shows raw keys).
+2. Connect this repo to Cloudflare Workers Builds so merging deploys.
+3. Re-point the table QR codes from one2three to https://ta-nnin.be/drinks (then the admin is the only bar list).
+4. Lightspeed menu sync, only once API access is granted (plan in docs/lightspeed.md).
+5. Maybe Instagram sync (needs a Meta app ID/secret; not connected anywhere today).
+6. Smaller: native French check; Brevo domain auth for bookings@ta-nnin.be; About team photos; floor plan; Vouni Panayia 'Woman in the Wine Press' region should be empty; search off-menu wines for more Cypriot bottles; delete the disabled Vercel webhook `tannin-web-vercel-live`; optional Google Search Console.
+
+## Deploy (nothing is wired to GitHub; merging deploys nothing)
+- From Sacha's Mac: fresh `git clone --depth 1` of main into `~/tannin-deploy-<date>`, `source ~/.config/tannin-cf/build-env.sh`, `npm ci --include=dev` (the Mac's npm omits dev), then `npm run cf:deploy` in apps/web and/or apps/admin. Wrangler for this account needs `XDG_CONFIG_HOME=~/.config/tannin-cf`.
+- Mac auto mode blocks Claude from merging its own PRs and from deploying. Sacha merges from the phone and writes "deploy admin" (or "deploy web") in the working thread to unblock a deploy.
+- Do not deploy from `~/Documents/GitHub/tannin-cloudflare`: it is behind main and would remove the content editor.
 
 ## Watch out
-- The bar list's source of truth is now the admin, but the QR codes on the tables still point to one2three; syncing by hand means diffing one2three against `drinks` (docs/project-notes.md). Re-point the QR codes to ta-nnin.be/drinks to drop one2three.
-- The Mac deploy clone `~/Documents/GitHub/tannin-cloudflare` is BEHIND main (no content editor; local uncommitted changes equal what is on main). Deploying from it as it is would remove the editor. The 2026-11-25 deploy was done from a fresh clone of main in /tmp: `source ~/.config/tannin-cf/build-env.sh`, `npm ci --include=dev`, `npm run cf:deploy` in apps/web then apps/admin. Bring that clone up to main before using it again. Since 2026-11-29 admin deploys are done from a fresh `git clone --depth 1` of main into `~/tannin-deploy-<date>`.
-- In the old repo `szaidman55/Tannin`, pushing `main` deploys Vercel (the demo, old database). `secrets/web.env`/`admin.env` still hold the OLD Supabase secret key (the copy scripts use it); the live key is `NEW_SUPABASE_SECRET_KEY` in `secrets/supabase.env`. DB copy scripts: `~/.config/tannin-cf/dbtool` on the Mac. This repo deploys nothing yet.
-- Commit messages and files carry no co-author trailers, session links or tool names.
-- Worktree branches are never pushed as they are: rename or merge first.
+- In szaidman55/Tannin, pushing main deploys the Vercel demo (old database). Don't work there.
+- `secrets/web.env` / `admin.env` on the Mac hold the OLD Supabase key; the live one is `NEW_SUPABASE_SECRET_KEY` in `secrets/supabase.env`.
+- The Supabase connector in Claude sees only the OLD project, so it cannot read live data.
 - Never write secrets, keys or payment details here.
