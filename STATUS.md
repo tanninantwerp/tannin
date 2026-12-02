@@ -1,12 +1,13 @@
 # Tannin: status
 
-**Updated:** 2026-12-02 18:00 CET (change log for the admin, draft PR https://github.com/tanninantwerp/tannin/pull/25; SACHA login still to create).
+**Updated:** 2026-12-02 18:45 CET (auto-deploy from GitHub to Cloudflare prepared, draft https://github.com/tanninantwerp/tannin/pull/26; Sacha connects the repo in the Cloudflare dashboard, then merges).
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
 
 ## State
-- **Change log / Logs tile (draft https://github.com/tanninantwerp/tannin/pull/25, NOT live):** migration 0057 adds `audit_log`, filled by triggers on every public table (not `booking_throttle`) and on PIN changes: who, where (section, item, fields old -> new), when (shown in Antwerp time). Admin page /logs + hub tile, visible only to logins `tawat` and `sacha` (`is_log_viewer()`, RLS; Sacha chose both on 2026-12-02). People API sends its caller in `x-audit-user` so staff changes name the person. New tables must call `select audit_enable('<table>');` (a test checks). Tests 226 pass, tsc/eslint clean. To go live: run 0057 on live Supabase (Sacha's OK), merge, redeploy admin.
+- **Auto-deploy (Workers Builds) prepared, NOT connected yet (draft https://github.com/tanninantwerp/tannin/pull/26):** `npm run cf:ci` per app checks the build variables first (fails, so nothing deploys, if one is missing or the live web build lacks pk_live), installs from the repo root and builds; `.node-version` 22. Setup steps: docs/hosting-cloudflare.md. Once Sacha has set Settings > Build on both Workers and merged PR #26, every push to `main` deploys both Workers; check the first build in Workers > Deployments.
+- **Change log / Logs tile (https://github.com/tanninantwerp/tannin/pull/25 merged 2026-12-02, migration 0057 run on live 18:08 CET, so changes are recorded):** `audit_log`, filled by triggers on every public table (not `booking_throttle`) and on PIN changes; admin page /logs + hub tile, only for logins `tawat` and `sacha` (`is_log_viewer()`). New tables must call `select audit_enable('<table>');` (a test checks). The tile goes live with the next admin deploy (the first auto-deploy, or from the Mac).
 - **Weekly database backup works (2026-11-30):** workflow 'Database backup' (.github/workflows/db-backup.yml, Mondays 02:30 UTC, also runnable by hand from the Actions tab) failed on its first scheduled run because the secret `SUPABASE_DB_URL` was missing. Sacha set it (Session pooler URI, eu-central-1, port 5432; the apps do not use the database password, so resetting it is safe). Test run passed and kept artifact `supabase-backup-3` (roles, schema 97 KB, data 178 KB) for 90 days: https://github.com/tanninantwerp/tannin/actions/runs/46351829870. Harmless warning: actions still on Node 20.
 - **iPad printing (admin deployed 2026-11-29, https://github.com/tanninantwerp/tannin/pull/17):** Safari on iPad ignores `@page` size and margins, so the food menu printed portrait with the address and date in the margins. Print now builds a PDF of the sheets (html-to-image + pdf-lib) at the menu's own page size and opens it; print it with Share > Print. Since https://github.com/tanninantwerp/tannin/pull/20 (deployed 2026-11-29 01:22 CET) the PDF is built when the menu loads and Print is a link to it (building it on tap opened a blank tab on iPad). Afterhours: one card on the right half of an A4 landscape sheet, folded (Sacha: fold, not cut). Food A4 landscape folded, wine A4 portrait. Admin now has the Ta-nnin favicon (Safari showed the cached WordPress one). Open: Sacha to test on the iPad with the bar printer connected; if direct Safari printing comes out clean there, Sacha may prefer going back to window.print().
 - **Own PIN change (PR #12, admin deployed 2026-11-29 00:42 CET):** new admin page /account ('My PIN'), via a hub tile everyone sees and the username in the header. Checks the current PIN by signing in with it, then `auth.updateUser` with the user's own session (no service key). Setting someone else's PIN stays People-only (`PUT /api/staff`). tsc + eslint pass; not yet tried signed in. /account answers 200 live. Next: try it signed in with a non-People user. (Duplicate PRs #13/#14 closed.)
@@ -22,7 +23,7 @@
 - **Vercel (tannin-web.vercel.app) = Sacha's DEMO** on the OLD Supabase `otkngcakummnuwnqnqvg`, which stays as it is. Back on Stripe TEST in Production since 2026-11-25 (sk_test, pk_test, test webhook `tannin-web-vercel-demo-test` we_1Ufk5i… -> tannin-web.vercel.app). The old live webhook `tannin-web-vercel-live` is DISABLED (not deleted).
 - In-house booking switched off 2026-11-25 (`IN_HOUSE_BOOKING_ENABLED = false` in packages/core/src/booking.ts): `/book` (all languages), the manage-booking page and the booking API answer 404, and `/book` is out of the sitemap. Code kept. Reserve goes to Zenchef.
 - `tanninantwerp/Tannin` `main` is a fresh copy (no history) of old `main` plus the Cloudflare work from old PR #12, **without the pitch demo** (Sacha's choice, 2026-11-25): no `/demo` pages on web or admin, no demo mode, no demo QR codes, no demo-user seed script. The in-house booking code (`/book`, admin reservation screens) is still in the repo, just not linked.
-- Nothing is connected to this repo yet: pushing `main` deploys nothing; deploy from the Mac.
+- Until Workers Builds is connected (see above), pushing `main` deploys nothing; deploy from the Mac.
 - Stripe live: account Ta-nnin x Ce-llar (acct_1UVYtZC73Jjab0CZ), restricted key rk_live `tannin-web`. Only ta-nnin.be takes live payments now. Vouchers 10000-10007 are test purchases.
 - **Stripe is LIVE on Cloudflare too since 2026-11-25** (tannin-web.tannin.workers.dev): same rk_live key, live webhook `tannin-web-cloudflare-live` (we_1UfllpC73Jjab0CZZKHxFmem, 4 events), rebuilt with pk_live (`build-env.sh` now reads pk_live from `secrets/live.env`). Checked: build has only pk_live, webhook rejects unsigned (400), pages 200. Admin Worker has no Stripe key.
 
@@ -34,8 +35,7 @@
 - Tested on Free: a real Stripe test purchase (voucher 10007, 150 EUR, 2026-11-25) was activated by the new webhook, so payment + confirmation work. **The voucher PDF download fails on Free**: 5 of 12 parallel downloads hit `exceededCpu` (503) on fresh isolates; warm ones work (about 0.5 s). Sacha's own download failed this way. Fixed by Workers Paid (bought 2026-11-25 on Sacha's card, monthly; swap to the owner's card in Billing > Payment info): 24 of 24 parallel downloads OK. Stripe webhook rejects unsigned calls (400); admin voucher PDF refuses without login (403). Instagram sync runs but says no Instagram account is connected in the database: that is true on Vercel too (no INSTAGRAM_APP_ID/SECRET anywhere), so it has not been syncing.
 
 ## Needs Sacha
-- Create the admin login `sacha` with every permission (asked 2026-12-02; the Mac was offline so not done). Either Tawat adds it under People, or open the Claude app on the Mac and a thread creates it. Never write the PIN anywhere.
-- OK to run migration 0057 (change log) on the live database, then merge PR #25 and redeploy admin.
+- Connect GitHub in Cloudflare for both Workers (steps in docs/hosting-cloudflare.md), then merge https://github.com/tanninantwerp/tannin/pull/26.
 - Try a PIN change on admin.ta-nnin.be/account with a user without People rights.
 0. Try Admin > Texts and Admin > Pages signed in (incl. one Translate click).
 1. Later: move the Workers Paid billing to the owner's card.
@@ -46,7 +46,7 @@
 0. After PR #1 is live: fill the French texts that are missing (57, incl. the whole gift page, which shows raw keys on /fr/gift today) in Admin > Texts.
 1. Decide whether to connect Instagram (needs a Meta app ID/secret).
 2. (done) Admin login confirmed on the new database 2026-11-25.
-3. Connect this repo to Cloudflare Workers Builds (Git) so pushes deploy.
+3. Connect this repo to Cloudflare Workers Builds (Settings > Build on tannin-web and tannin-admin), merge https://github.com/tanninantwerp/tannin/pull/26, check the first build.
 4. Keep Vercel as the demo; delete the disabled live webhook `tannin-web-vercel-live` when sure. Optional: Google Search Console for ta-nnin.be + submit sitemap.
 
 ## Watch out
