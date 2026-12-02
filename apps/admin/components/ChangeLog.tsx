@@ -139,7 +139,7 @@ function Changes({ e }: { e: Entry }) {
 }
 
 /**
- * A row that slides left to show Erase (Put back when it is already erased).
+ * A row that slides left to show Erase.
  *
  * Swipe far enough and let go: it acts. A short swipe springs back with the
  * button showing, to tap. On a computer the button sits at the row's right.
@@ -226,7 +226,6 @@ export function ChangeLog() {
   const [table, setTable] = useState('');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [showErased, setShowErased] = useState(false);
 
   const load = useCallback(
     async (before?: number) => {
@@ -239,7 +238,7 @@ export function ChangeLog() {
         .limit(PAGE);
       if (before) q = q.lt('id', before);
       if (table) q = q.eq('table_name', table);
-      q = showErased ? q.not('hidden_at', 'is', null) : q.is('hidden_at', null);
+      q = q.is('hidden_at', null);
       if (search) {
         const s = search.replace(/[%,()]/g, ' ');
         q = q.or(`actor.ilike.%${s}%,label.ilike.%${s}%,record_id.ilike.%${s}%`);
@@ -255,7 +254,7 @@ export function ChangeLog() {
       setRows((r) => (before && r ? [...r, ...page] : page));
       setMore(page.length === PAGE);
     },
-    [table, search, showErased],
+    [table, search],
   );
 
   useEffect(() => {
@@ -263,30 +262,30 @@ export function ChangeLog() {
   }, [load]);
 
   /**
-   * Erase takes the entry off the list; the record stays (0058), so Put back
-   * on the "Erased" list undoes it. Off the screen first, so the swipe feels
+   * Erase takes the entry off the list. The record stays in the database
+   * (0058): only the list forgets it. Off the screen first, so the swipe feels
    * instant; back on it if the database refuses.
    */
-  async function toggle(e: Entry) {
-    const erase = !e.hidden_at;
+  async function erase(e: Entry) {
     setRows((r) => r?.filter((x) => x.id !== e.id) ?? r);
     const { data: auth } = await getDb().auth.getUser();
     const { error: err } = await getDb()
       .from('audit_log')
-      .update(erase ? { hidden_at: new Date().toISOString(), hidden_by: auth.user?.id ?? null } : { hidden_at: null, hidden_by: null })
+      .update({ hidden_at: new Date().toISOString(), hidden_by: auth.user?.id ?? null })
       .eq('id', e.id);
     if (err) {
-      setError('Could not change that entry. Try again.');
-      setRows((r) => (r ? [...r, e].sort((a, b) => b.id - a.id) : r));
+      setError('Could not erase that entry. Try again.');
+      setRows((r) => (r ? [...r, e].sort((x, y) => y.id - x.id) : r));
     }
   }
+
 
   return (
     <main className="admin-main">
       <h1 className="page-title">Logs</h1>
       <p className="page-dek">
         Every change made on the website and in the admin: who, where and when (Antwerp time). Newest first.
-        Swipe an entry left to erase it from the list; tick Erased to see those and put them back.
+        Swipe an entry left to erase it from the list.
       </p>
 
       <form
@@ -321,10 +320,7 @@ export function ChangeLog() {
         <button type="submit" className="btn btn-quiet min-h-11">
           Search
         </button>
-        <label className="flex items-center gap-1.5 text-sm">
-          <input type="checkbox" checked={showErased} onChange={(ev) => setShowErased(ev.target.checked)} />
-          Erased
-        </label>
+
       </form>
 
       {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
@@ -332,11 +328,11 @@ export function ChangeLog() {
       {!rows ? (
         <p className="mt-6 text-sm text-[var(--text-muted)]">One moment…</p>
       ) : rows.length === 0 && !error ? (
-        <p className="mt-6 text-sm text-[var(--text-muted)]">{showErased ? 'Nothing erased.' : 'No changes logged yet.'}</p>
+        <p className="mt-6 text-sm text-[var(--text-muted)]">No changes logged yet.</p>
       ) : (
         <ol className="mt-6 flex flex-col gap-2">
           {rows.map((e) => (
-            <SwipeRow key={e.id} action={() => toggle(e)} label={e.hidden_at ? 'Put back' : 'Erase'}>
+            <SwipeRow key={e.id} action={() => erase(e)} label="Erase">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 md:pr-16">
                 <time dateTime={e.at} className="text-[var(--fs-label)] tabular-nums text-[var(--text-muted)]">
                   {WHEN.format(new Date(e.at))}

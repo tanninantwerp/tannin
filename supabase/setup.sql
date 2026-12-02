@@ -6021,8 +6021,8 @@ grant execute on function is_log_viewer() to authenticated;
 -- Erase from the Logs list, without destroying the record.
 --
 -- Tawat and Sacha swipe an entry away to tidy the list. The row stays in the
--- table, marked hidden, so "Show erased" brings it back and nobody can remove
--- the trace of a change for good from the admin. Only the log viewers
+-- table, marked hidden, so nobody can remove the trace of a change for good
+-- from the admin (Sacha did not want a list of erased entries). Only the log viewers
 -- (is_log_viewer) can do this, and only these two columns can change.
 
 alter table audit_log add column if not exists hidden_at timestamptz;
