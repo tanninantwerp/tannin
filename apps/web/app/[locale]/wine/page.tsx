@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { fetchWines } from '@tannin/supabase';
+import { fetchWineSections, fetchWines } from '@tannin/supabase';
 import { SiteNav } from '@/components/SiteNav';
 import { WineList } from '@/components/WineList';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -41,13 +41,14 @@ export default async function WinePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const wines = await fetchWines(getServerDb());
+  const db = getServerDb();
+  const [wines, sections] = await Promise.all([fetchWines(db), fetchWineSections(db)]);
 
   return (
     <>
       <SiteNav />
       <main>
-        <WineList wines={wines} />
+        <WineList wines={wines} sections={sections} locale={locale} />
       </main>
       <SiteFooter />
     </>

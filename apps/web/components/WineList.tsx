@@ -2,13 +2,18 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { resolveWineOrigin, type Wine, type WineColour } from '@tannin/core';
+import {
+  groupWinesBySection,
+  resolveWineOrigin,
+  wineSectionTitle,
+  type Wine,
+  type WineColour,
+  type WineSection,
+} from '@tannin/core';
 
 const COLOUR_FILTERS = ['all', 'sparkling', 'white', 'orange', 'rose', 'red', 'sweet'] as const;
-// Section headings render in this order - the same buckets the cellar is
-// entered under in admin, since the printed list's finer regional headings
-// don't exist as data once the list comes from the wines table.
-const COLOUR_ORDER: readonly WineColour[] = ['sparkling', 'white', 'orange', 'rose', 'red', 'sweet'];
+// Headings come from `wine_sections` (the same sections and order as the
+// printed list); the colour buttons stay as a filter on top.
 
 /** The country filter's value for bottles whose country is not settled. */
 const UNFILED = '__unfiled__';
@@ -63,7 +68,15 @@ function Row({ wine, origin }: { wine: Wine; origin: string }) {
   );
 }
 
-export function WineList({ wines }: { wines: readonly Wine[] }) {
+export function WineList({
+  wines,
+  sections,
+  locale,
+}: {
+  wines: readonly Wine[];
+  sections: readonly WineSection[];
+  locale: string;
+}) {
   const t = useTranslations('wineList');
   const [colour, setColour] = useState<WineColour | 'all'>('all');
   const [country, setCountry] = useState('all');
@@ -134,14 +147,12 @@ export function WineList({ wines }: { wines: readonly Wine[] }) {
   }, [rows, colour, country, region, query]);
 
   const grouped = useMemo(() => {
-    const map = new Map<WineColour, typeof matches>();
-    for (const row of matches) {
-      const list = map.get(row.wine.colour);
-      if (list) list.push(row);
-      else map.set(row.wine.colour, [row]);
-    }
-    return COLOUR_ORDER.filter((c) => map.has(c)).map((c) => [c, map.get(c)!] as const);
-  }, [matches]);
+    const byId = new Map(matches.map((m) => [m.wine.id, m]));
+    return groupWinesBySection(
+      matches.map((m) => m.wine),
+      sections,
+    ).map(({ section, wines: list }) => [section, list.map((w) => byId.get(w.id)!)] as const);
+  }, [matches, sections]);
 
   const filtered = colour !== 'all' || country !== 'all' || region !== 'all' || query.trim() !== '';
 
@@ -272,9 +283,9 @@ export function WineList({ wines }: { wines: readonly Wine[] }) {
           </div>
         ) : (
           <div className="card-stock rounded-sm px-6 py-8 sm:px-10">
-            {grouped.map(([groupColour, list]) => (
-              <section key={groupColour} className="mb-10 last:mb-0">
-                <h2 className="menu-heading text-[0.7rem] mb-2">{t(`colours.${groupColour}`)}</h2>
+            {grouped.map(([section, list]) => (
+              <section key={section.id} className="mb-10 last:mb-0">
+                <h2 className="menu-heading text-[0.7rem] mb-2">{wineSectionTitle(section, locale)}</h2>
                 <ul>
                   {list.map(({ wine, region: r, country: c }) => (
                     <Row
