@@ -72,6 +72,7 @@
 --   0055_site_content.sql
 --   0056_on_menu.sql
 --   0057_audit_log.sql
+--   0058_audit_log_erase.sql
 --   seed.sql
 
 
@@ -6014,6 +6015,25 @@ grant select on audit_log to authenticated;
 revoke all on function audit_enable(text) from public, anon, authenticated;
 revoke all on function audit_actor() from public, anon, authenticated;
 grant execute on function is_log_viewer() to authenticated;
+
+-- ╭─ 0058_audit_log_erase.sql ────────────────────────────────────────────────
+
+-- Erase from the Logs list, without destroying the record.
+--
+-- Tawat and Sacha swipe an entry away to tidy the list. The row stays in the
+-- table, marked hidden, so "Show erased" brings it back and nobody can remove
+-- the trace of a change for good from the admin. Only the log viewers
+-- (is_log_viewer) can do this, and only these two columns can change.
+
+alter table audit_log add column if not exists hidden_at timestamptz;
+alter table audit_log add column if not exists hidden_by uuid;
+
+drop policy if exists audit_log_hide on audit_log;
+create policy audit_log_hide on audit_log for update to authenticated
+  using (is_log_viewer()) with check (is_log_viewer());
+
+revoke update on audit_log from authenticated;
+grant update (hidden_at, hidden_by) on audit_log to authenticated;
 
 -- ╭─ seed.sql ───────────────────────────────────────────────────────────────
 

@@ -1822,3 +1822,13 @@ describe('change log (0057)', () => {
     expect(rows.map((r) => r.t)).toEqual([]);
   });
 });
+
+describe('erasing from the change log (0058)', () => {
+  it('hides an entry and leaves the record in place', async () => {
+    await db.exec(`insert into site_texts (key, value) values ('log.erase', '{"en":"x"}')`);
+    const { rows } = await db.query<{ id: number }>(`select id from audit_log where record_id = 'log.erase'`);
+    await db.query(`update audit_log set hidden_at = now() where id = $1`, [rows[0].id]);
+    const after = await db.query<{ n: number }>(`select count(*)::int as n from audit_log where id = $1 and hidden_at is not null`, [rows[0].id]);
+    expect(after.rows[0].n).toBe(1);
+  });
+});
