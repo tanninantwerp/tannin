@@ -88,9 +88,15 @@ export function PrintToolbar({ title, size }: { title: string; size: string }) {
   );
 }
 
-export function Logo() {
+/**
+ * The logo. With `width`, uses a copy trimmed to the ink, so the width is the
+ * logo itself and no transparent margin pushes the menu down.
+ */
+export function Logo({ width }: { width?: number }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="brandmark" src="/brand/logo.png" alt="Ta-nnin" />;
+  if (!width) return <img className="brandmark" src="/brand/logo.png" alt="Ta-nnin" />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="brandmark" src="/brand/logo-print.png" alt="Ta-nnin" style={{ width }} />;
 }
 
 function WineGlass() {
@@ -135,7 +141,7 @@ export function MenuBlock({ section }: { section: MenuSection }) {
   const items = section.items.filter((i) => !i.soldOut);
   if (items.length === 0) return null;
   return (
-    <section style={{ breakInside: 'avoid', marginBottom: '20px' }}>
+    <section style={{ breakInside: 'avoid', marginBottom: '26px' }}>
       <h2 className="sec-head">{section.title}</h2>
       {items.map((item) => (
         <Dish key={item.id} item={item} />
