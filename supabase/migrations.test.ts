@@ -1762,3 +1762,63 @@ describe('site texts and pages (0055)', () => {
     await expect(db.exec(`insert into pages (slug) values ('Private Events')`)).rejects.toThrow();
   });
 });
+
+describe('change log (0057)', () => {
+  it('logs an added, changed and deleted row, with only the fields that changed', async () => {
+    await db.exec(`insert into site_texts (key, value) values ('log.test', '{"en":"One"}')`);
+    await db.exec(`update site_texts set value = '{"en":"Two"}' where key = 'log.test'`);
+    await db.exec(`delete from site_texts where key = 'log.test'`);
+    const { rows } = await db.query<{ action: string; record_id: string; changes: Record<string, unknown>; actor_kind: string }>(
+      `select action, record_id, changes, actor_kind from audit_log where table_name = 'site_texts' and record_id = 'log.test' order by id`,
+    );
+    expect(rows.map((r) => r.action)).toEqual(['insert', 'update', 'delete']);
+    expect(Object.keys(rows[1].changes)).toEqual(['value']);
+    expect(rows[1].changes.value).toEqual([{ en: 'One' }, { en: 'Two' }]);
+    expect(rows[0].actor_kind).toBe('database');
+  });
+
+  it('skips a save that changed nothing', async () => {
+    await db.exec(`insert into site_texts (key, value) values ('log.same', '{"en":"Same"}')`);
+    const before = await db.query<{ n: number }>(`select count(*)::int as n from audit_log`);
+    await db.exec(`update site_texts set value = value where key = 'log.same'`);
+    const after = await db.query<{ n: number }>(`select count(*)::int as n from audit_log`);
+    expect(after.rows[0].n).toBe(before.rows[0].n);
+  });
+
+  it('names the website, the server, and the admin user a server route acts for', async () => {
+    const { rows: u } = await db.query<{ id: string }>(`insert into auth.users (id) values (gen_random_uuid()) returning id`);
+    const kinds: string[] = [];
+    for (const [claims, headers] of [
+      ['{"role":"anon"}', '{}'],
+      ['{"role":"service_role"}', '{}'],
+      ['{"role":"service_role"}', JSON.stringify({ 'x-audit-user': u[0].id })],
+      // Only the service role may say who it acts for.
+      ['{"role":"anon"}', JSON.stringify({ 'x-audit-user': u[0].id })],
+    ]) {
+      await db.query(`select set_config('request.jwt.claims', $1, false), set_config('request.headers', $2, false)`, [claims, headers]);
+      await db.exec(`update site_texts set value = jsonb_build_object('en', gen_random_uuid()::text) where key = 'log.same'`);
+      const { rows } = await db.query<{ k: string; a: string | null }>(`select actor_kind as k, actor_id::text as a from audit_log order by id desc limit 1`);
+      kinds.push(`${rows[0].k}:${rows[0].a === u[0].id ? 'user' : rows[0].a ?? '-'}`);
+    }
+    await db.query(`select set_config('request.jwt.claims', '', false), set_config('request.headers', '', false)`);
+    expect(kinds).toEqual(['website:-', 'server:-', 'server:user', 'website:-']);
+  });
+
+  it('hides tokens and passwords', async () => {
+    expect(await db.query(`select audit_redact('{"manage_token":"abc","name":"x"}'::jsonb) as r`).then((x) => x.rows[0])).toEqual({
+      r: { manage_token: '(hidden)', name: 'x' },
+    });
+  });
+
+  it('covers every public table but the log and the booking rate limiter', async () => {
+    const { rows } = await db.query<{ t: string }>(`
+      select tablename as t from pg_tables
+      where schemaname = 'public' and tablename not in ('audit_log', 'booking_throttle')
+        and not exists (
+          select 1 from pg_trigger g join pg_class c on c.oid = g.tgrelid
+          where c.relname = pg_tables.tablename and g.tgname = 'audit_row'
+        )`);
+    // A table listed here needs `select audit_enable('<table>');` in its migration.
+    expect(rows.map((r) => r.t)).toEqual([]);
+  });
+});

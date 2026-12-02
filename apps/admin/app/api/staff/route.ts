@@ -40,8 +40,15 @@ function cleanPermissions(input: unknown): Permission[] {
   return PERMISSIONS.filter((p) => input.includes(p));
 }
 
-function admin() {
-  return createClient(URL_, SERVICE, { auth: { persistSession: false } });
+/**
+ * The service-role client. `actorId` is the signed-in caller this request acts
+ * for: the change log (0057) records them instead of "server".
+ */
+function admin(actorId?: string) {
+  return createClient(URL_, SERVICE, {
+    auth: { persistSession: false },
+    global: actorId ? { headers: { 'x-audit-user': actorId } } : undefined,
+  });
 }
 
 /**
@@ -147,7 +154,7 @@ export async function POST(req: Request) {
   const pwError = passwordError(password);
   if (pwError) return NextResponse.json({ error: pwError }, { status: 400 });
 
-  const sb = admin();
+  const sb = admin(caller.userId);
 
   const { data: created, error: createError } = await sb.auth.admin.createUser({
     email,
@@ -201,7 +208,7 @@ export async function PATCH(req: Request) {
 
   // 0012's trigger is what really enforces this: it refuses to remove the last
   // person who can manage people, however the request got here.
-  const { error } = await admin().from('staff').update(patch).eq('user_id', body.userId);
+  const { error } = await admin(caller.userId).from('staff').update(patch).eq('user_id', body.userId);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   return NextResponse.json({ ok: true });
@@ -237,7 +244,7 @@ export async function PUT(req: Request) {
   const pwError = passwordError(password);
   if (pwError) return NextResponse.json({ error: pwError }, { status: 400 });
 
-  const sb = admin();
+  const sb = admin(caller.userId);
 
   const { data: staffRow } = await sb
     .from('staff')
@@ -268,7 +275,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: 'You cannot remove yourself.' }, { status: 400 });
   }
 
-  const sb = admin();
+  const sb = admin(caller.userId);
 
   // Staff row first: its trigger refuses if this is the last owner, and we do
   // not want the login gone in that case.
