@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDb } from '@/lib/supabase';
 import { displayIdentity } from '@/lib/identity';
 
@@ -23,6 +23,7 @@ type Entry = {
   label: string | null;
   action: 'insert' | 'update' | 'delete' | 'pin';
   changes: Record<string, unknown>;
+  hidden_at: string | null;
 };
 
 /** The database's table names, in the words the admin uses for them. */
@@ -137,6 +138,86 @@ function Changes({ e }: { e: Entry }) {
   );
 }
 
+/**
+ * A row that slides left to show Erase.
+ *
+ * Swipe far enough and let go: it acts. A short swipe springs back with the
+ * button showing, to tap. On a computer the button sits at the row's right.
+ */
+function SwipeRow({
+  children,
+  action,
+  label,
+}: {
+  children: React.ReactNode;
+  action: () => void;
+  label: string;
+}) {
+  const BUTTON = 96;
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const start = useRef<{ x: number; y: number; base: number; horizontal: boolean | null } | null>(null);
+  const width = useRef(0);
+
+  return (
+    <li
+      className="relative overflow-hidden rounded-[8px]"
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        width.current = e.currentTarget.offsetWidth;
+        start.current = { x: t.clientX, y: t.clientY, base: dx, horizontal: null };
+        setDragging(true);
+      }}
+      onTouchMove={(e) => {
+        const s0 = start.current;
+        if (!s0) return;
+        const t = e.touches[0];
+        const mx = t.clientX - s0.x;
+        const my = t.clientY - s0.y;
+        // Decide once per gesture: scrolling the list wins over sliding.
+        if (s0.horizontal === null && Math.abs(mx) + Math.abs(my) > 8) s0.horizontal = Math.abs(mx) > Math.abs(my);
+        if (!s0.horizontal) return;
+        setDx(Math.min(0, Math.max(-width.current, s0.base + mx)));
+      }}
+      onTouchEnd={() => {
+        const s0 = start.current;
+        start.current = null;
+        setDragging(false);
+        if (!s0?.horizontal) return;
+        if (-dx > width.current * 0.5) {
+          setDx(-width.current);
+          action();
+        } else {
+          setDx(-dx > BUTTON / 2 ? -BUTTON : 0);
+        }
+      }}
+    >
+      <button
+        type="button"
+        onClick={action}
+        tabIndex={dx ? 0 : -1}
+        className="absolute inset-y-0 right-0 flex items-center justify-end bg-[var(--danger)] px-5 text-sm font-medium text-white"
+        style={{ width: Math.max(BUTTON, -dx) }}
+      >
+        {label}
+      </button>
+      <div
+        className="card relative p-4"
+        style={{ transform: `translateX(${dx}px)`, transition: dragging ? 'none' : 'transform 0.2s ease' }}
+      >
+        {children}
+        <button
+          type="button"
+          onClick={action}
+          className="absolute right-3 top-3 hidden text-[var(--fs-label)] text-[var(--text-muted)] underline underline-offset-2 md:block"
+        >
+          {label}
+        </button>
+      </div>
+    </li>
+  );
+}
+
 export function ChangeLog() {
   const [rows, setRows] = useState<Entry[] | null>(null);
   const [more, setMore] = useState(false);
@@ -152,11 +233,12 @@ export function ChangeLog() {
       setError(null);
       let q = getDb()
         .from('audit_log')
-        .select('id, at, actor, actor_kind, table_name, record_id, label, action, changes')
+        .select('id, at, actor, actor_kind, table_name, record_id, label, action, changes, hidden_at')
         .order('id', { ascending: false })
         .limit(PAGE);
       if (before) q = q.lt('id', before);
       if (table) q = q.eq('table_name', table);
+      q = q.is('hidden_at', null);
       if (search) {
         const s = search.replace(/[%,()]/g, ' ');
         q = q.or(`actor.ilike.%${s}%,label.ilike.%${s}%,record_id.ilike.%${s}%`);
@@ -179,11 +261,31 @@ export function ChangeLog() {
     load();
   }, [load]);
 
+  /**
+   * Erase takes the entry off the list. The record stays in the database
+   * (0058): only the list forgets it. Off the screen first, so the swipe feels
+   * instant; back on it if the database refuses.
+   */
+  async function erase(e: Entry) {
+    setRows((r) => r?.filter((x) => x.id !== e.id) ?? r);
+    const { data: auth } = await getDb().auth.getUser();
+    const { error: err } = await getDb()
+      .from('audit_log')
+      .update({ hidden_at: new Date().toISOString(), hidden_by: auth.user?.id ?? null })
+      .eq('id', e.id);
+    if (err) {
+      setError('Could not erase that entry. Try again.');
+      setRows((r) => (r ? [...r, e].sort((x, y) => y.id - x.id) : r));
+    }
+  }
+
+
   return (
     <main className="admin-main">
       <h1 className="page-title">Logs</h1>
       <p className="page-dek">
         Every change made on the website and in the admin: who, where and when (Antwerp time). Newest first.
+        Swipe an entry left to erase it from the list.
       </p>
 
       <form
@@ -218,6 +320,7 @@ export function ChangeLog() {
         <button type="submit" className="btn btn-quiet min-h-11">
           Search
         </button>
+
       </form>
 
       {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
@@ -229,8 +332,8 @@ export function ChangeLog() {
       ) : (
         <ol className="mt-6 flex flex-col gap-2">
           {rows.map((e) => (
-            <li key={e.id} className="card p-4">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <SwipeRow key={e.id} action={() => erase(e)} label="Erase">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 md:pr-16">
                 <time dateTime={e.at} className="text-[var(--fs-label)] tabular-nums text-[var(--text-muted)]">
                   {WHEN.format(new Date(e.at))}
                 </time>
@@ -245,7 +348,7 @@ export function ChangeLog() {
                 </p>
               )}
               <Changes e={e} />
-            </li>
+            </SwipeRow>
           ))}
         </ol>
       )}
