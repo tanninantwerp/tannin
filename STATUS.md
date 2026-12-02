@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-02 18:10 CET (change log: PR https://github.com/tanninantwerp/tannin/pull/25 merged, migration 0057 run on live by Sacha; admin redeploy and SACHA login still to do).
+**Updated:** 2026-12-02 18:10 CET (change log: PR https://github.com/tanninantwerp/tannin/pull/25 merged, migration 0057 run on live by Sacha; Sacha's account renamed to login `sacha` with full rights; admin redeploy still to do).
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
@@ -34,7 +34,7 @@
 - Tested on Free: a real Stripe test purchase (voucher 10007, 150 EUR, 2026-11-25) was activated by the new webhook, so payment + confirmation work. **The voucher PDF download fails on Free**: 5 of 12 parallel downloads hit `exceededCpu` (503) on fresh isolates; warm ones work (about 0.5 s). Sacha's own download failed this way. Fixed by Workers Paid (bought 2026-11-25 on Sacha's card, monthly; swap to the owner's card in Billing > Payment info): 24 of 24 parallel downloads OK. Stripe webhook rejects unsigned calls (400); admin voucher PDF refuses without login (403). Instagram sync runs but says no Instagram account is connected in the database: that is true on Vercel too (no INSTAGRAM_APP_ID/SECRET anywhere), so it has not been syncing.
 
 ## Needs Sacha
-- Create the admin login `sacha` with every permission (asked 2026-12-02; the Mac was offline so not done). Either Tawat adds it under People, or open the Claude app on the Mac and a thread creates it. Never write the PIN anywhere.
+- Login `sacha` done 2026-12-02 (Sacha ran SQL in the dashboard): the existing Gmail account was renamed to sacha@staff.ta-nnin.be, PIN set, all permissions. No real inbox on it any more.
 - Open the Claude app on the Mac so the admin can be redeployed (Logs tile).
 - Try a PIN change on admin.ta-nnin.be/account with a user without People rights.
 0. Try Admin > Texts and Admin > Pages signed in (incl. one Translate click).
