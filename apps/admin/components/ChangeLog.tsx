@@ -161,7 +161,7 @@ function SwipeRow({
 
   return (
     <li
-      className="relative overflow-hidden rounded-[inherit]"
+      className="relative overflow-hidden rounded-[8px]"
       onTouchStart={(e) => {
         const t = e.touches[0];
         width.current = e.currentTarget.offsetWidth;
