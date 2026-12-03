@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
 import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
@@ -450,12 +450,12 @@ export function WineEditor() {
               className="field mt-3 min-h-11 w-full"
             >
               <option value="">Choose a section…</option>
+              <option value={NEW_SECTION}>+ Add a section</option>
               {ordered.map((s, i) => (
                 <option key={s.id} value={s.id}>
                   {i + 1}. {s.title}
                 </option>
               ))}
-              <option value={NEW_SECTION}>+ Add a section</option>
             </select>
 
             {pickedSection === NEW_SECTION && (
@@ -548,19 +548,30 @@ export function WineEditor() {
         </form>
       )}
 
+      {/* While editing sections the bottles are out of the way. */}
+      {!editingSections && (
+      <>
       <p className="mt-5 text-[var(--fs-label)] text-[var(--text-muted)]">
         Showing {shown.length} of {listFilter === 'on' ? onMenuCount : listFilter === 'off' ? wines.length - onMenuCount : wines.length}
       </p>
 
       <ul className="card mt-2 divide-y divide-[var(--surface-edge)]">
-        {shown.map((wine) => {
+        {shown.map((wine, i) => {
           const isOpen = expanded === wine.id;
+          // A heading where a new section starts, as on the website and the printed list.
+          const sectionStarts = i === 0 || ownSection(shown[i - 1]) !== ownSection(wine);
           const meta = [wine.country, wine.region, wine.vintage].filter(Boolean).join(' · ');
           const group = wines.filter((w) => ownSection(w) === ownSection(wine)).sort((a, b) => a.position - b.position);
           const groupIdx = group.findIndex((w) => w.id === wine.id);
 
           return (
-            <li key={wine.id}>
+            <Fragment key={wine.id}>
+            {sectionStarts && (
+              <li className="px-3 pb-1.5 pt-4 text-[var(--fs-label)] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                {sectionTitle(ownSection(wine))}
+              </li>
+            )}
+            <li>
               <button
                 type="button"
                 onClick={() => setExpanded(isOpen ? null : wine.id)}
@@ -759,12 +770,15 @@ export function WineEditor() {
                 </div>
               )}
             </li>
+            </Fragment>
           );
         })}
       </ul>
 
       {shown.length === 0 && (
         <p className="mt-4 text-[var(--fs-body)] text-[var(--text-muted)]">Nothing matches that.</p>
+      )}
+      </>
       )}
     </main>
   );
