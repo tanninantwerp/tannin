@@ -1,23 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { fetchWines } from '@tannin/supabase';
-import type { Wine, WineColour } from '@tannin/core';
+import { fetchWineSections, fetchWines } from '@tannin/supabase';
+import { groupWinesBySection, type Wine, type WineSection } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { Logo, PrintToolbar } from '@/components/print/kit';
 
-const COLOUR_ORDER: readonly WineColour[] = ['sparkling', 'white', 'orange', 'rose', 'red', 'sweet'];
-const COLOUR_LABEL: Record<WineColour, string> = {
-  sparkling: 'Sparkling',
-  white: 'White',
-  orange: 'Orange',
-  rose: 'Rosé',
-  red: 'Red',
-  sweet: 'Sweet',
-};
-
 const MM = 3.7795275591; // CSS px per mm
 const PADDING_MM = 14;
+const BLOCK_GAP_MM = 6; // space above a section that starts mid-page
 const PAGE_BUDGET = (297 - 2 * PADDING_MM) * MM; // usable height per A4 page, in px
 
 function price(n: number): string {
@@ -42,27 +33,32 @@ function WineRow({ wine }: { wine: Wine }) {
   );
 }
 
-type Page = { colour: WineColour; rows: Wine[] };
+type Block = { title: string; rows: Wine[] };
+type Page = Block[];
 
 export default function WinePrint() {
   const [wines, setWines] = useState<Wine[] | null>(null);
+  const [sections, setSections] = useState<WineSection[]>([]);
   const [pages, setPages] = useState<Page[] | null>(null);
   const measure = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchWines(getDb())
-      .then((all) => setWines(all.filter((w) => w.available !== false)))
+    const db = getDb();
+    Promise.all([fetchWines(db), fetchWineSections(db)])
+      .then(([all, secs]) => {
+        setSections(secs);
+        setWines(all.filter((w) => w.available !== false));
+      })
       .catch(() => setWines([]));
   }, []);
 
+  // Same sections, in the same order, as the website (`wine_sections`).
   const groups = wines
-    ? COLOUR_ORDER.map((colour) => ({ colour, rows: wines.filter((w) => w.colour === colour) })).filter(
-        (g) => g.rows.length > 0,
-      )
+    ? groupWinesBySection(wines, sections).map((g) => ({ title: g.section.title, rows: g.wines }))
     : [];
 
   // Measure real heights (logo, a section header, every row) then pack rows into
-  // fixed A4 pages. Each page repeats the logo and the colour header, so a long
+  // fixed A4 pages. Each page repeats the logo and the section header, so a long
   // section continues cleanly with its own margins on the next page. Measuring
   // waits for the font so row heights match what actually prints.
   useEffect(() => {
@@ -72,29 +68,47 @@ export default function WinePrint() {
       const el = measure.current;
       if (!el || cancelled) return;
       const logoH = (el.querySelector('[data-m="logo"]') as HTMLElement)?.offsetHeight ?? 60;
-      const headerH = (el.querySelector('[data-m="header"]') as HTMLElement)?.offsetHeight ?? 34;
+      // Header height plus its bottom margin (7px) and the gap above a section
+      // that starts mid-page - counted for every header, so pages never overrun.
+      const headerH =
+        ((el.querySelector('[data-m="header"]') as HTMLElement)?.offsetHeight ?? 34) + 7 + BLOCK_GAP_MM * MM;
       const rowH = new Map<string, number>();
       el.querySelectorAll('[data-row]').forEach((n) => {
         rowH.set((n as HTMLElement).dataset.row!, (n as HTMLElement).offsetHeight);
       });
 
+      // Sections flow on from each other: a short section (Last bottles, say)
+      // does not get a page to itself. A section starts on the current page
+      // when its header and first row fit; a section that runs over repeats
+      // its header at the top of the next page.
       const result: Page[] = [];
+      let page: Page = [];
+      let budget = PAGE_BUDGET - logoH;
+      const newPage = () => {
+        if (page.length) result.push(page);
+        page = [];
+        budget = PAGE_BUDGET - logoH;
+      };
       for (const g of groups) {
-        let i = 0;
-        while (i < g.rows.length) {
-          let budget = PAGE_BUDGET - logoH - headerH;
-          const slice: Wine[] = [];
-          while (i < g.rows.length) {
-            // Pad measured heights so a row that renders a hair taller never spills.
-            const h = (rowH.get(g.rows[i].id) ?? 40) * 1.1;
-            if (slice.length > 0 && budget - h < 0) break;
-            slice.push(g.rows[i]);
-            budget -= h;
-            i++;
+        let block: Block | null = null;
+        for (const row of g.rows) {
+          // Pad measured heights so a row that renders a hair taller never spills.
+          const h = (rowH.get(row.id) ?? 40) * 1.1;
+          const need = block ? h : headerH + h;
+          if (budget - need < 0 && (page.length > 0 || block)) {
+            newPage();
+            block = null;
           }
-          result.push({ colour: g.colour, rows: slice });
+          if (!block) {
+            block = { title: g.title, rows: [] };
+            page.push(block);
+            budget -= headerH;
+          }
+          block.rows.push(row);
+          budget -= h;
         }
       }
+      newPage();
       if (!cancelled) setPages(result);
     };
     // Wait for the web font before measuring; fall back if the API is absent.
@@ -129,7 +143,7 @@ export default function WinePrint() {
             <Logo />
           </div>
           <h2 className="sec-head" data-m="header">
-            {COLOUR_LABEL[groups[0]?.colour ?? 'red']}
+            {groups[0]?.title ?? 'Red'}
           </h2>
           {groups.flatMap((g) =>
             g.rows.map((w) => (
@@ -149,9 +163,13 @@ export default function WinePrint() {
             <div style={{ marginBottom: '9mm' }}>
               <Logo />
             </div>
-            <h2 className="sec-head">{COLOUR_LABEL[p.colour]}</h2>
-            {p.rows.map((w) => (
-              <WineRow key={w.id} wine={w} />
+            {p.map((b, j) => (
+              <div key={j} style={j > 0 ? { marginTop: `${BLOCK_GAP_MM}mm` } : undefined}>
+                <h2 className="sec-head">{b.title}</h2>
+                {b.rows.map((w) => (
+                  <WineRow key={w.id} wine={w} />
+                ))}
+              </div>
             ))}
           </div>
         ))

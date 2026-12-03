@@ -21,6 +21,11 @@ function weight(s: MenuSection): number {
 
 // One A5 face - printed onto one half of the A4, so it can be folded down the
 // middle and laminated back-to-back.
+//
+// The QR (and, on the small-bites face, the last-call note) sits at the foot
+// of the right-hand column rather than in a full-width footer row, so the
+// left column can run all the way down: that is what leaves room for the
+// larger logo, larger QR and airier spacing.
 function Face({ cols, footer }: { cols: MenuSection[][]; footer: boolean }) {
   return (
     <div
@@ -33,39 +38,33 @@ function Face({ cols, footer }: { cols: MenuSection[][]; footer: boolean }) {
         flexDirection: 'column',
       }}
     >
-      <div style={{ marginBottom: '5mm' }}>
-        <Logo />
+      <div style={{ marginBottom: '6mm' }}>
+        <Logo width={84} />
       </div>
       <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8mm' }}>
         {cols.map((col, c) => (
-          <div key={c}>
+          <div key={c} style={{ display: 'flex', flexDirection: 'column' }}>
             {col.map((s) => (
               <MenuBlock key={s.id} section={s} />
             ))}
+            {c === cols.length - 1 && (
+              <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '6mm' }}>
+                {footer && (
+                  <div>
+                    <p className="foot-strong">Last call kitchen {LAST_CALL_KITCHEN}</p>
+                    <p className="foot-note" style={{ marginTop: '3px' }}>
+                      If you have questions, you can always ask for our allergen card. Compositions
+                      of our dishes may change.
+                    </p>
+                  </div>
+                )}
+                <div style={{ alignSelf: 'flex-end' }}>
+                  <QrBlock size={100} />
+                </div>
+              </div>
+            )}
           </div>
         ))}
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'space-between',
-          gap: '6mm',
-          marginTop: '5mm',
-        }}
-      >
-        {footer ? (
-          <div style={{ maxWidth: '72mm' }}>
-            <p className="foot-strong">Last call kitchen {LAST_CALL_KITCHEN}</p>
-            <p className="foot-note" style={{ marginTop: '3px' }}>
-              If you have questions, you can always ask for our allergen card. Compositions of our
-              dishes may change.
-            </p>
-          </div>
-        ) : (
-          <span />
-        )}
-        <QrBlock size={72} />
       </div>
     </div>
   );
