@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
+import type { StaticRoute } from '@/i18n/routing';
 import { NAV_LINKS } from './nav-links';
 
 /**
@@ -20,13 +21,20 @@ import { NAV_LINKS } from './nav-links';
  * locale prefix is already stripped by next-intl's hook, so the Dutch `/nl/wijn`
  * lands on `/wine` here and marks the same item.
  */
-export function NavLinks() {
+export function NavLinks({
+  include,
+  exclude,
+}: { include?: ReadonlyArray<StaticRoute>; exclude?: ReadonlyArray<StaticRoute> } = {}) {
   const t = useTranslations();
   const pathname = usePathname();
+  // The home page splits the list over two rows; the compact header shows it all.
+  const links = NAV_LINKS.filter(
+    ({ href }) => (!include || include.includes(href)) && !exclude?.includes(href),
+  );
 
   return (
     <>
-      {NAV_LINKS.map(({ href, key }) => {
+      {links.map(({ href, key }) => {
         const current = pathname === href || pathname.startsWith(`${href}/`);
 
         return (

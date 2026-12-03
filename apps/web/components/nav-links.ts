@@ -11,14 +11,20 @@ import type { StaticRoute } from '@/i18n/routing';
  * something. Where it goes is a separate choice - see `BookTarget` below.
  */
 export const NAV_LINKS: ReadonlyArray<{ href: StaticRoute; key: string }> = [
-  { href: '/wine', key: 'wine' },
-  { href: '/drinks', key: 'glass' },
+  { href: '/wine', key: 'wineList' },
+  { href: '/drinks', key: 'drinks' },
   { href: '/menu', key: 'food' },
   { href: '/events', key: 'events' },
   { href: '/cellar', key: 'cellar' },
   { href: '/about', key: 'about' },
   { href: '/visit', key: 'visit' },
 ];
+
+/**
+ * The three the home page shows first, as buttons in their own row: the lists
+ * people come for. The rest of `NAV_LINKS` sits under the gift and booking row.
+ */
+export const MENU_HREFS: ReadonlyArray<StaticRoute> = ['/wine', '/drinks', '/menu'];
 
 /**
  * Gift vouchers sit between Visit and Reserve, filled in the house neon yellow

@@ -41,7 +41,9 @@
     "visit": "Visit",
     "about": "About",
     "gift": "Gift vouchers",
-    "book": "Book a table"
+    "book": "Book a table",
+    "wineList": "Wine list",
+    "drinks": "Drinks"
   },
   "events": {
     "eyebrow": "What's on",
@@ -182,7 +184,14 @@
     "regionLabel": "Filter by region",
     "allRegions": "All regions",
     "unfiled": "Not filed by country",
-    "reset": "Clear filters"
+    "reset": "Clear filters",
+    "tabBottles": "Bottles",
+    "tabGlass": "By the glass",
+    "tabsLabel": "Bottles or by the glass",
+    "glassEyebrow": "Open tonight",
+    "glassHeading": "By the glass",
+    "glassBody": "Wines open right now, everything below is per glass. The rest of the bar (beers, cocktails, spirits) is on the drinks list.",
+    "glassEmpty": "Nothing open by the glass right now. Ask us at the bar."
   },
   "visit": {
     "eyebrow": "Find us",
