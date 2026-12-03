@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { fetchWineSections, fetchWines } from '@tannin/supabase';
+import { fetchBarList, fetchWineSections, fetchWines } from '@tannin/supabase';
 import { SiteNav } from '@/components/SiteNav';
 import { WineList } from '@/components/WineList';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -42,13 +42,21 @@ export default async function WinePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
 
   const db = getServerDb();
-  const [wines, sections] = await Promise.all([fetchWines(db), fetchWineSections(db)]);
+  const [wines, sections, barList] = await Promise.all([
+    fetchWines(db),
+    fetchWineSections(db),
+    // Only the wine sections of the bar list: the By the glass tab. Beers,
+    // cocktails and the rest stay on /drinks. A failure just empties the tab.
+    fetchBarList(db)
+      .then((list) => list.filter((s) => s.isWine))
+      .catch(() => []),
+  ]);
 
   return (
     <>
       <SiteNav />
       <main>
-        <WineList wines={wines} sections={sections} locale={locale} />
+        <WineList wines={wines} sections={sections} glass={barList} locale={locale} />
       </main>
       <SiteFooter />
     </>

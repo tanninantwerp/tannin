@@ -1,11 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
+  drinkSectionTitle,
+  formatDrinkPrice,
   groupWinesBySection,
   resolveWineOrigin,
   wineSectionTitle,
+  type DrinkSection,
   type Wine,
   type WineColour,
   type WineSection,
@@ -68,16 +71,156 @@ function Row({ wine, origin }: { wine: Wine; origin: string }) {
   );
 }
 
+/**
+ * The By the glass tab: the wine sections of the bar list (Admin > Bar), the
+ * same pours and prices as /drinks, without the beers, cocktails and spirits.
+ */
+function GlassList({ sections, locale }: { sections: readonly DrinkSection[]; locale: string }) {
+  const t = useTranslations('wineList');
+  const drinks = useTranslations('drinks');
+  const notes = useTranslations('drinks.notes');
+  const page = useTranslations('drinksPage');
+  const title = (section: DrinkSection) =>
+    drinkSectionTitle(
+      section,
+      locale,
+      drinks.has(`sections.${section.id}`) ? drinks(`sections.${section.id}`) : null,
+    );
+  // The same two controls as the drinks list: a section to start from, and
+  // search over the names and notes (grape, producer, place).
+  const [pick, setPick] = useState('all');
+  const [query, setQuery] = useState('');
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return sections
+      .filter((s) => pick === 'all' || s.id === pick)
+      .map((s) => ({
+        ...s,
+        items: q
+          ? s.items.filter((d) => `${d.name} ${d.note ?? ''}`.toLowerCase().includes(q))
+          : s.items,
+      }))
+      .filter((s) => s.items.length > 0);
+  }, [sections, pick, query]);
+  const filtered = pick !== 'all' || query.trim() !== '';
+
+  if (sections.length === 0) {
+    return (
+      <div className="card-stock rounded-sm px-6 py-12 text-center">
+        <p className="text-[var(--text-muted)]">{t('glassEmpty')}</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="mb-8 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap gap-1 rounded-3xl border border-[var(--surface-edge)] p-1">
+          {[{ id: 'all', label: t('colours.all') }, ...sections.map((s) => ({ id: s.id as string, label: title(s) }))].map(
+            ({ id, label }) => (
+              <button
+                key={id}
+                onClick={() => setPick(id)}
+                aria-pressed={pick === id}
+                className={`min-h-11 rounded-full px-4 text-[0.7rem] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                  pick === id
+                    ? 'bg-[var(--color-green-deep)] text-[var(--color-bone)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                {label}
+              </button>
+            ),
+          )}
+        </div>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={page('searchPlaceholder')}
+          aria-label={page('searchLabel')}
+          className="min-h-11 min-w-52 flex-1 rounded-full border border-[var(--surface-edge)] bg-transparent px-4 py-2 text-[0.78rem]"
+        />
+        {filtered && (
+          <button
+            onClick={() => {
+              setPick('all');
+              setQuery('');
+            }}
+            className="min-h-11 rounded-full border border-[var(--surface-edge)] px-4 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)] hover:text-[var(--text)]"
+          >
+            {t('reset')}
+          </button>
+        )}
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="card-stock rounded-sm px-6 py-12 text-center">
+          <p className="text-[var(--text-muted)]">{page('empty')}</p>
+        </div>
+      ) : (
+    <div className="card-stock rounded-sm px-6 py-8 sm:px-10">
+      {shown.map((section) => (
+        <section key={section.id} className="mb-10 last:mb-0">
+          <h2 className="menu-heading text-[0.7rem] mb-2">{title(section)}</h2>
+          <ul>
+            {section.items.map((drink, i) => (
+              <li
+                key={`${drink.name}-${i}`}
+                className={`border-b border-[var(--surface-edge)] py-3.5 last:border-0 ${drink.soldOut ? 'opacity-60' : ''}`}
+              >
+                <div className="flex items-baseline gap-4">
+                  <span className="min-w-0 flex-1 text-[0.9rem] leading-snug">{drink.name}</span>
+                  {drink.soldOut ? (
+                    <span className="shrink-0 text-[0.7rem] uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                      {t('soldOut')}
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-[0.85rem] font-semibold tabular-nums">
+                      {formatDrinkPrice(drink.price)}
+                    </span>
+                  )}
+                </div>
+                {drink.note && (
+                  <p className="mt-1 text-[0.78rem] italic leading-snug text-[var(--text-muted)]">
+                    {notes.has(drink.note) ? notes(drink.note) : drink.note}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+      )}
+    </>
+  );
+}
+
+type View = 'bottles' | 'glass';
+
 export function WineList({
   wines,
   sections,
+  glass = [],
   locale,
 }: {
   wines: readonly Wine[];
   sections: readonly WineSection[];
+  glass?: readonly DrinkSection[];
   locale: string;
 }) {
   const t = useTranslations('wineList');
+  // `/wine#glass` opens on the By the glass tab, so it can be linked to.
+  const [view, setView] = useState<View>('bottles');
+  useEffect(() => {
+    if (window.location.hash === '#glass') setView('glass');
+  }, []);
+  function choose(next: View) {
+    setView(next);
+    const url = `${window.location.pathname}${window.location.search}${next === 'glass' ? '#glass' : ''}`;
+    window.history.replaceState(null, '', url);
+  }
   const [colour, setColour] = useState<WineColour | 'all'>('all');
   const [country, setCountry] = useState('all');
   const [region, setRegion] = useState('all');
@@ -169,135 +312,162 @@ export function WineList({
   return (
     <section id="wine-list" className="px-5 py-14 sm:py-28">
       <div className="mx-auto max-w-4xl">
-        <header className="mb-9">
-          <p className="text-[0.7rem] uppercase tracking-[0.26em] text-[var(--text-muted)]">
-            {t('eyebrow')}
-          </p>
-          <h1 className="mt-2 font-[family-name:var(--font-voces)] text-[length:var(--text-section)] leading-tight text-balance">
-            {t('heading', { count: wines.length })}
-          </h1>
-          <p className="mt-4 max-w-prose text-[var(--text-muted)]">{t('body')}</p>
-        </header>
-
-        <div className="mb-8 flex flex-wrap items-center gap-3">
-          {/*
-            `rounded-3xl`, not `rounded-full`.
-
-            A full radius is half the box's height, which is a tidy pill only
-            while the row fits on one line. On a phone these seven filters wrap
-            to two rows, the radius grows with the taller box, and the corner
-            pills end up sitting outside the curve - the selected one worst of
-            all, because it is filled and the overflow is obvious.
-
-            A fixed 24px corner matches the wrapped block on a phone and is
-            within 2px of the full radius on one desktop row, so the shape it
-            replaces is not visibly different where it used to be correct.
-          */}
-          <div className="flex flex-wrap gap-1 rounded-3xl border border-[var(--surface-edge)] p-1">
-            {COLOUR_FILTERS.map((value) => (
-              <button
-                key={value}
-                onClick={() => setColour(value)}
-                aria-pressed={colour === value}
-                className={`min-h-11 rounded-full px-4 text-[0.7rem] font-semibold uppercase tracking-[0.12em] transition-colors ${
-                  colour === value
-                    ? 'bg-[var(--color-green-deep)] text-[var(--color-bone)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                }`}
-              >
-                {t(`colours.${value}`)}
-              </button>
-            ))}
-          </div>
-
-          <select
-            value={country}
-            onChange={(e) => {
-              setCountry(e.target.value);
-              // The old region no longer belongs to the new country.
-              setRegion('all');
-            }}
-            aria-label={t('countryLabel')}
-            className={selectClass}
-          >
-            <option value="all">{t('allCountries')}</option>
-            {countries.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-            {hasUnfiled && <option value={UNFILED}>{t('unfiled')}</option>}
-          </select>
-
-          {regions.length > 0 && (
-            <select
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              aria-label={t('regionLabel')}
-              className={selectClass}
-            >
-              <option value="all">{t('allRegions')}</option>
-              {regions.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            aria-label={t('searchLabel')}
-            className="min-h-11 min-w-52 flex-1 rounded-full border border-[var(--surface-edge)] bg-transparent px-4 py-2 text-[0.78rem]"
-          />
-
-          {filtered && (
+        <div role="tablist" aria-label={t('tabsLabel')} className="mb-9 grid grid-cols-2 gap-1 rounded-full border border-[var(--surface-edge)] p-1 sm:inline-grid">
+          {(['bottles', 'glass'] as const).map((value) => (
             <button
-              onClick={reset}
-              className="min-h-11 rounded-full border border-[var(--surface-edge)] px-4 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)] hover:text-[var(--text)]"
+              key={value}
+              role="tab"
+              aria-selected={view === value}
+              onClick={() => choose(value)}
+              className={`min-h-11 rounded-full px-6 text-[0.72rem] font-semibold uppercase tracking-[0.14em] transition-colors ${
+                view === value
+                  ? 'bg-[var(--color-green-deep)] text-[var(--color-bone)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+              }`}
             >
-              {t('reset')}
+              {t(value === 'bottles' ? 'tabBottles' : 'tabGlass')}
             </button>
-          )}
+          ))}
         </div>
 
-        <p aria-live="polite" className="mb-6 text-[0.75rem] text-[var(--text-muted)]">
-          {t('results', { count: matches.length })}
-        </p>
+        <header className="mb-9">
+          <p className="text-[0.7rem] uppercase tracking-[0.26em] text-[var(--text-muted)]">
+            {view === 'glass' ? t('glassEyebrow') : t('eyebrow')}
+          </p>
+          <h1 className="mt-2 font-[family-name:var(--font-voces)] text-[length:var(--text-section)] leading-tight text-balance">
+            {view === 'glass' ? t('glassHeading') : t('heading', { count: wines.length })}
+          </h1>
+          <p className="mt-4 max-w-prose text-[var(--text-muted)]">
+            {view === 'glass' ? t('glassBody') : t('body')}
+          </p>
+        </header>
 
-        {grouped.length === 0 ? (
-          <div className="card-stock rounded-sm px-6 py-12 text-center">
-            <p className="text-[var(--text-muted)]">{t('empty')}</p>
-            {/* Nothing found is a dead end without a way back out of it. */}
-            {filtered && (
-              <button
-                onClick={reset}
-                className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[var(--color-green-deep)] px-6 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-[var(--color-bone)]"
-              >
-                {t('reset')}
-              </button>
-            )}
-          </div>
+        {view === 'glass' ? (
+          <GlassList sections={glass} locale={locale} />
         ) : (
-          <div className="card-stock rounded-sm px-6 py-8 sm:px-10">
-            {grouped.map(([section, list]) => (
-              <section key={section.id} className="mb-10 last:mb-0">
-                <h2 className="menu-heading text-[0.7rem] mb-2">{wineSectionTitle(section, locale)}</h2>
-                <ul>
-                  {list.map(({ wine, region: r, country: c }) => (
-                    <Row
-                      key={wine.id}
-                      wine={wine}
-                      origin={[r, c].filter(Boolean).join(', ')}
-                    />
+          <>
+
+            <div className="mb-8 flex flex-wrap items-center gap-3">
+              {/*
+                `rounded-3xl`, not `rounded-full`.
+
+                A full radius is half the box's height, which is a tidy pill only
+                while the row fits on one line. On a phone these seven filters wrap
+                to two rows, the radius grows with the taller box, and the corner
+                pills end up sitting outside the curve - the selected one worst of
+                all, because it is filled and the overflow is obvious.
+
+                A fixed 24px corner matches the wrapped block on a phone and is
+                within 2px of the full radius on one desktop row, so the shape it
+                replaces is not visibly different where it used to be correct.
+              */}
+              <div className="flex flex-wrap gap-1 rounded-3xl border border-[var(--surface-edge)] p-1">
+                {COLOUR_FILTERS.map((value) => (
+                  <button
+                    key={value}
+                    onClick={() => setColour(value)}
+                    aria-pressed={colour === value}
+                    className={`min-h-11 rounded-full px-4 text-[0.7rem] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                      colour === value
+                        ? 'bg-[var(--color-green-deep)] text-[var(--color-bone)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    {t(`colours.${value}`)}
+                  </button>
+                ))}
+              </div>
+
+              <select
+                value={country}
+                onChange={(e) => {
+                  setCountry(e.target.value);
+                  // The old region no longer belongs to the new country.
+                  setRegion('all');
+                }}
+                aria-label={t('countryLabel')}
+                className={selectClass}
+              >
+                <option value="all">{t('allCountries')}</option>
+                {countries.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+                {hasUnfiled && <option value={UNFILED}>{t('unfiled')}</option>}
+              </select>
+
+              {regions.length > 0 && (
+                <select
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  aria-label={t('regionLabel')}
+                  className={selectClass}
+                >
+                  <option value="all">{t('allRegions')}</option>
+                  {regions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
                   ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+                </select>
+              )}
+
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('searchLabel')}
+                className="min-h-11 min-w-52 flex-1 rounded-full border border-[var(--surface-edge)] bg-transparent px-4 py-2 text-[0.78rem]"
+              />
+
+              {filtered && (
+                <button
+                  onClick={reset}
+                  className="min-h-11 rounded-full border border-[var(--surface-edge)] px-4 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)] hover:text-[var(--text)]"
+                >
+                  {t('reset')}
+                </button>
+              )}
+            </div>
+
+            <p aria-live="polite" className="mb-6 text-[0.75rem] text-[var(--text-muted)]">
+              {t('results', { count: matches.length })}
+            </p>
+
+            {grouped.length === 0 ? (
+              <div className="card-stock rounded-sm px-6 py-12 text-center">
+                <p className="text-[var(--text-muted)]">{t('empty')}</p>
+                {/* Nothing found is a dead end without a way back out of it. */}
+                {filtered && (
+                  <button
+                    onClick={reset}
+                    className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[var(--color-green-deep)] px-6 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-[var(--color-bone)]"
+                  >
+                    {t('reset')}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="card-stock rounded-sm px-6 py-8 sm:px-10">
+                {grouped.map(([section, list]) => (
+                  <section key={section.id} className="mb-10 last:mb-0">
+                    <h2 className="menu-heading text-[0.7rem] mb-2">{wineSectionTitle(section, locale)}</h2>
+                    <ul>
+                      {list.map(({ wine, region: r, country: c }) => (
+                        <Row
+                          key={wine.id}
+                          wine={wine}
+                          origin={[r, c].filter(Boolean).join(', ')}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>

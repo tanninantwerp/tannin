@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-03 21:50 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-03 23:35 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -20,6 +20,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
 ## Done (newest first)
+- **Home button rows + wine list tabs (merged 2026-12-03 23:31 CET, web NOT deployed yet):** https://github.com/tanninantwerp/tannin/pull/43. Home hero: row 1 Wine list / Drinks / Food menu, row 2 Gift vouchers + Book a table, row 3 Events, CE-LLAR, About, Visit. /drinks labelled Drinks (Dranken, Boissons); /wine has Bottles / By the glass tabs (By the glass = bar sections with is_wine, /wine#glass opens it). CE-LLAR nav link is red neon text. New texts in EN/NL/FR. No migration. Screenshots: project files `homepage-wine-tabs/`. A new bar section added in admin is not a wine section unless is_wine is set in the database.
 - **Bar list sections staff add and reorder (merged 2026-12-03, migration 0061 run on live 21:41 CET; web + admin NOT deployed yet):** https://github.com/tanninantwerp/tannin/pull/40. Bar section ids are now text (was a fixed enum) with NL/FR titles; a section with drinks can't be deleted. Admin > Bar > Sections: one dropdown ('+ Add a section', then the sections) to rename EN/NL/FR, move Earlier/Later, Delete when empty; while open, each drink gets a section picker. Website /drinks reads titles from the database and hides empty sections.
 - **Admin wine Sections dropdown + section headings (LIVE 2026-12-03 ~14:35 CET):** https://github.com/tanninantwerp/tannin/pull/36, https://github.com/tanninantwerp/tannin/pull/38. Admin > Wine > Sections opens one dropdown ('+ Add a section' first, then the sections in order): edit titles (EN/NL/FR), New page when printed, move earlier/later, delete. The bottle list hides while Sections is open and shows a heading where each section starts.
 - **Printed wine list page breaks + print one page (LIVE 2026-12-03 ~13:45 CET, migration 0060):** https://github.com/tanninantwerp/tannin/pull/34. Same 18 pages as Sacha's paper list: `wine_sections.new_page` and `wines.page_break_before`, editable in Admin > Wine ('New page' per section, 'Page break before' per bottle). Every print page has a page picker next to Print (all pages or one page).
@@ -46,7 +47,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - https://github.com/tanninantwerp/tannin/pull/27 (Workers Builds auto-deploy) was closed without merging; deploys stay manual.
 
 ## Needs Sacha
-0. **Deploy web + admin** for the bar list sections (https://github.com/tanninantwerp/tannin/pull/40; migration already run).
+0. **Deploy web + admin** from current main: ships the bar list sections (https://github.com/tanninantwerp/tannin/pull/40, migration already run) and the home buttons + wine tabs (https://github.com/tanninantwerp/tannin/pull/43).
 1. Try the new things signed in: the Logs tile, the Last bottle button, and printing one page of the wine list on the iPad.
 2. **Lightspeed:** ask Tawat to ask the Lightspeed account manager about custom API access, its cost, and whether a move to K-Series is planned. Add an "Online gift voucher" payment type in Lightspeed so staff can close bills paid with an online voucher.
 3. Try a PIN change at https://admin.ta-nnin.be/account with a user without People rights.
