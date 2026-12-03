@@ -53,6 +53,9 @@ interface Section {
 /** The section a wine sits in, ignoring Last bottles (that is a flag on top). */
 const ownSection = (w: Wine) => w.section_id ?? suggestWineSection(w.colour, w.country);
 
+/** The "+ Add a section" choice in the Sections dropdown. */
+const NEW_SECTION = '__new__';
+
 function slugify(title: string): string {
   return title
     .toLowerCase()
@@ -115,6 +118,8 @@ export function WineEditor() {
   const [sections, setSections] = useState<Section[]>([]);
   const [editingSections, setEditingSections] = useState(false);
   const [newSection, setNewSection] = useState('');
+  /** Section open in the Sections panel; NEW_SECTION for the add form. */
+  const [pickedSection, setPickedSection] = useState('');
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState(BLANK);
   const [busy, setBusy] = useState(false);
@@ -296,6 +301,7 @@ export function WineEditor() {
     const { error: err } = await getDb().from('wine_sections').insert({ id, title, position });
     if (err) return setError(err.message);
     setNewSection('');
+    setPickedSection(id);
     load();
   }
 
@@ -308,6 +314,7 @@ export function WineEditor() {
     if (!confirm(`Remove the section "${section.title}"?`)) return;
     const { error: err } = await getDb().from('wine_sections').delete().eq('id', section.id);
     if (err) setError(err.message);
+    else setPickedSection('');
     load();
   }
 
@@ -412,52 +419,88 @@ export function WineEditor() {
           <option value="all">Everything</option>
         </select>
         <button onClick={() => setEditingSections(!editingSections)} className="btn btn-quiet min-h-11 px-4">
-          {editingSections ? 'Done with sections' : 'Sections'}
+          {editingSections ? 'Close sections' : 'Sections'}
         </button>
         <button onClick={() => setAdding(!adding)} className="btn btn-primary min-h-11 px-4">
           {adding ? 'Cancel' : 'Add a wine'}
         </button>
       </div>
 
-      {editingSections && (
-        <div className="card mt-4 p-4">
-          <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
-            The headings of the wine list, in the order the website and the printed list show them. Empty sections
-            are not shown to guests. <strong>Last bottles</strong> holds every bottle marked Last bottle.
-            <strong> New page</strong> starts the section on a fresh sheet of the printed list.
-          </p>
-          <ul className="mt-3 divide-y divide-[var(--surface-edge)]">
-            {sections.map((x, i) => {
-              const count =
-                x.id === LAST_BOTTLES_SECTION
-                  ? wines.filter((w) => w.last_bottle && w.on_menu !== false).length
-                  : wines.filter((w) => ownSection(w) === x.id && !w.last_bottle && w.on_menu !== false).length;
-              return (
-                <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
+      {editingSections && (() => {
+        const ordered = [...sections].sort((a, b) => a.position - b.position);
+        const idx = ordered.findIndex((x) => x.id === pickedSection);
+        const x = idx >= 0 ? ordered[idx] : null;
+        const count = !x
+          ? 0
+          : x.id === LAST_BOTTLES_SECTION
+            ? wines.filter((w) => w.last_bottle && w.on_menu !== false).length
+            : wines.filter((w) => ownSection(w) === x.id && !w.last_bottle && w.on_menu !== false).length;
+        const setLocal = (change: Partial<Section>) =>
+          setSections((p) => p.map((y) => (x && y.id === x.id ? { ...y, ...change } : y)));
+        return (
+          <div className="card mt-4 p-4">
+            <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+              The headings of the wine list, in the order the website and the printed list show them. Choose a
+              section to edit or delete it, or add a new one.
+            </p>
+            <select
+              value={pickedSection}
+              onChange={(e) => setPickedSection(e.target.value)}
+              aria-label="Choose a section"
+              className="field mt-3 min-h-11 w-full"
+            >
+              <option value="">Choose a section…</option>
+              {ordered.map((s, i) => (
+                <option key={s.id} value={s.id}>
+                  {i + 1}. {s.title}
+                </option>
+              ))}
+              <option value={NEW_SECTION}>+ Add a section</option>
+            </select>
+
+            {pickedSection === NEW_SECTION && (
+              <form onSubmit={addSection} className="mt-3 flex flex-wrap gap-2">
+                <input
+                  value={newSection}
+                  onChange={(e) => setNewSection(e.target.value)}
+                  placeholder="New section, e.g. Light reds"
+                  aria-label="New section title"
+                  autoFocus
+                  className="field min-h-11 flex-1"
+                />
+                <button type="submit" className="btn btn-primary min-h-11 px-4">Add section</button>
+              </form>
+            )}
+
+            {x && (
+              <div className="mt-3 grid gap-2">
+                <div className="flex flex-wrap gap-2">
                   <input
                     value={x.title}
-                    onChange={(e) => setSections((p) => p.map((y) => (y.id === x.id ? { ...y, title: e.target.value } : y)))}
+                    onChange={(e) => setLocal({ title: e.target.value })}
                     onBlur={(e) => patchSection(x.id, { title: e.target.value.trim() || x.id })}
-                    aria-label={`Title of section ${x.title}`}
+                    aria-label="Section title (English)"
                     className="field min-h-11 min-w-40 flex-1"
                   />
                   <input
                     value={x.title_nl ?? ''}
-                    onChange={(e) => setSections((p) => p.map((y) => (y.id === x.id ? { ...y, title_nl: e.target.value } : y)))}
+                    onChange={(e) => setLocal({ title_nl: e.target.value })}
                     onBlur={(e) => patchSection(x.id, { title_nl: e.target.value.trim() || null })}
-                    placeholder="NL"
-                    aria-label={`Dutch title of section ${x.title}`}
-                    className="field min-h-11 w-32"
+                    placeholder="Dutch title"
+                    aria-label="Section title (Dutch)"
+                    className="field min-h-11 min-w-32 flex-1"
                   />
                   <input
                     value={x.title_fr ?? ''}
-                    onChange={(e) => setSections((p) => p.map((y) => (y.id === x.id ? { ...y, title_fr: e.target.value } : y)))}
+                    onChange={(e) => setLocal({ title_fr: e.target.value })}
                     onBlur={(e) => patchSection(x.id, { title_fr: e.target.value.trim() || null })}
-                    placeholder="FR"
-                    aria-label={`French title of section ${x.title}`}
-                    className="field min-h-11 w-32"
+                    placeholder="French title"
+                    aria-label="Section title (French)"
+                    className="field min-h-11 min-w-32 flex-1"
                   />
-                  <span className="w-16 text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">{count} on list</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">{count} on the list</span>
                   <label
                     className="flex min-h-11 items-center gap-1 text-[var(--fs-label)] text-[var(--text-muted)]"
                     title="On the printed list, start this section on a new page"
@@ -468,29 +511,19 @@ export function WineEditor() {
                       onChange={(e) => patchSection(x.id, { new_page: e.target.checked })}
                       aria-label={`Start ${x.title} on a new page when printed`}
                     />
-                    New page
+                    New page when printed
                   </label>
-                  <button onClick={() => moveSection(x, -1)} disabled={i === 0} aria-label={`Move section ${x.title} up`} className="btn btn-quiet min-h-11 w-11 px-0">↑</button>
-                  <button onClick={() => moveSection(x, 1)} disabled={i === sections.length - 1} aria-label={`Move section ${x.title} down`} className="btn btn-quiet min-h-11 w-11 px-0">↓</button>
+                  <button onClick={() => moveSection(x, -1)} disabled={idx === 0} aria-label="Move section up" className="btn btn-quiet min-h-11 px-3">↑ Earlier</button>
+                  <button onClick={() => moveSection(x, 1)} disabled={idx === ordered.length - 1} aria-label="Move section down" className="btn btn-quiet min-h-11 px-3">↓ Later</button>
                   {x.id !== LAST_BOTTLES_SECTION && (
-                    <button onClick={() => removeSection(x)} className="btn btn-quiet min-h-11 px-3 text-[var(--danger)]">Remove</button>
+                    <button onClick={() => removeSection(x)} className="btn btn-quiet min-h-11 px-3 text-[var(--danger)]">Delete section</button>
                   )}
-                </li>
-              );
-            })}
-          </ul>
-          <form onSubmit={addSection} className="mt-3 flex flex-wrap gap-2">
-            <input
-              value={newSection}
-              onChange={(e) => setNewSection(e.target.value)}
-              placeholder="New section, e.g. Light reds"
-              aria-label="New section title"
-              className="field min-h-11 flex-1"
-            />
-            <button type="submit" className="btn btn-primary min-h-11 px-4">Add section</button>
-          </form>
-        </div>
-      )}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {adding && (
         <form onSubmit={add} className="card mt-4 grid gap-3 p-4 sm:grid-cols-3">
