@@ -40,7 +40,6 @@
 - Tested on Free: a real Stripe test purchase (voucher 10007, 150 EUR, 2026-11-25) was activated by the new webhook, so payment + confirmation work. **The voucher PDF download fails on Free**: 5 of 12 parallel downloads hit `exceededCpu` (503) on fresh isolates; warm ones work (about 0.5 s). Sacha's own download failed this way. Fixed by Workers Paid (bought 2026-11-25 on Sacha's card, monthly; swap to the owner's card in Billing > Payment info): 24 of 24 parallel downloads OK. Stripe webhook rejects unsigned calls (400); admin voucher PDF refuses without login (403). Instagram sync runs but says no Instagram account is connected in the database: that is true on Vercel too (no INSTAGRAM_APP_ID/SECRET anywhere), so it has not been syncing.
 
 ## Needs Sacha
-- Lightspeed: Tawat asks his Lightspeed account manager for API access (menu items + gift card redemption), the cost, and whether a move to K-Series is planned. Add an 'Online gift voucher' payment type at the till.
 - Login `sacha` done 2026-12-02 (Sacha ran SQL in the dashboard): the existing Gmail account was renamed to sacha@staff.ta-nnin.be, PIN set, all permissions. No real inbox on it any more.
 - Try the Logs tile signed in as sacha (or tawat).
 - Try a PIN change on admin.ta-nnin.be/account with a user without People rights.
