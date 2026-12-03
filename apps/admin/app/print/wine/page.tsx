@@ -54,7 +54,11 @@ export default function WinePrint() {
 
   // Same sections, in the same order, as the website (`wine_sections`).
   const groups = wines
-    ? groupWinesBySection(wines, sections).map((g) => ({ title: g.section.title, rows: g.wines }))
+    ? groupWinesBySection(wines, sections).map((g) => ({
+        title: g.section.title,
+        newPage: g.section.newPage !== false,
+        rows: g.wines,
+      }))
     : [];
 
   // Measure real heights (logo, a section header, every row) then pack rows into
@@ -77,10 +81,10 @@ export default function WinePrint() {
         rowH.set((n as HTMLElement).dataset.row!, (n as HTMLElement).offsetHeight);
       });
 
-      // Sections flow on from each other: a short section (Last bottles, say)
-      // does not get a page to itself. A section starts on the current page
-      // when its header and first row fit; a section that runs over repeats
-      // its header at the top of the next page.
+      // A section starts on a new page when it is marked so (most are, as on
+      // the paper list); otherwise it follows on the current page when its
+      // header and first row fit. A section that runs over repeats its header
+      // at the top of the next page.
       const result: Page[] = [];
       let page: Page = [];
       let budget = PAGE_BUDGET - logoH;
@@ -90,12 +94,17 @@ export default function WinePrint() {
         budget = PAGE_BUDGET - logoH;
       };
       for (const g of groups) {
+        // Same page breaks as the paper list: a section marked "new page"
+        // starts on a fresh sheet; the others follow on the current one.
+        if (g.newPage && page.length > 0) newPage();
         let block: Block | null = null;
         for (const row of g.rows) {
           // Pad measured heights so a row that renders a hair taller never spills.
           const h = (rowH.get(row.id) ?? 40) * 1.1;
           const need = block ? h : headerH + h;
-          if (budget - need < 0 && (page.length > 0 || block)) {
+          // A break set on this bottle in the admin, or the page is full.
+          const forced = row.pageBreakBefore === true && (page.length > 0 || block !== null);
+          if (forced || (budget - need < 0 && (page.length > 0 || block))) {
             newPage();
             block = null;
           }

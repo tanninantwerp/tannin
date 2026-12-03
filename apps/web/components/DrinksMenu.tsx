@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { formatDrinkPrice, type DrinkSection } from '@tannin/core';
+import { useLocale, useTranslations } from 'next-intl';
+import { drinkSectionTitle, formatDrinkPrice, type DrinkSection } from '@tannin/core';
 
 /**
  * The table menu - what the QR code on the card opens.
@@ -22,6 +22,15 @@ export function DrinksMenu({ sections: barList }: { sections: readonly DrinkSect
   const t = useTranslations('drinksPage');
   const drinks = useTranslations('drinks');
   const notes = useTranslations('drinks.notes');
+  const locale = useLocale();
+  // Titles come from Admin > Bar > Sections; the wording in the code only
+  // covers the original sections, and only where the database has none.
+  const title = (section: DrinkSection) =>
+    drinkSectionTitle(
+      section,
+      locale,
+      drinks.has(`sections.${section.id}`) ? drinks(`sections.${section.id}`) : null,
+    );
   const [query, setQuery] = useState('');
 
   const sections = useMemo(() => {
@@ -72,7 +81,7 @@ export function DrinksMenu({ sections: barList }: { sections: readonly DrinkSect
               href={`#${section.id}`}
               className="rounded-full border border-[var(--surface-edge)] px-3.5 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]"
             >
-              {drinks(`sections.${section.id}`)}
+              {title(section)}
             </a>
           ))}
         </nav>
@@ -88,7 +97,7 @@ export function DrinksMenu({ sections: barList }: { sections: readonly DrinkSect
         {/* scroll-mt clears the sticky search bar, which is all that is pinned now. */}
         {sections.map((section) => (
           <section key={section.id} id={section.id} className="scroll-mt-20 pt-9">
-            <h2 className="menu-heading text-[0.7rem] mb-3">{drinks(`sections.${section.id}`)}</h2>
+            <h2 className="menu-heading text-[0.7rem] mb-3">{title(section)}</h2>
             <ul>
               {section.items.map((drink, i) => (
                 <li
