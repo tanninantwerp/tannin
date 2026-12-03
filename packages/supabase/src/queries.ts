@@ -95,6 +95,7 @@ export async function fetchWines(db: SupabaseClient): Promise<Wine[]> {
     available: w.available,
     ...(w.section_id ? { sectionId: w.section_id as string } : {}),
     ...(w.last_bottle ? { lastBottle: true } : {}),
+    ...(w.page_break_before ? { pageBreakBefore: true } : {}),
     position: w.position ?? 0,
   }));
 }
@@ -112,6 +113,7 @@ export async function fetchWineSections(db: SupabaseClient): Promise<WineSection
     ...(s.title_nl ? { titleNl: s.title_nl as string } : {}),
     ...(s.title_fr ? { titleFr: s.title_fr as string } : {}),
     position: s.position ?? 0,
+    newPage: s.new_page !== false,
   }));
 }
 
