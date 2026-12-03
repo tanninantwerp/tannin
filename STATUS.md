@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-03 14:15 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-03 14:40 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -20,7 +20,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
 ## Done (newest first)
-- **Admin wine Sections dropdown (LIVE 2026-12-03 ~14:10 CET):** https://github.com/tanninantwerp/tannin/pull/36. Admin > Wine > Sections opens one dropdown of the sections in order: edit titles (EN/NL/FR), New page when printed, move earlier/later, delete, or '+ Add a section'.
+- **Admin wine Sections dropdown + section headings (LIVE 2026-12-03 ~14:35 CET):** https://github.com/tanninantwerp/tannin/pull/36, https://github.com/tanninantwerp/tannin/pull/38. Admin > Wine > Sections opens one dropdown ('+ Add a section' first, then the sections in order): edit titles (EN/NL/FR), New page when printed, move earlier/later, delete. The bottle list hides while Sections is open and shows a heading where each section starts.
 - **Printed wine list page breaks + print one page (LIVE 2026-12-03 ~13:45 CET, migration 0060):** https://github.com/tanninantwerp/tannin/pull/34. Same 18 pages as Sacha's paper list: `wine_sections.new_page` and `wines.page_break_before`, editable in Admin > Wine ('New page' per section, 'Page break before' per bottle). Every print page has a page picker next to Print (all pages or one page).
 - **Wine sections + Last bottle (LIVE 2026-12-02 ~22:15 CET, migration 0059):** https://github.com/tanninantwerp/tannin/pull/30. `wine_sections` (EN/NL/FR title, position) with Sacha's 19 sections from the November wine list (project files `wine-sections-2026-12/`); every on-menu bottle has `wines.section_id`; `wines.last_bottle`. Website /wine and the printed wine list group by section, Last bottles at the foot. Admin > Wine: Sections panel, section picker, Last bottle button; new bottles get a section by colour + country.
 - **Printed food menu spaced out (LIVE 2026-12-02, same deploy):** https://github.com/tanninantwerp/tannin/pull/29. Larger logo and QR, more space between dishes and sections, QR at the foot of the right column. Follow-up https://github.com/tanninantwerp/tannin/pull/32 (merged 2026-12-03) moves the last-call and allergen note back to the bottom-left corner; live with the 2026-12-03 13:45 admin deploy. Dish notes on all print menus are black italic. Matches Sacha's 'MENU TANNIN DEC 26' PDF; December names and prices on ta-nnin.be/menu checked against it.
