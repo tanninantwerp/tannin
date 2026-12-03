@@ -41,7 +41,9 @@
     "visit": "Kom langs",
     "about": "Over ons",
     "gift": "Cadeaubonnen",
-    "book": "Reserveren"
+    "book": "Reserveren",
+    "wineList": "Wijnkaart",
+    "drinks": "Dranken"
   },
   "events": {
     "eyebrow": "Wat er te doen is",
@@ -200,7 +202,14 @@
     "regionLabel": "Filter op streek",
     "allRegions": "Alle streken",
     "unfiled": "Nog niet op land ingedeeld",
-    "reset": "Filters wissen"
+    "reset": "Filters wissen",
+    "tabBottles": "Flessen",
+    "tabGlass": "Per glas",
+    "tabsLabel": "Per fles of per glas",
+    "glassEyebrow": "Vanavond open",
+    "glassHeading": "Per glas",
+    "glassBody": "Wijnen die nu open staan, alles hieronder is per glas. De rest van de bar (bieren, cocktails, sterke dranken) staat op de drankkaart.",
+    "glassEmpty": "Er staat nu niets open per glas. Vraag het aan de bar."
   },
   "visit": {
     "eyebrow": "Waar we zitten",

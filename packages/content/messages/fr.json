@@ -39,7 +39,9 @@
     "visit": "Nous trouver",
     "about": "À propos",
     "gift": "Bons cadeaux",
-    "book": "Réserver"
+    "book": "Réserver",
+    "wineList": "Carte des vins",
+    "drinks": "Boissons"
   },
   "events": {
     "eyebrow": "À l'agenda",
@@ -198,7 +200,14 @@
     "regionLabel": "Filtrer par région",
     "allRegions": "Toutes les régions",
     "unfiled": "Pas encore classé par pays",
-    "reset": "Effacer les filtres"
+    "reset": "Effacer les filtres",
+    "tabBottles": "Bouteilles",
+    "tabGlass": "Au verre",
+    "tabsLabel": "À la bouteille ou au verre",
+    "glassEyebrow": "Ouvert ce soir",
+    "glassHeading": "Au verre",
+    "glassBody": "Les vins ouverts en ce moment, tout ce qui suit est au verre. Le reste du bar (bières, cocktails, spiritueux) est sur la carte des boissons.",
+    "glassEmpty": "Rien d'ouvert au verre pour le moment. Demandez-nous au bar."
   },
   "visit": {
     "eyebrow": "Nous trouver",
