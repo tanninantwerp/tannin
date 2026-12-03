@@ -72,6 +72,8 @@ export interface Wine {
   lastBottle?: boolean;
   /** Order inside its section. */
   position?: number;
+  /** On the printed list, start a new page before this bottle. */
+  pageBreakBefore?: boolean;
 }
 
 /** A heading on the wine list, in list order. */
@@ -81,6 +83,8 @@ export interface WineSection {
   titleNl?: string;
   titleFr?: string;
   position: number;
+  /** On the printed list, start this section on a new page (default true). */
+  newPage?: boolean;
 }
 
 /** The colour sections, used until migration 0059 has run (the site looks as before). */

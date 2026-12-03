@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-03 13:30 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-03 14:00 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -12,7 +12,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 
 ## What is live
 - **ta-nnin.be (+ www, 301 to apex)** -> Worker `tannin-web`; **admin.ta-nnin.be** -> Worker `tannin-admin` (crons 06:00 and 07:00 UTC). Cloudflare Workers Paid, account tannin@18diam.com, since 2026-11-25. Registrar Easyhost, DNS zone in that Cloudflare account. Old WordPress URLs redirect.
-- **Database:** Supabase `vbtscmnskepilywenquu` (eu-central-1, Tannin account). Migrations through 0059 run on live.
+- **Database:** Supabase `vbtscmnskepilywenquu` (eu-central-1, Tannin account). Migrations through 0060 run on live.
 - **Weekly database backup works** since 2026-11-30: GitHub Actions "Database backup", Mondays 02:30 UTC, artifact kept 90 days. Secret `SUPABASE_DB_URL` = Session pooler URI (port 5432). The apps do not use the DB password, so resetting it is safe. https://github.com/tanninantwerp/tannin/actions/runs/46351829870
 - **Stripe LIVE** (account Ta-nnin x Ce-llar) on ta-nnin.be, webhook `tannin-web-live` -> https://ta-nnin.be/api/stripe/webhook. Vouchers 10000-10007 are test purchases.
 - **Email:** Brevo HTTP API (`BREVO_API_KEY` on both Workers).
@@ -20,8 +20,9 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
 ## Done (newest first)
+- **Printed wine list page breaks + print one page (LIVE 2026-12-03 ~13:45 CET, migration 0060):** https://github.com/tanninantwerp/tannin/pull/34. Same 18 pages as Sacha's paper list: `wine_sections.new_page` and `wines.page_break_before`, editable in Admin > Wine ('New page' per section, 'Page break before' per bottle). Every print page has a page picker next to Print (all pages or one page).
 - **Wine sections + Last bottle (LIVE 2026-12-02 ~22:15 CET, migration 0059):** https://github.com/tanninantwerp/tannin/pull/30. `wine_sections` (EN/NL/FR title, position) with Sacha's 19 sections from the November wine list (project files `wine-sections-2026-12/`); every on-menu bottle has `wines.section_id`; `wines.last_bottle`. Website /wine and the printed wine list group by section, Last bottles at the foot. Admin > Wine: Sections panel, section picker, Last bottle button; new bottles get a section by colour + country.
-- **Printed food menu spaced out (LIVE 2026-12-02, same deploy):** https://github.com/tanninantwerp/tannin/pull/29. Larger logo and QR, more space between dishes and sections, QR at the foot of the right column. Follow-up https://github.com/tanninantwerp/tannin/pull/32 (merged 2026-12-03) moves the last-call and allergen note back to the bottom-left corner; admin deploy of that change not confirmed. Dish notes on all print menus are black italic. Matches Sacha's 'MENU TANNIN DEC 26' PDF; December names and prices on ta-nnin.be/menu checked against it.
+- **Printed food menu spaced out (LIVE 2026-12-02, same deploy):** https://github.com/tanninantwerp/tannin/pull/29. Larger logo and QR, more space between dishes and sections, QR at the foot of the right column. Follow-up https://github.com/tanninantwerp/tannin/pull/32 (merged 2026-12-03) moves the last-call and allergen note back to the bottom-left corner; live with the 2026-12-03 13:45 admin deploy. Dish notes on all print menus are black italic. Matches Sacha's 'MENU TANNIN DEC 26' PDF; December names and prices on ta-nnin.be/menu checked against it.
 - **Change log / Logs tile (LIVE 2026-12-02, migrations 0057 + 0058):** https://github.com/tanninantwerp/tannin/pull/25, https://github.com/tanninantwerp/tannin/pull/26. `audit_log` filled by triggers on every public table (not `booking_throttle`) and on PIN changes: who, what (section, item, fields old -> new), when (Antwerp time). Admin /logs + hub tile, only for logins `tawat` and `sacha` (`is_log_viewer()`, RLS). Swipe left erases an entry from the list (kept in the database; no Erased list, Sacha's choice). New tables must call `select audit_enable('<table>');` (a test checks).
 - **Login `sacha` (2026-12-02):** Sacha's old Gmail admin account was renamed to sacha@staff.ta-nnin.be, PIN set, all permissions. No real inbox on it.
 - **Lightspeed till research (2026-12-01)**, notes in docs/lightspeed.md, PR still open: https://github.com/tanninantwerp/tannin/pull/23. Till is Lightspeed Restaurant **L-Series**. API access is approval only (partner or selected customer), cost unknown. Menu sync admin -> till is doable (link our items to Lightspeed item ids, push name, price and hidden on save). Vouchers only partly: external apps can spend Lightspeed gift cards but cannot create or top them up. Partial spends already work in our admin (Vouchers); staff close the bill in Lightspeed with an "Online gift voucher" payment type. Real voucher sync only on K-Series. Nothing built.
@@ -43,7 +44,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - https://github.com/tanninantwerp/tannin/pull/27 (Workers Builds auto-deploy) was closed without merging; deploys stay manual.
 
 ## Needs Sacha
-1. Try the new things signed in: the Logs tile, the Last bottle button, and print the wine list.
+1. Try the new things signed in: the Logs tile, the Last bottle button, and printing one page of the wine list on the iPad.
 2. **Lightspeed:** ask Tawat to ask the Lightspeed account manager about custom API access, its cost, and whether a move to K-Series is planned. Add an "Online gift voucher" payment type in Lightspeed so staff can close bills paid with an online voucher.
 3. Try a PIN change at https://admin.ta-nnin.be/account with a user without People rights.
 4. Try Admin > Texts and Admin > Pages signed in (incl. one Translate click).

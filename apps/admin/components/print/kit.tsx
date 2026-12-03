@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { sheetsToPdf } from './pdf';
+import { pngsToPdf, sheetsToPngs } from './pdf';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPrice, type MenuItem, type MenuSection } from '@tannin/core';
 
@@ -25,12 +25,16 @@ export function drinksUrl(): string {
  * switching away and back.
  */
 export function PrintToolbar({ title, size }: { title: string; size: string }) {
-  const [url, setUrl] = useState<string | null>(null);
+  /** urls[0] is the whole menu; urls[n] is page n alone. */
+  const [urls, setUrls] = useState<string[] | null>(null);
+  const [labels, setLabels] = useState<string[]>([]);
+  const [pick, setPick] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const url = urls?.[pick] ?? null;
 
   useEffect(() => {
     let cancelled = false;
-    let made: string | null = null;
+    const made: string[] = [];
 
     (async () => {
       // Wait for the menu to load and draw, fonts and logo included.
@@ -45,10 +49,22 @@ export function PrintToolbar({ title, size }: { title: string; size: string }) {
         ),
       );
       try {
-        const blob = await sheetsToPdf(size);
+        // One page alone, for reprinting a page after a change: built now from
+        // the same images, so Print stays a plain link (see above).
+        const sheets = Array.from(document.querySelectorAll<HTMLElement>('.print-root .sheet'));
+        setLabels(
+          sheets.map((s, i) => {
+            const head = s.querySelector('.sec-head')?.textContent?.trim();
+            return `Page ${i + 1}${head ? ` - ${head}` : ''}`;
+          }),
+        );
+        const pngs = await sheetsToPngs();
         if (cancelled) return;
-        made = URL.createObjectURL(blob);
-        setUrl(made);
+        const blobs = [await pngsToPdf(pngs, size)];
+        if (pngs.length > 1) for (const png of pngs) blobs.push(await pngsToPdf([png], size));
+        if (cancelled) return;
+        for (const b of blobs) made.push(URL.createObjectURL(b));
+        setUrls(made);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Could not build the PDF.');
       }
@@ -56,7 +72,7 @@ export function PrintToolbar({ title, size }: { title: string; size: string }) {
 
     return () => {
       cancelled = true;
-      if (made) URL.revokeObjectURL(made);
+      made.forEach((u) => URL.revokeObjectURL(u));
     };
   }, [size]);
 
@@ -65,6 +81,22 @@ export function PrintToolbar({ title, size }: { title: string; size: string }) {
       <Link href="/print" className="print-back">
         ← Back
       </Link>
+      {labels.length > 1 && (
+        <select
+          value={pick}
+          onChange={(e) => setPick(Number(e.target.value))}
+          aria-label="Which pages to print"
+          className="print-btn"
+          style={{ fontWeight: 400 }}
+        >
+          <option value={0}>All {labels.length} pages</option>
+          {labels.map((l, i) => (
+            <option key={i} value={i + 1}>
+              {l}
+            </option>
+          ))}
+        </select>
+      )}
       {url ? (
         <a className="print-btn" href={url} target="_blank" rel="noopener" style={{ textDecoration: 'none' }}>
           Print

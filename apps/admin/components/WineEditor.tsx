@@ -37,6 +37,7 @@ interface Wine {
   on_menu?: boolean;
   section_id?: string | null;
   last_bottle?: boolean;
+  page_break_before?: boolean;
   position: number;
 }
 
@@ -46,6 +47,7 @@ interface Section {
   title_nl: string | null;
   title_fr: string | null;
   position: number;
+  new_page?: boolean;
 }
 
 /** The section a wine sits in, ignoring Last bottles (that is a flag on top). */
@@ -422,6 +424,7 @@ export function WineEditor() {
           <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
             The headings of the wine list, in the order the website and the printed list show them. Empty sections
             are not shown to guests. <strong>Last bottles</strong> holds every bottle marked Last bottle.
+            <strong> New page</strong> starts the section on a fresh sheet of the printed list.
           </p>
           <ul className="mt-3 divide-y divide-[var(--surface-edge)]">
             {sections.map((x, i) => {
@@ -455,6 +458,18 @@ export function WineEditor() {
                     className="field min-h-11 w-32"
                   />
                   <span className="w-16 text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">{count} on list</span>
+                  <label
+                    className="flex min-h-11 items-center gap-1 text-[var(--fs-label)] text-[var(--text-muted)]"
+                    title="On the printed list, start this section on a new page"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={x.new_page !== false}
+                      onChange={(e) => patchSection(x.id, { new_page: e.target.checked })}
+                      aria-label={`Start ${x.title} on a new page when printed`}
+                    />
+                    New page
+                  </label>
                   <button onClick={() => moveSection(x, -1)} disabled={i === 0} aria-label={`Move section ${x.title} up`} className="btn btn-quiet min-h-11 w-11 px-0">↑</button>
                   <button onClick={() => moveSection(x, 1)} disabled={i === sections.length - 1} aria-label={`Move section ${x.title} down`} className="btn btn-quiet min-h-11 w-11 px-0">↓</button>
                   {x.id !== LAST_BOTTLES_SECTION && (
@@ -528,6 +543,7 @@ export function WineEditor() {
                 <span className="flex shrink-0 items-center gap-2">
                   {wine.staff_pick && <span aria-hidden className="text-[var(--accent)]">★</span>}
                   {wine.last_bottle && wine.on_menu !== false && <span className="chip chip-on">Last bottle</span>}
+                  {wine.page_break_before && <span className="chip" title="Printed list starts a new page here">↵ page</span>}
                   <span className="text-[var(--fs-emphasis)] font-semibold tabular-nums">€{wine.bottle}</span>
                   {wine.on_menu === false ? (
                     <span className="chip chip-off">Off menu</span>
@@ -668,6 +684,13 @@ export function WineEditor() {
                       className={`btn btn-quiet min-h-11 px-4 ${wine.last_bottle ? 'text-[var(--accent)]' : ''}`}
                     >
                       {wine.last_bottle ? '✓ Last bottle' : 'Last bottle'}
+                    </button>
+                    <button
+                      onClick={() => patch(wine.id, { page_break_before: !wine.page_break_before })}
+                      title="On the printed list, start a new page before this bottle"
+                      className={`btn btn-quiet min-h-11 px-4 ${wine.page_break_before ? 'text-[var(--accent)]' : ''}`}
+                    >
+                      {wine.page_break_before ? '✓ Page break before' : 'Page break before'}
                     </button>
                     <button
                       onClick={() => patch(wine.id, { staff_pick: !wine.staff_pick })}
