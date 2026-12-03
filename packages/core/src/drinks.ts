@@ -12,21 +12,12 @@
  * none - those wines are listed without a note rather than with a fragment.
  */
 
-export type DrinkCategory =
-  | 'sparkling'
-  | 'rose'
-  | 'orange'
-  | 'white'
-  | 'chilled-red'
-  | 'red'
-  | 'beer'
-  | 'sober'
-  | 'cocktails'
-  | 'skinny'
-  | 'gin'
-  | 'digestives'
-  | 'spirits'
-  | 'soft';
+/**
+ * A bar-list section id. These were a fixed list until migration 0061; staff
+ * now add their own sections in Admin > Bar > Sections, so any slug is valid.
+ * The ids below are the ones the list started with.
+ */
+export type DrinkCategory = string;
 
 export interface Drink {
   name: string;
@@ -39,7 +30,11 @@ export interface Drink {
 
 export interface DrinkSection {
   id: DrinkCategory;
+  /** English title. */
   title: string;
+  /** Dutch and French titles, from the database (migration 0061). */
+  titleNl?: string;
+  titleFr?: string;
   /** True for the sections that are wine, so the site can show them together. */
   isWine?: boolean;
   items: readonly Drink[];
@@ -222,6 +217,33 @@ export const BAR_LIST_UPDATED = '2026-08-04';
 
 export const GLASS_SECTIONS = BAR_LIST.filter((s) => s.isWine);
 export const BAR_SECTIONS = BAR_LIST.filter((s) => !s.isWine);
+
+/**
+ * A bar section's title in the page's language. The database title wins; for
+ * a section with none in that language (or before migration 0061) the
+ * caller's translated fallback, then the English title.
+ */
+export function drinkSectionTitle(
+  section: Pick<DrinkSection, 'title' | 'titleNl' | 'titleFr'>,
+  locale: string,
+  fallback?: string | null,
+): string {
+  if (locale === 'nl' && section.titleNl) return section.titleNl;
+  if (locale === 'fr' && section.titleFr) return section.titleFr;
+  if (locale !== 'en' && fallback) return fallback;
+  return section.title || fallback || '';
+}
+
+/** A title turned into a section id: "Hot drinks!" -> "hot-drinks". */
+export function sectionSlug(title: string): string {
+  return title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+}
 
 /** `7.5` → `"7,50"` - Belgian convention, two places, as the bar prints it. */
 export function formatDrinkPrice(price: number): string {

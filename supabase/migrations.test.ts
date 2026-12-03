@@ -1832,3 +1832,28 @@ describe('erasing from the change log (0058)', () => {
     expect(after.rows[0].n).toBe(1);
   });
 });
+
+describe('bar sections staff add themselves (0061)', () => {
+  it('takes any section id, keeps a section with drinks, and can run again', async () => {
+    await db.exec(`
+      insert into drink_sections (id, title, position) values ('beer', 'Beers', 0), ('hot-drinks', 'Hot drinks', 1);
+      insert into site_texts (key, value) values ('drinks.sections.beer', '{"nl":"Bier"}');
+      insert into drinks (section_id, name, price) values ('hot-drinks', 'Irish coffee', 9);
+    `);
+    // Run again: safe, and fills the Dutch and French titles (an Admin > Texts edit wins).
+    await db.exec(readFileSync(join(DIR, '0002_drinks.sql'), 'utf8'));
+    await db.exec(readFileSync(join(DIR, '0061_bar_sections.sql'), 'utf8'));
+    const { rows } = await db.query(`select id, title, title_nl, title_fr from drink_sections order by position`);
+    expect(rows).toEqual([
+      { id: 'beer', title: 'Beers', title_nl: 'Bier', title_fr: 'Bières' },
+      { id: 'hot-drinks', title: 'Hot drinks', title_nl: null, title_fr: null },
+    ]);
+
+    // Renaming an id carries its drinks; deleting a section with drinks is refused.
+    await db.exec(`update drink_sections set id = 'warm' where id = 'hot-drinks'`);
+    expect((await db.query(`select section_id from drinks`)).rows).toEqual([{ section_id: 'warm' }]);
+    await expect(db.exec(`delete from drink_sections where id = 'warm'`)).rejects.toThrow();
+
+    await db.exec(`delete from drinks; delete from drink_sections; delete from site_texts where key = 'drinks.sections.beer';`);
+  });
+});

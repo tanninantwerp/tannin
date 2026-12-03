@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-03 14:40 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-03 21:50 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -12,7 +12,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 
 ## What is live
 - **ta-nnin.be (+ www, 301 to apex)** -> Worker `tannin-web`; **admin.ta-nnin.be** -> Worker `tannin-admin` (crons 06:00 and 07:00 UTC). Cloudflare Workers Paid, account tannin@18diam.com, since 2026-11-25. Registrar Easyhost, DNS zone in that Cloudflare account. Old WordPress URLs redirect.
-- **Database:** Supabase `vbtscmnskepilywenquu` (eu-central-1, Tannin account). Migrations through 0060 run on live.
+- **Database:** Supabase `vbtscmnskepilywenquu` (eu-central-1, Tannin account). Migrations through 0061 run on live.
 - **Weekly database backup works** since 2026-11-30: GitHub Actions "Database backup", Mondays 02:30 UTC, artifact kept 90 days. Secret `SUPABASE_DB_URL` = Session pooler URI (port 5432). The apps do not use the DB password, so resetting it is safe. https://github.com/tanninantwerp/tannin/actions/runs/46351829870
 - **Stripe LIVE** (account Ta-nnin x Ce-llar) on ta-nnin.be, webhook `tannin-web-live` -> https://ta-nnin.be/api/stripe/webhook. Vouchers 10000-10007 are test purchases.
 - **Email:** Brevo HTTP API (`BREVO_API_KEY` on both Workers).
@@ -20,6 +20,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
 ## Done (newest first)
+- **Bar list sections staff add and reorder (merged 2026-12-03, migration 0061 run on live 21:41 CET; web + admin NOT deployed yet):** https://github.com/tanninantwerp/tannin/pull/40. Bar section ids are now text (was a fixed enum) with NL/FR titles; a section with drinks can't be deleted. Admin > Bar > Sections: one dropdown ('+ Add a section', then the sections) to rename EN/NL/FR, move Earlier/Later, Delete when empty; while open, each drink gets a section picker. Website /drinks reads titles from the database and hides empty sections.
 - **Admin wine Sections dropdown + section headings (LIVE 2026-12-03 ~14:35 CET):** https://github.com/tanninantwerp/tannin/pull/36, https://github.com/tanninantwerp/tannin/pull/38. Admin > Wine > Sections opens one dropdown ('+ Add a section' first, then the sections in order): edit titles (EN/NL/FR), New page when printed, move earlier/later, delete. The bottle list hides while Sections is open and shows a heading where each section starts.
 - **Printed wine list page breaks + print one page (LIVE 2026-12-03 ~13:45 CET, migration 0060):** https://github.com/tanninantwerp/tannin/pull/34. Same 18 pages as Sacha's paper list: `wine_sections.new_page` and `wines.page_break_before`, editable in Admin > Wine ('New page' per section, 'Page break before' per bottle). Every print page has a page picker next to Print (all pages or one page).
 - **Wine sections + Last bottle (LIVE 2026-12-02 ~22:15 CET, migration 0059):** https://github.com/tanninantwerp/tannin/pull/30. `wine_sections` (EN/NL/FR title, position) with Sacha's 19 sections from the November wine list (project files `wine-sections-2026-12/`); every on-menu bottle has `wines.section_id`; `wines.last_bottle`. Website /wine and the printed wine list group by section, Last bottles at the foot. Admin > Wine: Sections panel, section picker, Last bottle button; new bottles get a section by colour + country.
@@ -45,6 +46,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - https://github.com/tanninantwerp/tannin/pull/27 (Workers Builds auto-deploy) was closed without merging; deploys stay manual.
 
 ## Needs Sacha
+0. **Deploy web + admin** for the bar list sections (https://github.com/tanninantwerp/tannin/pull/40; migration already run).
 1. Try the new things signed in: the Logs tile, the Last bottle button, and printing one page of the wine list on the iPad.
 2. **Lightspeed:** ask Tawat to ask the Lightspeed account manager about custom API access, its cost, and whether a move to K-Series is planned. Add an "Online gift voucher" payment type in Lightspeed so staff can close bills paid with an online voucher.
 3. Try a PIN change at https://admin.ta-nnin.be/account with a user without People rights.
