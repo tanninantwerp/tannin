@@ -48,7 +48,7 @@ export function NavLinks({
                 : 'relative border-b border-transparent pb-1 hover:border-[var(--color-green-pale)]'
             }
           >
-            {t(`nav.${key}`)}
+            {key === 'cellar' ? <span className="neon-text">{t(`nav.${key}`)}</span> : t(`nav.${key}`)}
             {/*
               The frame is drawn by an absolutely positioned box rather than by
               a border on the link itself. A real border would need padding to

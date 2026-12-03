@@ -130,7 +130,8 @@ body {
    * a slow strike plus rare dips, never a strobe. Do not speed it up.
    */
   .neon-logo,
-  .neon-cross {
+  .neon-cross,
+  .neon-text {
     animation-duration: 1.4s, 11s !important;
     animation-iteration-count: 1, infinite !important;
   }
@@ -354,6 +355,25 @@ body {
   64.3% { --nf: 0.28; }
   65% { --nf: 1; }
   100% { --nf: 1; }
+}
+
+/*
+ * CE-LLAR in the nav, lit in the same red as the sign and on the same strike
+ * and flicker. Text, so the glow is a text-shadow rather than the sign's
+ * drop-shadows; `--nf` dims colour and glow together as it does there. Offset
+ * by a few seconds so it does not blink in step with the homepage sign.
+ */
+.neon-text {
+  color: #ff1a29;
+  opacity: calc(0.45 + 0.55 * var(--nf));
+  text-shadow:
+    0 0 1px #ff5561,
+    0 0 4px #ff0a18,
+    0 0 10px #f00016,
+    0 0 18px #c1000f;
+  animation:
+    neon-strike 1.4s ease-out both,
+    neon-flicker 11s 4.2s ease-in-out infinite;
 }
 
 @layer components {
