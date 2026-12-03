@@ -128,8 +128,9 @@ export async function fetchWineSections(db: SupabaseClient): Promise<WineSection
 export async function fetchBarList(db: SupabaseClient): Promise<DrinkSection[]> {
   const { data, error } = await db
     .from('drink_sections')
-    // `drinks (*)` so the on_menu filter below works before and after its migration.
-    .select('id, title, is_wine, position, drinks (*)')
+    // `*` so the on_menu filter and the Dutch/French titles work before and
+    // after their migrations (0056, 0061).
+    .select('*, drinks (*)')
     .order('position')
     .order('position', { referencedTable: 'drinks' });
 
@@ -138,6 +139,8 @@ export async function fetchBarList(db: SupabaseClient): Promise<DrinkSection[]> 
   return (data ?? []).map((section) => ({
     id: section.id as DrinkCategory,
     title: section.title as string,
+    ...(section.title_nl ? { titleNl: section.title_nl as string } : {}),
+    ...(section.title_fr ? { titleFr: section.title_fr as string } : {}),
     ...(section.is_wine ? { isWine: true as const } : {}),
     items: (section.drinks ?? [])
       .filter((d: Record<string, unknown>) => d.on_menu !== false)
@@ -147,7 +150,10 @@ export async function fetchBarList(db: SupabaseClient): Promise<DrinkSection[]> 
         price: Number(d.price),
         ...(d.sold_out ? { soldOut: true as const } : {}),
       })),
-  }));
+  }))
+    // A section staff just added, or one whose drinks are all hidden, would
+    // only be an empty heading on the table menu.
+    .filter((section) => section.items.length > 0);
 }
 
 /**
