@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-03 10:10 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-03 13:30 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -21,7 +21,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 
 ## Done (newest first)
 - **Wine sections + Last bottle (LIVE 2026-12-02 ~22:15 CET, migration 0059):** https://github.com/tanninantwerp/tannin/pull/30. `wine_sections` (EN/NL/FR title, position) with Sacha's 19 sections from the November wine list (project files `wine-sections-2026-12/`); every on-menu bottle has `wines.section_id`; `wines.last_bottle`. Website /wine and the printed wine list group by section, Last bottles at the foot. Admin > Wine: Sections panel, section picker, Last bottle button; new bottles get a section by colour + country.
-- **Printed food menu spaced out (LIVE 2026-12-02, same deploy):** https://github.com/tanninantwerp/tannin/pull/29. Larger logo and QR, more space between dishes and sections, QR and last-call note at the foot of the right column. Dish notes on all print menus are black italic. Matches Sacha's 'MENU TANNIN DEC 26' PDF; December names and prices on ta-nnin.be/menu checked against it.
+- **Printed food menu spaced out (LIVE 2026-12-02, same deploy):** https://github.com/tanninantwerp/tannin/pull/29. Larger logo and QR, more space between dishes and sections, QR at the foot of the right column. Follow-up https://github.com/tanninantwerp/tannin/pull/32 (merged 2026-12-03) moves the last-call and allergen note back to the bottom-left corner; admin deploy of that change not confirmed. Dish notes on all print menus are black italic. Matches Sacha's 'MENU TANNIN DEC 26' PDF; December names and prices on ta-nnin.be/menu checked against it.
 - **Change log / Logs tile (LIVE 2026-12-02, migrations 0057 + 0058):** https://github.com/tanninantwerp/tannin/pull/25, https://github.com/tanninantwerp/tannin/pull/26. `audit_log` filled by triggers on every public table (not `booking_throttle`) and on PIN changes: who, what (section, item, fields old -> new), when (Antwerp time). Admin /logs + hub tile, only for logins `tawat` and `sacha` (`is_log_viewer()`, RLS). Swipe left erases an entry from the list (kept in the database; no Erased list, Sacha's choice). New tables must call `select audit_enable('<table>');` (a test checks).
 - **Login `sacha` (2026-12-02):** Sacha's old Gmail admin account was renamed to sacha@staff.ta-nnin.be, PIN set, all permissions. No real inbox on it.
 - **Lightspeed till research (2026-12-01)**, notes in docs/lightspeed.md, PR still open: https://github.com/tanninantwerp/tannin/pull/23. Till is Lightspeed Restaurant **L-Series**. API access is approval only (partner or selected customer), cost unknown. Menu sync admin -> till is doable (link our items to Lightspeed item ids, push name, price and hidden on save). Vouchers only partly: external apps can spend Lightspeed gift cards but cannot create or top them up. Partial spends already work in our admin (Vouchers); staff close the bill in Lightspeed with an "Online gift voucher" payment type. Real voucher sync only on K-Series. Nothing built.
@@ -39,7 +39,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 
 ## Open PRs
 - https://github.com/tanninantwerp/tannin/pull/23 Lightspeed research notes: ready to merge.
-- https://github.com/tanninantwerp/tannin/pull/11, https://github.com/tanninantwerp/tannin/pull/28, https://github.com/tanninantwerp/tannin/pull/32: older STATUS-only PRs, superseded by this file. Close them.
+- https://github.com/tanninantwerp/tannin/pull/11, https://github.com/tanninantwerp/tannin/pull/28: older STATUS-only PRs, superseded by this file. Close them.
 - https://github.com/tanninantwerp/tannin/pull/27 (Workers Builds auto-deploy) was closed without merging; deploys stay manual.
 
 ## Needs Sacha

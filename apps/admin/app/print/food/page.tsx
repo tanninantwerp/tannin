@@ -22,10 +22,10 @@ function weight(s: MenuSection): number {
 // One A5 face - printed onto one half of the A4, so it can be folded down the
 // middle and laminated back-to-back.
 //
-// The QR (and, on the small-bites face, the last-call note) sits at the foot
-// of the right-hand column rather than in a full-width footer row, so the
-// left column can run all the way down: that is what leaves room for the
-// larger logo, larger QR and airier spacing.
+// The QR sits at the foot of the right-hand column and the last-call note at
+// the foot of the left one, rather than in a full-width footer row, so each
+// column can run down beside the other's footer: that is what leaves room for
+// the larger logo, larger QR and airier spacing.
 function Face({ cols, footer }: { cols: MenuSection[][]; footer: boolean }) {
   return (
     <div
@@ -47,20 +47,20 @@ function Face({ cols, footer }: { cols: MenuSection[][]; footer: boolean }) {
             {col.map((s) => (
               <MenuBlock key={s.id} section={s} />
             ))}
+            {/* Foot of the face: the last-call note bottom-left (small-bites
+                face only), the QR bottom-right, both on the bottom edge. */}
+            {c === 0 && footer && (
+              <div style={{ marginTop: 'auto', paddingTop: '3mm' }}>
+                <p className="foot-strong">Last call kitchen {LAST_CALL_KITCHEN}</p>
+                <p className="foot-note" style={{ marginTop: '3px' }}>
+                  If you have questions, you can always ask for our allergen card. Compositions of
+                  our dishes may change.
+                </p>
+              </div>
+            )}
             {c === cols.length - 1 && (
-              <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '6mm' }}>
-                {footer && (
-                  <div>
-                    <p className="foot-strong">Last call kitchen {LAST_CALL_KITCHEN}</p>
-                    <p className="foot-note" style={{ marginTop: '3px' }}>
-                      If you have questions, you can always ask for our allergen card. Compositions
-                      of our dishes may change.
-                    </p>
-                  </div>
-                )}
-                <div style={{ alignSelf: 'flex-end' }}>
-                  <QrBlock size={100} />
-                </div>
+              <div style={{ marginTop: 'auto', alignSelf: 'flex-end' }}>
+                <QrBlock size={100} />
               </div>
             )}
           </div>
