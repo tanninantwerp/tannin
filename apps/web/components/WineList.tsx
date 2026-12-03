@@ -79,12 +79,30 @@ function GlassList({ sections, locale }: { sections: readonly DrinkSection[]; lo
   const t = useTranslations('wineList');
   const drinks = useTranslations('drinks');
   const notes = useTranslations('drinks.notes');
+  const page = useTranslations('drinksPage');
   const title = (section: DrinkSection) =>
     drinkSectionTitle(
       section,
       locale,
       drinks.has(`sections.${section.id}`) ? drinks(`sections.${section.id}`) : null,
     );
+  // The same two controls as the drinks list: a section to start from, and
+  // search over the names and notes (grape, producer, place).
+  const [pick, setPick] = useState('all');
+  const [query, setQuery] = useState('');
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return sections
+      .filter((s) => pick === 'all' || s.id === pick)
+      .map((s) => ({
+        ...s,
+        items: q
+          ? s.items.filter((d) => `${d.name} ${d.note ?? ''}`.toLowerCase().includes(q))
+          : s.items,
+      }))
+      .filter((s) => s.items.length > 0);
+  }, [sections, pick, query]);
+  const filtered = pick !== 'all' || query.trim() !== '';
 
   if (sections.length === 0) {
     return (
@@ -95,8 +113,54 @@ function GlassList({ sections, locale }: { sections: readonly DrinkSection[]; lo
   }
 
   return (
+    <>
+      <div className="mb-8 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap gap-1 rounded-3xl border border-[var(--surface-edge)] p-1">
+          {[{ id: 'all', label: t('colours.all') }, ...sections.map((s) => ({ id: s.id as string, label: title(s) }))].map(
+            ({ id, label }) => (
+              <button
+                key={id}
+                onClick={() => setPick(id)}
+                aria-pressed={pick === id}
+                className={`min-h-11 rounded-full px-4 text-[0.7rem] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                  pick === id
+                    ? 'bg-[var(--color-green-deep)] text-[var(--color-bone)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                {label}
+              </button>
+            ),
+          )}
+        </div>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={page('searchPlaceholder')}
+          aria-label={page('searchLabel')}
+          className="min-h-11 min-w-52 flex-1 rounded-full border border-[var(--surface-edge)] bg-transparent px-4 py-2 text-[0.78rem]"
+        />
+        {filtered && (
+          <button
+            onClick={() => {
+              setPick('all');
+              setQuery('');
+            }}
+            className="min-h-11 rounded-full border border-[var(--surface-edge)] px-4 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)] hover:text-[var(--text)]"
+          >
+            {t('reset')}
+          </button>
+        )}
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="card-stock rounded-sm px-6 py-12 text-center">
+          <p className="text-[var(--text-muted)]">{page('empty')}</p>
+        </div>
+      ) : (
     <div className="card-stock rounded-sm px-6 py-8 sm:px-10">
-      {sections.map((section) => (
+      {shown.map((section) => (
         <section key={section.id} className="mb-10 last:mb-0">
           <h2 className="menu-heading text-[0.7rem] mb-2">{title(section)}</h2>
           <ul>
@@ -128,6 +192,8 @@ function GlassList({ sections, locale }: { sections: readonly DrinkSection[]; lo
         </section>
       ))}
     </div>
+      )}
+    </>
   );
 }
 
