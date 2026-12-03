@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { repairEncoding } from '@tannin/core';
+import { DEFAULT_WINE_SECTIONS, repairEncoding } from '@tannin/core';
 import type {
   Blackout,
   Booking,
@@ -13,6 +13,7 @@ import type {
   MenuSectionId,
   ServiceWindow,
   Wine,
+  WineSection,
 } from '@tannin/core';
 
 /**
@@ -92,6 +93,25 @@ export async function fetchWines(db: SupabaseClient): Promise<Wine[]> {
     ...(w.in_shop ? { inShop: true } : {}),
     ...(w.staff_pick ? { staffPick: true } : {}),
     available: w.available,
+    ...(w.section_id ? { sectionId: w.section_id as string } : {}),
+    ...(w.last_bottle ? { lastBottle: true } : {}),
+    position: w.position ?? 0,
+  }));
+}
+
+/**
+ * The wine-list headings, in list order. Before migration 0059 the table does
+ * not exist; the colour sections are returned then so the list still groups.
+ */
+export async function fetchWineSections(db: SupabaseClient): Promise<WineSection[]> {
+  const { data, error } = await db.from('wine_sections').select('*').order('position');
+  if (error || !data?.length) return DEFAULT_WINE_SECTIONS.slice();
+  return data.map((s) => ({
+    id: s.id,
+    title: repairEncoding(s.title),
+    ...(s.title_nl ? { titleNl: s.title_nl as string } : {}),
+    ...(s.title_fr ? { titleFr: s.title_fr as string } : {}),
+    position: s.position ?? 0,
   }));
 }
 
