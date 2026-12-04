@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { scanWineLabel } from '@/app/wine/actions';
 import { getDb } from '@/lib/supabase';
-import { MAX_IMAGE_CHARS, type LabelFields } from '@/lib/labelScan';
+import { MAX_IMAGE_CHARS, type LabelFields, type LabelSide } from '@/lib/labelScan';
 
 /** The photo as a JPEG data URL small enough for the server (labels read fine at ~1200px). */
 async function shrink(file: File): Promise<string> {
@@ -37,34 +37,50 @@ const LABELS: Record<keyof LabelFields, string> = {
   colour: 'colour',
   country: 'country',
   region: 'region',
+  tastingNote: 'tasting note',
 };
 
 /**
- * "Scan the label": take or pick a photo of the label and the Add form fills
- * itself in. Staff check the fields and add the price before saving.
+ * "Scan the label": take or pick a photo of the front label, and if there is
+ * one, the back label, and the Add form fills itself in. The front fills the
+ * fields; the back only fills what is still empty, plus a tasting note when
+ * the back label describes the taste. Staff check, then add the price.
  */
-export function ScanLabel({ onFill }: { onFill: (fields: LabelFields) => void }) {
+export function ScanLabel({ onFill }: { onFill: (fields: LabelFields, side: LabelSide, frontRead: boolean) => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const side = useRef<LabelSide>('front');
+  const [busy, setBusy] = useState<LabelSide | null>(null);
+  const [frontRead, setFrontRead] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  function pick(s: LabelSide) {
+    side.current = s;
+    input.current?.click();
+  }
 
   async function read(file: File | undefined) {
     if (!file) return;
-    setBusy(true);
+    const s = side.current;
+    setBusy(s);
     setMessage(null);
     try {
       const image = await shrink(file);
       const { data } = await getDb().auth.getSession();
-      const r = await scanWineLabel(data.session?.access_token ?? '', image);
+      const r = await scanWineLabel(data.session?.access_token ?? '', image, s);
       if (r.ok) {
-        onFill(r.fields);
+        onFill(r.fields, s, frontRead);
+        if (s === 'front') setFrontRead(true);
         const got = (Object.keys(r.fields) as (keyof LabelFields)[]).map((k) => LABELS[k]);
-        setMessage(`Filled in from the label: ${got.join(', ')}. Check them, then add the price.`);
+        setMessage(
+          s === 'front'
+            ? `Filled in from the label: ${got.join(', ')}. Check them, then add the price.`
+            : `Read the back label. It only fills fields that were still empty${r.fields.tastingNote ? ', such as the tasting note' : ''}. Check them, then add the price.`,
+        );
       } else setMessage(r.error);
     } catch (e) {
       setMessage(e instanceof Error && e.message ? e.message : 'Reading the label failed.');
     } finally {
-      setBusy(false);
+      setBusy(null);
       if (input.current) input.current.value = '';
     }
   }
@@ -73,9 +89,14 @@ export function ScanLabel({ onFill }: { onFill: (fields: LabelFields) => void })
     <div>
       {/* No `capture`: on a phone this offers both "Take photo" and the photo library. */}
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
-      <button type="button" onClick={() => input.current?.click()} disabled={busy} className="btn btn-quiet min-h-11 px-4">
-        {busy ? 'Reading the label…' : 'Scan the label'}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => pick('front')} disabled={busy !== null} className="btn btn-quiet min-h-11 px-4">
+          {busy === 'front' ? 'Reading the label…' : 'Scan the label'}
+        </button>
+        <button type="button" onClick={() => pick('back')} disabled={busy !== null} className="btn btn-quiet min-h-11 px-4">
+          {busy === 'back' ? 'Reading the back…' : 'Add the back label'}
+        </button>
+      </div>
       {message && <p className="mt-2 text-sm opacity-80">{message}</p>}
     </div>
   );

@@ -5,6 +5,7 @@ import { createDrink } from '@tannin/supabase';
 import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { ScanLabel } from '@/components/ScanLabel';
+import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
 import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
 
@@ -566,7 +567,7 @@ export function WineV2() {
 
       {adding && (
         <form onSubmit={add} className="card mt-4 grid gap-3 p-4 sm:grid-cols-3">
-          <div className="sm:col-span-3"><ScanLabel onFill={(f) => setDraft((d) => ({ ...d, ...f }))} /></div>
+          <div className="sm:col-span-3"><ScanLabel onFill={(f, side, frontRead) => setDraft((d) => applyLabel(d, f, side, frontRead))} /></div>
           <Field label="Producer"><input required value={draft.producer} onChange={(e) => setDraft({ ...draft, producer: e.target.value })} className="field min-h-11" /></Field>
           <Field label="Wine"><input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="field min-h-11" /></Field>
           <Field label="Colour">
