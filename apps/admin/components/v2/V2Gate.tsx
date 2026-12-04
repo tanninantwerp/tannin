@@ -1,0 +1,418 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import type { Session } from '@supabase/supabase-js';
+import { isStaff } from '@tannin/supabase';
+import { getDb } from '@/lib/supabase';
+import { displayIdentity, resolveIdentity } from '@/lib/identity';
+import { HUB_KEY } from '@/lib/hub';
+import { ThemeSwitch } from './ThemeSwitch';
+
+export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers';
+
+type State =
+  | { status: 'loading' }
+  | { status: 'signed-out' }
+  | { status: 'not-staff'; email: string }
+  | { status: 'ready'; email: string; permissions: Permission[]; logs: boolean };
+
+export interface Tile {
+  href: string;
+  label: string;
+  icon: string;
+  needs: Permission[] | 'everyone' | 'logs';
+}
+
+/**
+ * The home screen, as Sacha laid it out (2026-12-04): the four service tiles
+ * in one row, then Print and Order, then one Settings button for everything
+ * else. Same permissions as the original hub (components/AuthGate.tsx): a
+ * tile you cannot use is not shown.
+ */
+const MAIN_TILES: Tile[] = [
+  { href: '/v2/wine', label: 'Wine', icon: '🍷', needs: ['drinks', 'sold_out'] },
+  { href: '/v2/bar', label: 'Bar', icon: '🥂', needs: ['drinks', 'sold_out'] },
+  { href: '/v2/food', label: 'Food', icon: '🍽', needs: ['menu', 'sold_out'] },
+  { href: '/v2/vouchers', label: 'Vouchers', icon: '🎁', needs: ['vouchers'] },
+];
+
+const MENU_TILES: Tile[] = [
+  { href: '/v2/print', label: 'Print menus', icon: '🖨', needs: ['menu', 'drinks'] },
+  { href: '/v2/order', label: 'Order', icon: '📦', needs: ['menu', 'drinks'] },
+];
+
+/** Behind the Settings button (/v2/settings). */
+export const SETTINGS_GROUPS: { title: string; tiles: Tile[] }[] = [
+  {
+    title: 'Website',
+    tiles: [
+      { href: '/v2/events', label: 'Events', icon: '📅', needs: ['marketing'] },
+      { href: '/v2/social', label: 'Social', icon: '📣', needs: ['marketing'] },
+      { href: '/v2/texts', label: 'Texts', icon: '✏️', needs: ['marketing'] },
+      { href: '/v2/pages', label: 'Pages', icon: '📄', needs: ['marketing'] },
+      { href: '/v2/hours', label: 'Opening hours', icon: '🕒', needs: ['tables'] },
+    ],
+  },
+  {
+    title: 'You and the team',
+    tiles: [
+      { href: '/v2/people', label: 'People', icon: '👥', needs: ['people'] },
+      { href: '/v2/logs', label: 'Logs', icon: '🧾', needs: 'logs' },
+      { href: '/v2/account', label: 'My PIN', icon: '🔑', needs: 'everyone' },
+    ],
+  },
+];
+
+export function allowed(tile: Tile, state: Extract<State, { status: 'ready' }>): boolean {
+  if (tile.needs === 'everyone') return true;
+  if (tile.needs === 'logs') return state.logs;
+  return tile.needs.some((p) => state.permissions.includes(p));
+}
+
+/** Tap a one-line intro (`.page-dek`) on a reused page to read the rest. */
+function useExpandableIntros() {
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('.v2 .page-dek');
+      if (el) el.classList.add('is-open');
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+}
+
+/**
+ * Sign-in, header and home screen for admin v2 (/v2).
+ *
+ * Same sign-in, permissions and 30-minute idle sign-out as the original
+ * AuthGate; only the look changes. Row-level security in the database is
+ * still what actually guards every write.
+ */
+export function V2Gate({
+  children,
+  variant = 'tab',
+  needs,
+}: {
+  children?: React.ReactNode;
+  variant?: 'hub' | 'tab' | 'settings';
+  /** Permissions for this page; without one of them the page says so instead. */
+  needs?: Permission[];
+}) {
+  const [state, setState] = useState<State>({ status: 'loading' });
+  const [who, setWho] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useExpandableIntros();
+
+  async function resolve(session: Session | null) {
+    if (!session?.user) return setState({ status: 'signed-out' });
+    const addr = session.user.email ?? '';
+    if (!(await isStaff(getDb()))) return setState({ status: 'not-staff', email: addr });
+    const [{ data }, logs] = await Promise.all([
+      getDb().from('staff').select('permissions').eq('user_id', session.user.id).maybeSingle(),
+      getDb()
+        .rpc('is_log_viewer')
+        .then(({ data: ok }) => ok === true, () => false),
+    ]);
+    setState({ status: 'ready', email: addr, permissions: (data?.permissions ?? []) as Permission[], logs });
+  }
+
+  async function signOut() {
+    try {
+      sessionStorage.removeItem(HUB_KEY);
+    } catch {
+      /* private mode */
+    }
+    await getDb().auth.signOut();
+    window.location.href = '/v2';
+  }
+  const signOutRef = useRef(signOut);
+  signOutRef.current = signOut;
+
+  useEffect(() => {
+    getDb().auth.getSession().then(({ data }) => resolve(data.session));
+    const { data: sub } = getDb().auth.onAuthStateChange((_e, session) => resolve(session));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  // Print pages and the original screens send "Back" to whichever hub you came from.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(HUB_KEY, '/v2');
+    } catch {
+      /* private mode */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (state.status !== 'ready') return;
+    const IDLE_MS = 30 * 60 * 1000;
+    let timer: ReturnType<typeof setTimeout>;
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => signOutRef.current(), IDLE_MS);
+    };
+    const events = ['pointerdown', 'keydown', 'scroll', 'wheel'] as const;
+    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    reset();
+    return () => {
+      clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, reset));
+    };
+  }, [state.status]);
+
+  async function signIn(e?: React.SyntheticEvent) {
+    e?.preventDefault();
+    if (busy) return;
+    setError(null);
+    const id = resolveIdentity(who);
+    if (!id.ok) return setError(id.reason);
+    setBusy(true);
+    const { error: err } = await getDb().auth.signInWithPassword({ email: id.address, password });
+    setBusy(false);
+    if (err) setError('That username and PIN did not match.');
+    setPassword('');
+  }
+
+  if (state.status === 'loading') {
+    return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
+  }
+
+  if (state.status === 'signed-out') {
+    return (
+      <main className="flex min-h-svh flex-col px-4 py-4">
+        <div className="flex justify-end">
+          <ThemeSwitch />
+        </div>
+        <div className="flex flex-1 items-center justify-center py-6">
+          <form
+            onSubmit={signIn}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                signIn(e);
+              }
+            }}
+            className="login-card"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-print.png" alt="Ta-nnin" className="login-logo mx-auto h-20 w-auto" />
+            <h1 className="mt-5 text-center text-[1.35rem] font-semibold">Staff sign in</h1>
+
+            <label htmlFor="who" className="label mt-6">
+              Username
+            </label>
+            <input
+              id="who"
+              type="text"
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={who}
+              onChange={(e) => setWho(e.target.value)}
+              className="field min-h-12"
+              placeholder="e.g. tawat"
+            />
+
+            <label htmlFor="password" className="label mt-5 text-center">
+              PIN
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value.replace(/\D/g, ''))}
+              className="sr-only"
+            />
+            <div
+              className="pin-dots"
+              aria-hidden="true"
+              onClick={() => document.getElementById('password')?.focus()}
+            >
+              {Array.from({ length: Math.max(5, password.length) }, (_, i) => (
+                <span key={i} className={`pin-dot ${i < password.length ? 'is-filled' : ''}`} />
+              ))}
+            </div>
+
+            <div className="mt-5 grid grid-cols-3 gap-2" role="group" aria-label="PIN keypad">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+                <button key={d} type="button" onClick={() => setPassword((p) => p + d)} className="key">
+                  {d}
+                </button>
+              ))}
+              <button type="button" onClick={() => setPassword('')} className="key key-quiet">
+                Clear
+              </button>
+              <button type="button" onClick={() => setPassword((p) => p + '0')} className="key">
+                0
+              </button>
+              <button
+                type="button"
+                onClick={() => setPassword((p) => p.slice(0, -1))}
+                aria-label="Delete last digit"
+                className="key key-quiet"
+              >
+                ⌫
+              </button>
+            </div>
+
+            <button type="submit" disabled={busy} className="btn btn-primary mt-5 min-h-12 w-full text-[1.05rem]">
+              {busy ? 'Signing in…' : 'Sign in'}
+            </button>
+            {error && (
+              <p role="alert" className="mt-3 text-center text-[var(--fs-body)] text-[var(--danger)]">
+                {error}
+              </p>
+            )}
+            <p className="mt-5 text-center text-[var(--fs-label)] text-[var(--text-muted)]">
+              New admin, still being tried out.{' '}
+              <Link href="/" className="underline">
+                Open the old admin
+              </Link>
+            </p>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  if (state.status === 'not-staff') {
+    return (
+      <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center px-5">
+        <h1 className="text-xl font-semibold">No access</h1>
+        <p className="mt-2 text-[var(--fs-body)] leading-relaxed text-[var(--text-muted)]">
+          You are signed in as {displayIdentity(state.email)}, but that is not on the staff list. Someone with access
+          has to add you.
+        </p>
+        <button onClick={signOut} className="btn btn-quiet mt-6 min-h-11">
+          Sign out
+        </button>
+      </main>
+    );
+  }
+
+  const ready = state;
+  const pageAllowed = !needs || needs.some((p) => ready.permissions.includes(p));
+
+  return (
+    <>
+      <header className="border-b border-[var(--surface-edge)] bg-[var(--surface)] px-3 py-2 sm:sticky sm:top-0 sm:z-20">
+        <div className="mx-auto flex max-w-[56rem] flex-wrap items-center justify-between gap-2">
+          <Link href="/v2" className="whitespace-nowrap text-[1.1rem] font-bold tracking-[0.02em]">
+            Ta-nnin
+          </Link>
+          <div className="order-last flex w-full justify-center sm:order-none sm:w-auto sm:flex-1 sm:justify-end">
+            <ThemeSwitch />
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/v2/account"
+              title="Change my PIN"
+              className="hidden truncate text-[var(--fs-label)] text-[var(--text-muted)] underline-offset-2 hover:underline md:inline"
+            >
+              {displayIdentity(ready.email)}
+            </Link>
+            <button onClick={signOut} className="btn btn-quiet min-h-11 whitespace-nowrap px-3">
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {variant === 'hub' ? (
+        <main className="mx-auto max-w-[56rem] px-4 pb-12 pt-5">
+          {(['sold_out', 'menu', 'drinks'] as Permission[]).some((p) => ready.permissions.includes(p)) && (
+            <form action="/v2/find" className="flex gap-2">
+              <input
+                type="search"
+                name="q"
+                placeholder="Find an item: dish, drink or bottle"
+                aria-label="Find a dish, drink or bottle"
+                className="field min-h-12 flex-1"
+              />
+              <button type="submit" className="btn btn-primary min-h-12 px-5">
+                Find
+              </button>
+            </form>
+          )}
+          <TileRow tiles={MAIN_TILES.filter((t) => allowed(t, ready))} big />
+          <TileRow tiles={MENU_TILES.filter((t) => allowed(t, ready))} />
+          <a href="/v2/settings" className="tile tile-small mt-3 w-full gap-3">
+            <span aria-hidden="true">⚙️</span>
+            <span className="flex-1">Settings</span>
+            <span className="text-[var(--fs-label)] font-normal text-[var(--text-muted)]">Website, people, my PIN</span>
+          </a>
+          <p className="mt-8 text-center text-[var(--fs-label)] text-[var(--text-muted)]">
+            This is the new admin, still being tried out.{' '}
+            <Link href="/" className="underline">
+              Open the old admin
+            </Link>
+          </p>
+        </main>
+      ) : variant === 'settings' ? (
+        <>
+          <div className="mx-auto max-w-[56rem] px-3 pt-3">
+            <Link href="/v2" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
+              ← Home
+            </Link>
+          </div>
+          <main className="admin-main">
+            <h1 className="page-title">Settings</h1>
+            {SETTINGS_GROUPS.map((group) => {
+              const tiles = group.tiles.filter((t) => allowed(t, ready));
+              if (tiles.length === 0) return null;
+              return (
+                <section key={group.title} className="mt-6">
+                  <h2 className="block-title">{group.title}</h2>
+                  <TileRow tiles={tiles} />
+                </section>
+              );
+            })}
+          </main>
+        </>
+      ) : (
+        <>
+          <div className="mx-auto max-w-[56rem] px-3 pt-3">
+            <Link href="/v2" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
+              ← Home
+            </Link>
+          </div>
+          {pageAllowed ? (
+            children
+          ) : (
+            <main className="admin-main">
+              <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
+                You don&apos;t have access to this page. Someone with People access can give it to you.
+              </p>
+            </main>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function TileRow({ tiles, big = false }: { tiles: Tile[]; big?: boolean }) {
+  if (tiles.length === 0) return null;
+  return (
+    <nav className={`mt-3 grid gap-3 ${big ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
+      {tiles.map((t) => (
+        <a key={t.href} href={t.href} className={`tile ${big ? 'tile-main' : 'tile-small gap-2'}`}>
+          <span className={big ? 'tile-icon' : ''} aria-hidden="true">
+            {t.icon}
+          </span>
+          <span>{t.label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}

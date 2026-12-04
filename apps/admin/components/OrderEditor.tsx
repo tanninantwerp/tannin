@@ -87,7 +87,7 @@ const WHEN = new Intl.DateTimeFormat('en-GB', {
  * somebody who cooks it says otherwise. That flag is the whole point: it is the
  * difference between a list the kitchen owns and a guess that looks like one.
  */
-export function OrderEditor() {
+export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
   const [category, setCategory] = useState<Category>('wine');
   const [items, setItems] = useState<Item[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -702,11 +702,17 @@ export function OrderEditor() {
       </div>
 
       {category === 'wine' && cellarMissing > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-sm border border-amber-300 bg-amber-50 px-3 py-2">
-          <p className="flex-1 text-sm text-amber-900">
+        <div
+          className={
+            v2
+              ? 'mt-3 flex flex-wrap items-center gap-3 rounded-lg border-2 border-[var(--st-last)] px-3 py-2'
+              : 'mt-3 flex flex-wrap items-center gap-3 rounded-sm border border-amber-300 bg-amber-50 px-3 py-2'
+          }
+        >
+          <p className={v2 ? 'flex-1 text-[var(--fs-body)]' : 'flex-1 text-sm text-amber-900'}>
             {cellarMissing} {cellarMissing === 1 ? 'bottle is' : 'bottles are'} in the cellar but not on this list.
           </p>
-          <button onClick={syncCellar} disabled={syncing} className="btn btn-quiet min-h-11 px-4">
+          <button onClick={syncCellar} disabled={syncing} className={`btn ${v2 ? 'btn-primary' : 'btn-quiet'} min-h-11 px-4`}>
             {syncing ? 'Adding…' : 'Add them'}
           </button>
         </div>
@@ -1027,7 +1033,9 @@ export function OrderEditor() {
           ))}
         </ul>
         {matches.length === 0 && (
-          <p className="py-6 text-sm text-[var(--text-muted)]">Nothing matches that.</p>
+          <p className="py-6 text-sm text-[var(--text-muted)]">
+            {v2 && !query.trim() ? 'Nothing on this list yet. Add a product, or add the cellar bottles above.' : 'Nothing matches that.'}
+          </p>
         )}
       </section>
 

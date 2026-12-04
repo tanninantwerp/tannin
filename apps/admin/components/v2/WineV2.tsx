@@ -1,0 +1,803 @@
+'use client';
+
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { createDrink } from '@tannin/supabase';
+import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type DrinkCategory } from '@tannin/core';
+import { getDb } from '@/lib/supabase';
+import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
+
+type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
+
+/**
+ * Which bar-list section a wine drops into when it goes by the glass. The bar
+ * list has the same colour buckets as the cellar, bar one: there is no "sweet"
+ * pour section, so a sweet wine has nowhere to land and the button stays hidden.
+ */
+const COLOUR_TO_BAR: Record<Colour, DrinkCategory | null> = {
+  sparkling: 'sparkling',
+  white: 'white',
+  orange: 'orange',
+  rose: 'rose',
+  red: 'red',
+  sweet: null,
+};
+
+interface Wine {
+  id: string;
+  name: string;
+  producer: string;
+  colour: Colour;
+  country: string;
+  region: string | null;
+  vintage: number | null;
+  glass: number | null;
+  bottle: number;
+  tasting_note: string | null;
+  available: boolean;
+  staff_pick: boolean;
+  on_menu?: boolean;
+  section_id?: string | null;
+  last_bottle?: boolean;
+  page_break_before?: boolean;
+  position: number;
+}
+
+interface Section {
+  id: string;
+  title: string;
+  title_nl: string | null;
+  title_fr: string | null;
+  position: number;
+  new_page?: boolean;
+}
+
+/** The section a wine sits in, ignoring Last bottles (that is a flag on top). */
+const ownSection = (w: Wine) => w.section_id ?? suggestWineSection(w.colour, w.country);
+
+/** The "+ Add a section" choice in the Sections dropdown. */
+const NEW_SECTION = '__new__';
+
+function slugify(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/** In the order the cellar list runs, which is the order the page shows. */
+const COLOURS: { key: Colour; label: string }[] = [
+  { key: 'sparkling', label: 'Sparkling' },
+  { key: 'white', label: 'White' },
+  { key: 'orange', label: 'Orange' },
+  { key: 'rose', label: 'Rosé' },
+  { key: 'red', label: 'Red' },
+  { key: 'sweet', label: 'Sweet' },
+];
+
+const BLANK = {
+  producer: '',
+  name: '',
+  colour: 'red' as Colour,
+  country: '',
+  region: '',
+  vintage: '',
+  glass: '',
+  bottle: '',
+  tastingNote: '',
+  sectionId: '',
+};
+
+/**
+ * The cellar list - 167 bottles, and until now the only part of the site with
+ * no way to change it.
+ *
+ * That was the gap that mattered most: the whole point of this admin is to
+ * replace a hosted menu nobody here controls, and a wine bar's wine list is
+ * the page that changes most. A bottle running out on a Friday had to wait for
+ * a developer.
+ *
+ * Deliberately not the same shape as the bar list. That screen is a short list
+ * of pours in sections somebody arranges by hand. This is a long list where the
+ * question is nearly always "find one bottle and change one number", so it
+ * leads with search and keeps every field on the row.
+ *
+ * The row itself is two states, not one. Collapsed, it shows what you'd read a
+ * label for - bottle, region and vintage, price, whether it's on the list -
+ * because nine live inputs sitting open on every one of 167 rows is a wall of
+ * near-identical controls, not a list. Tap it and the full field set opens,
+ * same fields and same optimistic-save-on-blur behaviour as before.
+ */
+export function WineV2() {
+  const [wines, setWines] = useState<Wine[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [listFilter, setListFilter] = useState<'on' | 'off' | 'all'>('on');
+  const [sectionFilter, setSectionFilter] = useState<string>('all');
+  const [sections, setSections] = useState<Section[]>([]);
+  const [editingSections, setEditingSections] = useState(false);
+  const [newSection, setNewSection] = useState('');
+  /** Section open in the Sections panel; NEW_SECTION for the add form. */
+  const [pickedSection, setPickedSection] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState(BLANK);
+  const [busy, setBusy] = useState(false);
+  /** Wines added to the bar list this session, so the button can confirm it worked. */
+  const [addedToBar, setAddedToBar] = useState<Set<string>>(new Set());
+
+  /** One row open at a time, same reasoning as the password/rights boxes on People. */
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [saved, flash] = useSaved();
+
+  const load = useCallback(async () => {
+    setError(null);
+    // `*` rather than a fixed list, so tasting_note is read the moment its
+    // migration lands, without this failing before it.
+    const [{ data, error: err }, secs] = await Promise.all([
+      getDb().from('wines').select('*').order('colour').order('position'),
+      getDb().from('wine_sections').select('*').order('position'),
+    ]);
+
+    if (err) setError(err.message);
+    else setWines((data ?? []) as Wine[]);
+    // Before migration 0059 there is no table: show the colour sections, read-only.
+    setSections(
+      secs.error || !secs.data?.length
+        ? DEFAULT_WINE_SECTIONS.map((d) => ({ id: d.id, title: d.title, title_nl: d.titleNl ?? null, title_fr: d.titleFr ?? null, position: d.position }))
+        : (secs.data as Section[]),
+    );
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  /**
+   * Saves the one field that changed, on blur.
+   *
+   * Optimistic, because the alternative on a phone behind the bar is a Save
+   * button per row and a hundred rows. If the write fails the message says so
+   * and `load()` puts the real value back - nothing is silently kept.
+   */
+  async function patch(id: string, change: Partial<Wine>) {
+    setWines((prev) => prev.map((w) => (w.id === id ? { ...w, ...change } : w)));
+    const { error: err } = await getDb().from('wines').update(change).eq('id', id);
+    if (err) {
+      setError(err.message);
+      load();
+    } else flash();
+  }
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+
+    const bottle = Number(draft.bottle);
+    if (!Number.isFinite(bottle) || bottle <= 0) {
+      setBusy(false);
+      return setError('Give a bottle price.');
+    }
+
+    // Last in its section, so a new bottle lands at the foot of its own section
+    // rather than at the top of the whole list.
+    const sectionId = draft.sectionId || suggestWineSection(draft.colour, draft.country.trim());
+    const last = wines
+      .filter((w) => ownSection(w) === sectionId)
+      .sort((a, b) => a.position - b.position)
+      .at(-1);
+
+    const { error: err } = await getDb().from('wines').insert({
+      producer: draft.producer.trim(),
+      name: draft.name.trim(),
+      colour: draft.colour,
+      country: draft.country.trim(),
+      region: draft.region.trim() || null,
+      vintage: draft.vintage ? Number(draft.vintage) : null,
+      glass: draft.glass ? Number(draft.glass) : null,
+      bottle,
+      ...(draft.tastingNote.trim() ? { tasting_note: draft.tastingNote.trim() } : {}),
+      // Only once the sections exist (migration 0059); before that the column is missing.
+      ...(sections.some((x) => x.id === sectionId) ? { section_id: sectionId } : {}),
+      position: (last?.position ?? 0) + 1,
+    });
+
+    setBusy(false);
+    if (err) return setError(err.message);
+    setDraft(BLANK);
+    setAdding(false);
+    load();
+  }
+
+  /**
+   * Swaps a wine with its neighbour in the same colour section.
+   *
+   * Within the colour, not within whatever `shown` currently is - a search or
+   * a filter narrows what's visible, and reordering has to mean the same thing
+   * whether or not a filter happens to be active. `position` only has to be
+   * consistent within a colour to begin with: the public list groups by
+   * colour first and reads position as the order inside that group.
+   */
+  async function move(wine: Wine, direction: -1 | 1) {
+    const group = wines.filter((w) => ownSection(w) === ownSection(wine)).sort((a, b) => a.position - b.position);
+    const idx = group.findIndex((w) => w.id === wine.id);
+    const other = group[idx + direction];
+    if (!other) return;
+
+    const [a, b] = [wine.position, other.position];
+    // Re-sorted, not just re-valued: a position swap that doesn't also move
+    // the row in this array is invisible until the next load() re-fetches in
+    // order - which reads as "did that even work" rather than a reorder.
+    setWines((prev) => {
+      const updated = prev.map((w) =>
+        w.id === wine.id ? { ...w, position: b } : w.id === other.id ? { ...w, position: a } : w,
+      );
+      return updated.sort((x, y) => x.position - y.position);
+    });
+
+    const [r1, r2] = await Promise.all([
+      getDb().from('wines').update({ position: b }).eq('id', wine.id),
+      getDb().from('wines').update({ position: a }).eq('id', other.id),
+    ]);
+    if (r1.error || r2.error) {
+      setError((r1.error ?? r2.error)!.message);
+      load();
+    }
+  }
+
+  async function remove(wine: Wine) {
+    if (!confirm(`Delete ${wine.producer} ${wine.name}? Marking it sold out is usually what you want.`)) {
+      return;
+    }
+    setError(null);
+    const { error: err } = await getDb().from('wines').delete().eq('id', wine.id);
+    if (err) setError(err.message);
+    load();
+  }
+
+  /** Moves a section one place up or down in the list order. */
+  async function moveSection(section: Section, direction: -1 | 1) {
+    const ordered = [...sections].sort((a, b) => a.position - b.position);
+    const idx = ordered.findIndex((x) => x.id === section.id);
+    const other = ordered[idx + direction];
+    if (!other) return;
+    const [a, b] = [section.position, other.position];
+    setSections((prev) =>
+      prev
+        .map((x) => (x.id === section.id ? { ...x, position: b } : x.id === other.id ? { ...x, position: a } : x))
+        .sort((x, y) => x.position - y.position),
+    );
+    const [r1, r2] = await Promise.all([
+      getDb().from('wine_sections').update({ position: b }).eq('id', section.id),
+      getDb().from('wine_sections').update({ position: a }).eq('id', other.id),
+    ]);
+    if (r1.error || r2.error) {
+      setError((r1.error ?? r2.error)!.message);
+      load();
+    }
+  }
+
+  async function patchSection(id: string, change: Partial<Section>) {
+    setSections((prev) => prev.map((x) => (x.id === id ? { ...x, ...change } : x)));
+    const { error: err } = await getDb().from('wine_sections').update(change).eq('id', id);
+    if (err) {
+      setError(err.message);
+      load();
+    }
+  }
+
+  async function addSection(e: React.FormEvent) {
+    e.preventDefault();
+    const title = newSection.trim();
+    const id = slugify(title);
+    if (!id) return;
+    if (sections.some((x) => x.id === id)) return setError(`There is already a section "${title}".`);
+    // Just above Last bottles, which stays at the foot unless moved.
+    const last = sections.find((x) => x.id === LAST_BOTTLES_SECTION);
+    const maxPos = Math.max(0, ...sections.filter((x) => x.id !== LAST_BOTTLES_SECTION).map((x) => x.position));
+    const position = maxPos + 1;
+    if (last && last.position <= position) await getDb().from('wine_sections').update({ position: position + 1 }).eq('id', last.id);
+    const { error: err } = await getDb().from('wine_sections').insert({ id, title, position });
+    if (err) return setError(err.message);
+    setNewSection('');
+    setPickedSection(id);
+    load();
+  }
+
+  /** Removes an empty section. One with bottles in it cannot go. */
+  async function removeSection(section: Section) {
+    if (section.id === LAST_BOTTLES_SECTION) return;
+    if (wines.some((w) => ownSection(w) === section.id)) {
+      return setError(`Move the bottles out of "${section.title}" first.`);
+    }
+    if (!confirm(`Remove the section "${section.title}"?`)) return;
+    const { error: err } = await getDb().from('wine_sections').delete().eq('id', section.id);
+    if (err) setError(err.message);
+    else setPickedSection('');
+    load();
+  }
+
+  /** Into another section: lands at the foot of it. */
+  function changeSection(wine: Wine, sectionId: string) {
+    const last = wines
+      .filter((w) => ownSection(w) === sectionId)
+      .sort((a, b) => a.position - b.position)
+      .at(-1);
+    patch(wine.id, { section_id: sectionId, position: (last?.position ?? 0) + 1 });
+  }
+
+  /**
+   * Puts this bottle on the bar list by the glass. Copies producer, name,
+   * origin and the glass price into the matching bar section - the bar list
+   * then owns its own copy, so a later price move on one doesn't touch the
+   * other. The button only shows once a glass price is set.
+   */
+  async function addToBar(wine: Wine) {
+    const section = COLOUR_TO_BAR[wine.colour];
+    if (!section || wine.glass == null) return;
+    setError(null);
+    try {
+      await createDrink(getDb(), {
+        sectionId: section,
+        name: `${wine.producer} - ${wine.name}`,
+        note: [wine.region, wine.country].filter(Boolean).join(', ') || undefined,
+        price: wine.glass,
+      });
+      setAddedToBar((prev) => new Set(prev).add(wine.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not add to the bar list.');
+    }
+  }
+
+  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">Loading the wine list…</p>;
+
+  const needle = query.trim().toLowerCase();
+  const onMenuCount = wines.filter((w) => w.on_menu !== false).length;
+  const sectionRank = new Map(sections.map((x) => [x.id, x.position]));
+  const shown = wines
+    .filter((w) => {
+      if (listFilter === 'on' && w.on_menu === false) return false;
+      if (listFilter === 'off' && w.on_menu !== false) return false;
+      if (sectionFilter === LAST_BOTTLES_SECTION) {
+        if (!w.last_bottle) return false;
+      } else if (sectionFilter !== 'all' && ownSection(w) !== sectionFilter) return false;
+      if (!needle) return true;
+      return `${w.producer} ${w.name} ${w.country} ${w.region ?? ''} ${w.vintage ?? ''}`.toLowerCase().includes(needle);
+    })
+    .sort(
+      (a, b) =>
+        (sectionRank.get(ownSection(a)) ?? 9999) - (sectionRank.get(ownSection(b)) ?? 9999) ||
+        a.position - b.position,
+    );
+  const sectionTitle = (id: string) => sections.find((x) => x.id === id)?.title ?? id;
+  const placeable = sections.filter((x) => x.id !== LAST_BOTTLES_SECTION);
+
+  const statusOf = (w: Wine): Status =>
+    w.on_menu === false ? 'off' : !w.available ? 'sold' : w.last_bottle ? 'last' : 'on';
+
+  function setStatus(w: Wine, s: Status) {
+    const change: Partial<Wine> =
+      s === 'on'
+        ? { available: true, on_menu: true, last_bottle: false }
+        : s === 'last'
+          ? { available: true, on_menu: true, last_bottle: true }
+          : s === 'sold'
+            ? { available: false, on_menu: true, last_bottle: false }
+            : { on_menu: false, last_bottle: false };
+    patch(w.id, change);
+  }
+
+  const counts = {
+    sold: wines.filter((w) => statusOf(w) === 'sold').length,
+    last: wines.filter((w) => statusOf(w) === 'last').length,
+  };
+
+  return (
+    <main className="admin-main">
+      <PageHead
+        title="Wine list"
+        intro={
+          <>
+            {onMenuCount} bottles on the list
+            {counts.last > 0 && <>, {counts.last} last bottle{counts.last === 1 ? '' : 's'}</>}
+            {counts.sold > 0 && <>, {counts.sold} sold out</>}. Tap a bottle to change it.
+          </>
+        }
+        more={
+          <>
+            <b>Sold out</b> keeps a bottle on the website, priced out. <b>Last bottle</b> moves it under Last bottles on
+            the website and the printed list. <b>Off the menu</b> hides it from the website but keeps it here, ready to
+            come back. Delete only what is leaving for good. Changes save when you leave a field.
+          </>
+        }
+      />
+
+      {error && (
+        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+          {error}
+        </p>
+      )}
+
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search producer, wine, country, year…"
+        aria-label="Search the wine list"
+        className="field mt-5 min-h-12 w-full"
+      />
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <select
+          value={sectionFilter}
+          onChange={(e) => setSectionFilter(e.target.value)}
+          aria-label="Filter by section"
+          className="field min-h-11 sm:w-auto"
+        >
+          <option value="all">All sections</option>
+          {sections.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.title}
+            </option>
+          ))}
+        </select>
+        <select
+          value={listFilter}
+          onChange={(e) => setListFilter(e.target.value as 'on' | 'off' | 'all')}
+          aria-label="On the menu or not"
+          className="field min-h-11 sm:w-auto"
+        >
+          <option value="on">On the menu</option>
+          <option value="off">Off the menu</option>
+          <option value="all">Everything</option>
+        </select>
+        <button onClick={() => setEditingSections(!editingSections)} className="btn btn-quiet min-h-11 px-4">
+          {editingSections ? 'Close sections' : 'Edit sections'}
+        </button>
+        <button onClick={() => setAdding(!adding)} className="btn btn-primary min-h-11 px-4">
+          {adding ? 'Cancel' : '+ Add a wine'}
+        </button>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+        <span className="flex items-center gap-1.5"><StatusDot status="on" /> On the list</span>
+        <span className="flex items-center gap-1.5"><StatusDot status="last" /> Last bottle</span>
+        <span className="flex items-center gap-1.5"><StatusDot status="sold" /> Sold out</span>
+        <span className="flex items-center gap-1.5"><StatusDot status="off" /> Off the menu</span>
+      </div>
+
+      {editingSections && (() => {
+        const ordered = [...sections].sort((a, b) => a.position - b.position);
+        const idx = ordered.findIndex((x) => x.id === pickedSection);
+        const x = idx >= 0 ? ordered[idx] : null;
+        const count = !x
+          ? 0
+          : x.id === LAST_BOTTLES_SECTION
+            ? wines.filter((w) => w.last_bottle && w.on_menu !== false).length
+            : wines.filter((w) => ownSection(w) === x.id && !w.last_bottle && w.on_menu !== false).length;
+        const setLocal = (change: Partial<Section>) =>
+          setSections((p) => p.map((y) => (x && y.id === x.id ? { ...y, ...change } : y)));
+        return (
+          <div className="card mt-4 grid gap-3 p-4">
+            <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
+              The headings of the wine list, in the order the website and the printed list show them.
+            </p>
+            <Field label="Section">
+              <select value={pickedSection} onChange={(e) => setPickedSection(e.target.value)} className="field min-h-11">
+                <option value="">Choose a section…</option>
+                <option value={NEW_SECTION}>+ Add a section</option>
+                {ordered.map((s, i) => (
+                  <option key={s.id} value={s.id}>
+                    {i + 1}. {s.title}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            {pickedSection === NEW_SECTION && (
+              <form onSubmit={addSection} className="flex flex-wrap items-end gap-2">
+                <Field label="New section" className="min-w-48 flex-1">
+                  <input
+                    value={newSection}
+                    onChange={(e) => setNewSection(e.target.value)}
+                    placeholder="e.g. Light reds"
+                    autoFocus
+                    className="field min-h-11"
+                  />
+                </Field>
+                <button type="submit" className="btn btn-primary min-h-11 px-4">Add section</button>
+              </form>
+            )}
+
+            {x && (
+              <>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <Field label="English">
+                    <input
+                      value={x.title}
+                      onChange={(e) => setLocal({ title: e.target.value })}
+                      onBlur={(e) => patchSection(x.id, { title: e.target.value.trim() || x.id })}
+                      className="field min-h-11"
+                    />
+                  </Field>
+                  <Field label="Dutch">
+                    <input
+                      value={x.title_nl ?? ''}
+                      onChange={(e) => setLocal({ title_nl: e.target.value })}
+                      onBlur={(e) => patchSection(x.id, { title_nl: e.target.value.trim() || null })}
+                      className="field min-h-11"
+                    />
+                  </Field>
+                  <Field label="French">
+                    <input
+                      value={x.title_fr ?? ''}
+                      onChange={(e) => setLocal({ title_fr: e.target.value })}
+                      onBlur={(e) => patchSection(x.id, { title_fr: e.target.value.trim() || null })}
+                      className="field min-h-11"
+                    />
+                  </Field>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">{count} on the list</span>
+                  <label className="flex min-h-11 items-center gap-2 text-[var(--fs-body)]">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      checked={x.new_page !== false}
+                      onChange={(e) => patchSection(x.id, { new_page: e.target.checked })}
+                    />
+                    New page when printed
+                  </label>
+                  <button onClick={() => moveSection(x, -1)} disabled={idx === 0} className="btn btn-quiet min-h-11 px-3">↑ Earlier</button>
+                  <button onClick={() => moveSection(x, 1)} disabled={idx === ordered.length - 1} className="btn btn-quiet min-h-11 px-3">↓ Later</button>
+                  {x.id !== LAST_BOTTLES_SECTION && (
+                    <button onClick={() => removeSection(x)} className="btn btn-quiet min-h-11 px-3 text-[var(--danger)]">Delete section</button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })()}
+
+      {adding && (
+        <form onSubmit={add} className="card mt-4 grid gap-3 p-4 sm:grid-cols-3">
+          <Field label="Producer"><input required value={draft.producer} onChange={(e) => setDraft({ ...draft, producer: e.target.value })} className="field min-h-11" /></Field>
+          <Field label="Wine"><input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="field min-h-11" /></Field>
+          <Field label="Colour">
+            <select value={draft.colour} onChange={(e) => setDraft({ ...draft, colour: e.target.value as Colour })} className="field min-h-11">
+              {COLOURS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            </select>
+          </Field>
+          <Field label="Section">
+            <select value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
+              <option value="">By colour and country</option>
+              {placeable.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+            </select>
+          </Field>
+          <Field label="Country"><input required value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value })} className="field min-h-11" /></Field>
+          <Field label="Region (optional)"><input value={draft.region} onChange={(e) => setDraft({ ...draft, region: e.target.value })} className="field min-h-11" /></Field>
+          <Field label="Year (optional)"><input value={draft.vintage} onChange={(e) => setDraft({ ...draft, vintage: e.target.value })} inputMode="numeric" className="field min-h-11" /></Field>
+          <Field label="Glass € (optional)"><input value={draft.glass} onChange={(e) => setDraft({ ...draft, glass: e.target.value })} inputMode="decimal" className="field min-h-11" /></Field>
+          <Field label="Bottle €"><input required value={draft.bottle} onChange={(e) => setDraft({ ...draft, bottle: e.target.value })} inputMode="decimal" className="field min-h-11" /></Field>
+          <Field label="Tasting note (optional)" className="sm:col-span-3">
+            <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} rows={2} className="field" />
+          </Field>
+          <button type="submit" disabled={busy} className="btn btn-primary min-h-11">
+            {busy ? 'Adding…' : 'Add to the list'}
+          </button>
+        </form>
+      )}
+
+      {!editingSections && (
+        <>
+          <p className="mt-4 text-[var(--fs-label)] text-[var(--text-muted)]">
+            Showing {shown.length} of {listFilter === 'on' ? onMenuCount : listFilter === 'off' ? wines.length - onMenuCount : wines.length}
+          </p>
+
+          <ul className="card mt-2 divide-y divide-[var(--surface-edge)] overflow-hidden">
+            {shown.map((wine, i) => {
+              const isOpen = expanded === wine.id;
+              const sectionStarts = i === 0 || ownSection(shown[i - 1]) !== ownSection(wine);
+              const meta = [wine.country, wine.region, wine.vintage].filter(Boolean).join(' · ');
+              const group = wines.filter((w) => ownSection(w) === ownSection(wine)).sort((a, b) => a.position - b.position);
+              const groupIdx = group.findIndex((w) => w.id === wine.id);
+              const status = statusOf(wine);
+              const k = `${wine.id}-${wine.position}`;
+
+              return (
+                <Fragment key={wine.id}>
+                  {sectionStarts && (
+                    <li className="block-title bg-[color-mix(in_oklab,var(--text)_4%,transparent)] px-4 pb-2 pt-4">
+                      {sectionTitle(ownSection(wine))}
+                    </li>
+                  )}
+                  <li className={isOpen ? 'bg-[color-mix(in_oklab,var(--text)_3%,transparent)]' : ''}>
+                    <button
+                      type="button"
+                      onClick={() => setExpanded(isOpen ? null : wine.id)}
+                      aria-expanded={isOpen}
+                      className={`flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left ${status === 'off' || status === 'sold' ? 'opacity-70' : ''}`}
+                    >
+                      <StatusDot status={status} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[var(--fs-emphasis)] font-semibold">
+                          {wine.staff_pick && <span className="mr-1 text-[var(--st-last)]" title="Staff pick">★</span>}
+                          {wine.producer} - {wine.name}
+                        </span>
+                        {meta && <span className="mt-0.5 block truncate text-[var(--fs-label)] text-[var(--text-muted)]">{meta}</span>}
+                      </span>
+                      <span className="hidden sm:inline-flex"><StatusChip status={status} /></span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-[var(--fs-emphasis)] font-bold tabular-nums">{euro(wine.bottle)}</span>
+                        {wine.glass != null && (
+                          <span className="block text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">glass {euro(wine.glass)}</span>
+                        )}
+                      </span>
+                      <span aria-hidden="true" className="text-[var(--text-muted)]">{isOpen ? '▴' : '▾'}</span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="grid gap-5 border-t border-[var(--surface-edge)] px-4 pb-5 pt-4">
+                        <section>
+                          <div className="flex items-center justify-between">
+                            <h3 className="block-title">Status</h3>
+                            <SavedTick shown={saved} />
+                          </div>
+                          <div className="mt-2">
+                            <StatusSwitch value={status} options={['on', 'last', 'sold', 'off']} onChange={(s) => setStatus(wine, s)} />
+                          </div>
+                        </section>
+
+                        <section>
+                          <h3 className="block-title">Wine</h3>
+                          <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            <Field label="Producer" className="col-span-2">
+                              <input key={k + 'p'} defaultValue={wine.producer} onBlur={(e) => e.target.value !== wine.producer && patch(wine.id, { producer: e.target.value.trim() })} className="field min-h-11" />
+                            </Field>
+                            <Field label="Wine" className="col-span-2">
+                              <input key={k + 'n'} defaultValue={wine.name} onBlur={(e) => e.target.value !== wine.name && patch(wine.id, { name: e.target.value.trim() })} className="field min-h-11" />
+                            </Field>
+                            <Field label="Colour">
+                              <select value={wine.colour} onChange={(e) => patch(wine.id, { colour: e.target.value as Colour })} className="field min-h-11">
+                                {COLOURS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                              </select>
+                            </Field>
+                            <Field label="Section" className="col-span-1 sm:col-span-3">
+                              <select value={ownSection(wine)} onChange={(e) => changeSection(wine, e.target.value)} className="field min-h-11">
+                                {!placeable.some((x) => x.id === ownSection(wine)) && (
+                                  <option value={ownSection(wine)}>{sectionTitle(ownSection(wine))}</option>
+                                )}
+                                {placeable.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                              </select>
+                            </Field>
+                            <Field label="Country">
+                              <input key={k + 'c'} defaultValue={wine.country} onBlur={(e) => e.target.value !== wine.country && patch(wine.id, { country: e.target.value.trim() })} className="field min-h-11" />
+                            </Field>
+                            <Field label="Region">
+                              <input key={k + 'r'} defaultValue={wine.region ?? ''} onBlur={(e) => e.target.value !== (wine.region ?? '') && patch(wine.id, { region: e.target.value.trim() || null })} className="field min-h-11" />
+                            </Field>
+                            <Field label="Year">
+                              <input
+                                key={k + 'y'}
+                                defaultValue={wine.vintage ?? ''}
+                                inputMode="numeric"
+                                onBlur={(e) => {
+                                  const v = e.target.value.trim() ? Number(e.target.value) : null;
+                                  if (v !== wine.vintage && (v === null || Number.isInteger(v))) patch(wine.id, { vintage: v });
+                                }}
+                                className="field min-h-11"
+                              />
+                            </Field>
+                          </div>
+                        </section>
+
+                        <section>
+                          <h3 className="block-title">Price</h3>
+                          <div className="mt-2 flex flex-wrap items-end gap-3">
+                            <Field label="Glass €" className="w-32">
+                              <input
+                                key={k + 'g' + wine.glass}
+                                defaultValue={priceInput(wine.glass)}
+                                inputMode="decimal"
+                                placeholder="none"
+                                onBlur={(e) => {
+                                  const raw = e.target.value.trim();
+                                  const v = raw ? parseEuro(raw) : null;
+                                  if (v !== null && Number.isNaN(v)) return setError('That glass price is not a number.');
+                                  if (v !== wine.glass) patch(wine.id, { glass: v });
+                                }}
+                                className="field min-h-11 tabular-nums"
+                              />
+                            </Field>
+                            <Field label="Bottle €" className="w-32">
+                              <input
+                                key={k + 'b' + wine.bottle}
+                                defaultValue={priceInput(wine.bottle)}
+                                inputMode="decimal"
+                                onBlur={(e) => {
+                                  const v = parseEuro(e.target.value);
+                                  if (Number.isNaN(v) || v <= 0) return setError('Give a bottle price, like 92,50.');
+                                  if (v !== wine.bottle) patch(wine.id, { bottle: v });
+                                }}
+                                className="field min-h-11 tabular-nums"
+                              />
+                            </Field>
+                            {wine.glass != null && COLOUR_TO_BAR[wine.colour] && (
+                              <button
+                                onClick={() => addToBar(wine)}
+                                disabled={addedToBar.has(wine.id)}
+                                title={`Add to the bar list by the glass at ${euro(wine.glass)}`}
+                                className="btn btn-quiet min-h-11 px-4"
+                              >
+                                {addedToBar.has(wine.id) ? 'On the bar list ✓' : '+ Add to bar list'}
+                              </button>
+                            )}
+                          </div>
+                        </section>
+
+                        <section>
+                          <h3 className="block-title">Printed list and website</h3>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <button
+                              onClick={() => patch(wine.id, { staff_pick: !wine.staff_pick })}
+                              aria-pressed={!!wine.staff_pick}
+                              className={`btn min-h-11 px-4 ${wine.staff_pick ? 'btn-primary' : 'btn-quiet'}`}
+                            >
+                              {wine.staff_pick ? '★ Staff pick' : '☆ Staff pick'}
+                            </button>
+                            <button
+                              onClick={() => patch(wine.id, { page_break_before: !wine.page_break_before })}
+                              aria-pressed={!!wine.page_break_before}
+                              title="On the printed list, start a new page before this bottle"
+                              className={`btn min-h-11 px-4 ${wine.page_break_before ? 'btn-primary' : 'btn-quiet'}`}
+                            >
+                              {wine.page_break_before ? '✓ New page before' : 'New page before'}
+                            </button>
+                            <button onClick={() => move(wine, -1)} disabled={groupIdx <= 0} className="btn btn-quiet min-h-11 px-4">
+                              ↑ Move up
+                            </button>
+                            <button onClick={() => move(wine, 1)} disabled={groupIdx >= group.length - 1} className="btn btn-quiet min-h-11 px-4">
+                              ↓ Move down
+                            </button>
+                          </div>
+                          <Field label="Tasting note (shown on the website)" className="mt-3">
+                            <textarea
+                              key={k + 't'}
+                              defaultValue={wine.tasting_note ?? ''}
+                              onBlur={(e) => e.target.value.trim() !== (wine.tasting_note ?? '') && patch(wine.id, { tasting_note: e.target.value.trim() || null })}
+                              placeholder="How it tastes"
+                              rows={2}
+                              className="field w-full"
+                            />
+                          </Field>
+                        </section>
+
+                        <div className="flex items-center justify-between border-t border-[var(--surface-edge)] pt-4">
+                          <button onClick={() => setExpanded(null)} className="btn btn-quiet min-h-11 px-4">
+                            Done
+                          </button>
+                          <button onClick={() => remove(wine)} className="btn btn-quiet min-h-11 px-4 text-[var(--danger)]">
+                            Delete wine
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ul>
+
+          {shown.length === 0 && (
+            <p className="mt-4 text-[var(--fs-body)] text-[var(--text-muted)]">
+              {needle ? 'No wine matches that search.' : 'Nothing here.'}
+            </p>
+          )}
+        </>
+      )}
+    </main>
+  );
+}
