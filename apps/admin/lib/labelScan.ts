@@ -20,7 +20,11 @@ export interface LabelFields {
   colour?: Colour;
   country?: string;
   region?: string;
+  /** Back label only: what it says about how the wine tastes, in English. */
+  tastingNote?: string;
 }
+
+export type LabelSide = 'front' | 'back';
 
 export type LabelResult = { ok: true; fields: LabelFields } | { ok: false; error: string };
 
@@ -29,7 +33,7 @@ export const LABEL_MODEL = NOTE_MODEL;
 /** Biggest photo the server takes (data URL length). Server actions stop at 1 MB, so the browser shrinks photos below this. */
 export const MAX_IMAGE_CHARS = 900_000;
 
-export function buildLabelMessages(image: string) {
+export function buildLabelMessages(image: string, side: LabelSide = 'front') {
   return [
     {
       role: 'system',
@@ -42,12 +46,15 @@ export function buildLabelMessages(image: string) {
         '"country" (in English, e.g. France, Italy, Spain, Portugal, Germany, Austria, Greece; may be inferred from the appellation), ' +
         '"region" (the wine region in its usual English or local spelling, e.g. Jura, Loire, Burgundy, Rioja, Mosel, or ""). ' +
         'Copy names as printed, with accents, in normal capitalisation (not ALL CAPS). Use "" for anything you cannot read. Do not invent. ' +
-        'If the picture is not a wine label, reply {"error":"not a label"}.',
+        'If the picture is not a wine label, reply {"error":"not a label"}.' +
+        (side === 'back'
+          ? ' This is the BACK label: also add "note", what it says about how the wine tastes (aromas, palate), rewritten in English in one or two short sentences, at most 25 words, no marketing language, or "" if it says nothing about taste. Leave a key "" when the back label does not state it.'
+          : ''),
     },
     {
       role: 'user',
       content: [
-        { type: 'text', text: 'Read this wine label.' },
+        { type: 'text', text: side === 'back' ? 'Read this back label of a wine bottle.' : 'Read this wine label.' },
         { type: 'image_url', image_url: { url: image } },
       ],
     },
@@ -98,9 +105,10 @@ export function parseLabel(raw: string): LabelFields | null {
     colour: colourOf(j.colour),
     country: tidy(j.country, 60) || undefined,
     region: tidy(j.region, 60) || undefined,
+    tastingNote: tidy(j.note, 300) || undefined,
   };
   for (const k of Object.keys(f) as (keyof LabelFields)[]) if (f[k] === undefined) delete f[k];
-  if (!f.producer && !f.name) return null;
+  if (!f.producer && !f.name && !f.tastingNote) return null;
   return f;
 }
 
@@ -117,12 +125,12 @@ function textOf(out: unknown): string {
   return typeof c === 'string' ? c : '';
 }
 
-export async function readLabel(image: string, deps: { ai?: AiBinding }): Promise<LabelResult> {
+export async function readLabel(image: string, deps: { ai?: AiBinding }, side: LabelSide = 'front'): Promise<LabelResult> {
   if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) return { ok: false, error: 'That file is not a photo.' };
   if (image.length > MAX_IMAGE_CHARS) return { ok: false, error: 'The photo is too large.' };
   if (!deps.ai) return { ok: false, error: 'Label scanning is not set up yet (Workers AI).' };
   try {
-    const out = await deps.ai.run(LABEL_MODEL, { messages: buildLabelMessages(image), max_tokens: 200, temperature: 0.1 });
+    const out = await deps.ai.run(LABEL_MODEL, { messages: buildLabelMessages(image, side), max_tokens: 260, temperature: 0.1 });
     const fields = parseLabel(textOf(out));
     if (!fields) return { ok: false, error: 'Could not read the label. Try a sharper photo, straight on, or type it in.' };
     return { ok: true, fields };
@@ -131,4 +139,32 @@ export async function readLabel(image: string, deps: { ai?: AiBinding }): Promis
     if (/neuron|4006|quota|limit/i.test(msg)) return { ok: false, error: 'The free AI allowance for today is used up. Try again tomorrow.' };
     return { ok: false, error: msg || 'Reading the label failed.' };
   }
+}
+
+interface Draft {
+  producer: string;
+  name: string;
+  vintage: string;
+  colour: string;
+  country: string;
+  region: string;
+  tastingNote: string;
+}
+
+/**
+ * The Add form with what a label said. The front label wins; a back label only
+ * fills fields that are still empty (and the colour when no front was read),
+ * so it never overwrites what the front or staff already put in. A tasting
+ * note never overwrites one that is there.
+ */
+export function applyLabel<D extends Draft>(d: D, f: LabelFields, side: LabelSide, frontRead: boolean): D {
+  const next = { ...d };
+  const keys = ['producer', 'name', 'vintage', 'country', 'region'] as const;
+  for (const k of keys) {
+    const v = f[k];
+    if (v && (side === 'front' || !d[k].trim())) next[k] = v;
+  }
+  if (f.colour && (side === 'front' || !frontRead)) next.colour = f.colour;
+  if (f.tastingNote && !d.tastingNote.trim()) next.tastingNote = f.tastingNote;
+  return next;
 }

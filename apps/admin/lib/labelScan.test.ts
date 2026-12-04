@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLabelMessages, parseLabel, readLabel } from './labelScan';
+import { applyLabel, buildLabelMessages, parseLabel, readLabel } from './labelScan';
 
 const img = 'data:image/jpeg;base64,AAAA';
 
@@ -36,5 +36,30 @@ describe('label scan', () => {
   it('reads a label through the AI binding', async () => {
     const ai = { run: async () => ({ response: '{"producer":"Foo","name":"Bar","colour":"red"}' }) };
     expect(await readLabel(img, { ai })).toEqual({ ok: true, fields: { producer: 'Foo', name: 'Bar', colour: 'red' } });
+  });
+});
+
+describe('back label', () => {
+  const blank = { producer: '', name: '', vintage: '', colour: 'red', country: '', region: '', tastingNote: '', bottle: '' };
+
+  it('asks for a tasting note only on the back', () => {
+    expect(JSON.stringify(buildLabelMessages(img, 'back'))).toContain('BACK label');
+    expect(JSON.stringify(buildLabelMessages(img))).not.toContain('BACK label');
+  });
+
+  it('keeps a back label that only describes the taste', () => {
+    expect(parseLabel('{"producer":"","name":"","note":"Ripe pear and hazelnut, round and dry."}')).toEqual({ tastingNote: 'Ripe pear and hazelnut, round and dry.' });
+  });
+
+  it('front fills everything, back only what is empty', () => {
+    const front = applyLabel(blank, { producer: 'Foo', name: 'Bar', colour: 'white' }, 'front', false);
+    expect(front).toMatchObject({ producer: 'Foo', name: 'Bar', colour: 'white' });
+    const back = applyLabel(front, { producer: 'Other', region: 'Jura', colour: 'red', tastingNote: 'Pear.' }, 'back', true);
+    expect(back).toMatchObject({ producer: 'Foo', region: 'Jura', colour: 'white', tastingNote: 'Pear.', bottle: '' });
+    expect(applyLabel({ ...back, tastingNote: 'Mine.' }, { tastingNote: 'Theirs.' }, 'back', true).tastingNote).toBe('Mine.');
+  });
+
+  it('back alone sets the colour when no front was read', () => {
+    expect(applyLabel(blank, { colour: 'white' }, 'back', false).colour).toBe('white');
   });
 });
