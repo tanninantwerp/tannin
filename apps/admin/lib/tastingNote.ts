@@ -60,10 +60,10 @@ export function buildMessages(w: WineForNote, sources: Source[]) {
       role: 'system',
       content:
         'You write tasting notes for the wine list of a wine bar. Write in English, one or two short sentences, at most 25 words. ' +
-        'Name the main aromas and how it feels in the mouth, in plain words a guest understands. ' +
+        'Always in this order: first the body, then the aromas (nose), then the palate (taste, tannins, acidity, finish). Plain words a guest understands. ' +
         `Start with the body, one of: ${BODIES.join(', ')}, written as for example "Medium-full body." (this does not count toward the 25 words). ` +
         'Use only facts found in the sources about this exact wine (same producer and cuvée; a nearby vintage is fine). ' +
-        'Never repeat what the wine list already shows: no wine name, producer, grape, colour, region, country or vintage, and never start with "This wine" or "This Zinfandel". Go straight to aromas, palate and finish. ' +
+        'Never repeat what the wine list already shows: no wine name, producer, grape, colour, region, country or vintage, and never start with "This wine" or "This Zinfandel". ' +
         'Do not mention scores, prices, critics or websites. No marketing language, no quotation marks, no bullet points. ' +
         `If the sources say nothing about how this wine tastes, reply with exactly ${NOTHING}.`,
     },
