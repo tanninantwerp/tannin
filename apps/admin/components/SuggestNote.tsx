@@ -7,13 +7,13 @@ import type { WineForNote } from '@/lib/tastingNote';
 
 /**
  * "Suggest a tasting note": looks the bottle up on the web and shows a draft
- * note with where it came from. Nothing changes until "Use this note"; the
+ * note. Nothing changes until "Use this note"; the
  * text then lands in the tasting note field, where it can still be edited.
  */
 export function SuggestNote({ wine, onUse }: { wine: WineForNote; onUse: (note: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<{ note: string; sources: { title: string; url: string }[] } | null>(null);
+  const [draft, setDraft] = useState<{ note: string } | null>(null);
 
   async function ask() {
     setBusy(true);
@@ -22,7 +22,7 @@ export function SuggestNote({ wine, onUse }: { wine: WineForNote; onUse: (note: 
     const { data } = await getDb().auth.getSession();
     const r = await suggestTastingNote(data.session?.access_token ?? '', wine).catch(() => ({ ok: false as const, error: 'The suggestion failed.' }));
     setBusy(false);
-    if (r.ok) setDraft({ note: r.note, sources: r.sources });
+    if (r.ok) setDraft({ note: r.note });
     else setError(r.error);
   }
 
@@ -36,19 +36,6 @@ export function SuggestNote({ wine, onUse }: { wine: WineForNote; onUse: (note: 
         <div className="mt-2 rounded-lg border border-dashed border-current/30 p-3">
           <p className="text-xs uppercase tracking-wide opacity-70">Suggestion: check it before you use it</p>
           <p className="mt-1">{draft.note}</p>
-          {draft.sources.length > 0 && (
-            <p className="mt-2 text-xs opacity-70">
-              From:{' '}
-              {draft.sources.map((s, i) => (
-                <span key={s.url}>
-                  {i > 0 && ', '}
-                  <a href={s.url} target="_blank" rel="noreferrer" className="underline">
-                    {hostOf(s.url)}
-                  </a>
-                </span>
-              ))}
-            </p>
-          )}
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
@@ -68,12 +55,4 @@ export function SuggestNote({ wine, onUse }: { wine: WineForNote; onUse: (note: 
       )}
     </div>
   );
-}
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
 }

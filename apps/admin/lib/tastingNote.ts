@@ -27,7 +27,7 @@ export interface Source {
   content: string;
 }
 
-export type NoteResult = { ok: true; note: string; sources: { title: string; url: string }[] } | { ok: false; error: string };
+export type NoteResult = { ok: true; note: string } | { ok: false; error: string };
 
 /** Llama 4 Scout: good English, cheap in neurons, no reasoning tokens to pay for. */
 export const NOTE_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
@@ -115,7 +115,7 @@ export async function suggestNote(w: WineForNote, deps: { tavilyKey?: string; ai
     const out = await deps.ai.run(NOTE_MODEL, { messages: buildMessages(w, sources), max_tokens: 200, temperature: 0.3 });
     const note = cleanNote(textOf(out));
     if (!note) return { ok: false, error: 'No tasting note found on the web for this wine. Write one yourself.' };
-    return { ok: true, note, sources: sources.slice(0, 3).map(({ title, url }) => ({ title, url })) };
+    return { ok: true, note };
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
     if (/neuron|4006|quota|limit/i.test(msg)) return { ok: false, error: 'The free AI allowance for today is used up. Try again tomorrow.' };
