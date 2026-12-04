@@ -1,6 +1,7 @@
 'use client';
 
 import { ScanLabel } from '@/components/ScanLabel';
+import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
@@ -529,7 +530,7 @@ export function WineEditor() {
 
       {adding && (
         <form onSubmit={add} className="card mt-4 grid gap-3 p-4 sm:grid-cols-3">
-          <div className="sm:col-span-3"><ScanLabel onFill={(f) => setDraft((d) => ({ ...d, ...f }))} /></div>
+          <div className="sm:col-span-3"><ScanLabel onFill={(f, side, frontRead) => setDraft((d) => applyLabel(d, f, side, frontRead))} /></div>
           <input required value={draft.producer} onChange={(e) => setDraft({ ...draft, producer: e.target.value })} placeholder="Producer" className="field min-h-11" />
           <input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Name" className="field min-h-11" />
           <select value={draft.colour} onChange={(e) => setDraft({ ...draft, colour: e.target.value as Colour })} aria-label="Colour" className="field min-h-11">
