@@ -1,11 +1,8 @@
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
 import { VENUE } from '@tannin/core';
 import { LanguageSwitcher } from './LanguageSwitcher';
-import { BookCta } from './BookCta';
-import { GiftCta } from './GiftCta';
 import { HomeLink } from './home-link';
-import { NavLinks } from './NavLinks';
+import { MainNav } from './MainNav';
 import { ZENCHEF_BOOK, type BookTarget } from './nav-links';
 
 /**
@@ -19,8 +16,6 @@ import { ZENCHEF_BOOK, type BookTarget } from './nav-links';
  * is overridden to the in-house flow on the pages that showcase it.
  */
 export function SiteNav({ book = ZENCHEF_BOOK }: { book?: BookTarget } = {}) {
-  const t = useTranslations();
-
   return (
     <header className="border-b border-[var(--color-ink)]/10 bg-[var(--color-ink)] text-[var(--color-paper)]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-5">
@@ -42,22 +37,12 @@ export function SiteNav({ book = ZENCHEF_BOOK }: { book?: BookTarget } = {}) {
           />
         </HomeLink>
 
-        {/*
-          `gap-y-3` rather than `gap-y-2`: the row gap only shows when the nav
-          wraps, which is phones, and the frame on the current item reaches
-          about 6px above its label. At the old gap it cleared the row above by
-          2px and read as though it were touching it.
-        */}
-        <nav className="flex flex-wrap items-center gap-x-7 gap-y-3 text-[0.72rem] uppercase tracking-[0.2em]">
-          <NavLinks />
-          <GiftCta className="border border-[var(--color-neon-yellow)] bg-[var(--color-neon-yellow)] px-3.5 py-1.5 text-[var(--color-ink)] transition-opacity hover:opacity-90" />
-          <BookCta
-            target={book}
-            label={t(`nav.${book.key}`)}
-            className="border border-[var(--color-green-pale)] bg-[var(--color-green-pale)] px-3.5 py-1.5 text-[var(--color-ink)] transition-opacity hover:opacity-90"
-          />
-          <LanguageSwitcher tone="dark" />
-        </nav>
+        <LanguageSwitcher tone="dark" />
+
+        {/* The same three rows as the home page, on their own line below. */}
+        <div className="basis-full">
+          <MainNav book={book} />
+        </div>
       </div>
     </header>
   );
