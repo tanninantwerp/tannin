@@ -63,7 +63,8 @@ export function buildMessages(w: WineForNote, sources: Source[]) {
         'Name the main aromas and how it feels in the mouth, in plain words a guest understands. ' +
         `Start with the body, one of: ${BODIES.join(', ')}, written as for example "Medium-full body." (this does not count toward the 25 words). ` +
         'Use only facts found in the sources about this exact wine (same producer and cuvée; a nearby vintage is fine). ' +
-        'Do not mention scores, prices, critics, websites or the vintage. No marketing language, no quotation marks, no bullet points. ' +
+        'Never repeat what the wine list already shows: no wine name, producer, grape, colour, region, country or vintage, and never start with "This wine" or "This Zinfandel". Go straight to aromas, palate and finish. ' +
+        'Do not mention scores, prices, critics or websites. No marketing language, no quotation marks, no bullet points. ' +
         `If the sources say nothing about how this wine tastes, reply with exactly ${NOTHING}.`,
     },
     { role: 'user', content: `Wine: ${describeWine(w)}\n\nSources:\n${text}\n\nTasting note:` },
@@ -78,7 +79,7 @@ export function cleanNote(raw: string): string | null {
     .replace(/^["'“”]+|["'“”]+$/g, '')
     .trim();
   if (!note || note.includes(NOTHING)) return null;
-  return tidyBody(note);
+  return tidyBody(note.replace(/(^|\.\s+)This [^,.]{1,40}? (?:offers|shows|has|is|opens|delivers|displays|presents|features) (?:with |a |an )?/i, (_, lead: string) => lead).replace(/(^|\.\s+)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()));
 }
 
 /** "medium full-bodied, ..." -> "Medium-full body. ...", so every note reads the same way. */

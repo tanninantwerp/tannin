@@ -23,6 +23,8 @@ describe('tasting note suggestion', () => {
     expect(cleanNote('medium full-bodied, ripe cherry and soft tannins.')).toBe('Medium-full body. Ripe cherry and soft tannins.');
     expect(cleanNote('Light body: citrus and chalk.')).toBe('Light body. Citrus and chalk.');
     expect(cleanNote('Full. Dark plum.')).toBe('Full body. Dark plum.');
+    expect(cleanNote('Medium-full body. This Zinfandel offers ripe blackberry and spice.')).toBe('Medium-full body. Ripe blackberry and spice.');
+    expect(cleanNote('This Riesling has lime and slate. Light and crisp.')).toBe('Lime and slate. Light and crisp.');
     expect(cleanNote('  ')).toBeNull();
   });
 
