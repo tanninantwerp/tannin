@@ -49,26 +49,36 @@ export function Hero({
 
 
   return (
-    <header className="relative isolate min-h-[92svh] overflow-hidden bg-[var(--color-ink)] text-[var(--color-paper)]">
-      <Image
-        src="/brand/photo-6.jpg"
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="object-cover opacity-75"
-      />
+    <header className="relative isolate min-h-[calc(92svh-30px)] overflow-hidden bg-[var(--color-ink)] text-[var(--color-paper)] sm:min-h-[92svh]">
       {/*
-        Darkened only at the top and bottom, where type sits. The bottle wall is
-        painted the same green as the logo, so flattening the middle of the frame
-        would throw away the one thing the room and the mark already share.
+        On phones the whole picture, and everything on it (language switcher
+        included), sits 30px
+        higher: the top strip of the photo is cut off so the last row of links
+        clears Safari's bottom bar. The photo box keeps its full height (so it
+        is not rescaled) and is pulled up by the same 30px as the content below,
+        so the neon stays on the same spot of the wood.
       */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-[var(--color-ink)]/90 via-[var(--color-ink)]/35 to-[var(--color-ink)]/95"
-      />
+      <div className="absolute inset-x-0 bottom-0 -top-[30px] sm:top-0">
+        <Image
+          src="/brand/photo-6.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover opacity-75"
+        />
+        {/*
+          Darkened only at the top and bottom, where type sits. The bottle wall is
+          painted the same green as the logo, so flattening the middle of the frame
+          would throw away the one thing the room and the mark already share.
+        */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[var(--color-ink)]/90 via-[var(--color-ink)]/35 to-[var(--color-ink)]/95"
+        />
+      </div>
 
-      <div className="relative mx-auto flex min-h-[92svh] max-w-6xl flex-col justify-between px-5 py-10">
+      <div className="relative mx-auto -mt-[30px] flex min-h-[92svh] max-w-6xl flex-col justify-between px-5 py-10 sm:mt-0">
         {/*
           Top band is kept for the brand and the language toggle only: the neon
           (lifted into the top-left over the dark ceiling, in globals) owns the
