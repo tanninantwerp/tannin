@@ -31,15 +31,15 @@ export interface Tile {
  * tile you cannot use is not shown.
  */
 const MAIN_TILES: Tile[] = [
-  { href: '/v2/wine', label: 'Wine', icon: '🍷', needs: ['drinks', 'sold_out'] },
-  { href: '/v2/bar', label: 'Bar', icon: '🥂', needs: ['drinks', 'sold_out'] },
-  { href: '/v2/food', label: 'Food', icon: '🍽', needs: ['menu', 'sold_out'] },
-  { href: '/v2/vouchers', label: 'Vouchers', icon: '🎁', needs: ['vouchers'] },
+  { href: '/wine', label: 'Wine', icon: '🍷', needs: ['drinks', 'sold_out'] },
+  { href: '/bar', label: 'Bar', icon: '🥂', needs: ['drinks', 'sold_out'] },
+  { href: '/food', label: 'Food', icon: '🍽', needs: ['menu', 'sold_out'] },
+  { href: '/vouchers', label: 'Vouchers', icon: '🎁', needs: ['vouchers'] },
 ];
 
 const MENU_TILES: Tile[] = [
-  { href: '/v2/print', label: 'Print menus', icon: '🖨', needs: ['menu', 'drinks'] },
-  { href: '/v2/order', label: 'Order', icon: '📦', needs: ['menu', 'drinks'] },
+  { href: '/print', label: 'Print menus', icon: '🖨', needs: ['menu', 'drinks'] },
+  { href: '/order', label: 'Order', icon: '📦', needs: ['menu', 'drinks'] },
 ];
 
 /** Behind the Settings button (/v2/settings). */
@@ -47,19 +47,19 @@ export const SETTINGS_GROUPS: { title: string; tiles: Tile[] }[] = [
   {
     title: 'Website',
     tiles: [
-      { href: '/v2/events', label: 'Events', icon: '📅', needs: ['marketing'] },
-      { href: '/v2/social', label: 'Social', icon: '📣', needs: ['marketing'] },
-      { href: '/v2/texts', label: 'Texts', icon: '✏️', needs: ['marketing'] },
-      { href: '/v2/pages', label: 'Pages', icon: '📄', needs: ['marketing'] },
-      { href: '/v2/hours', label: 'Opening hours', icon: '🕒', needs: ['tables'] },
+      { href: '/events', label: 'Events', icon: '📅', needs: ['marketing'] },
+      { href: '/social', label: 'Social', icon: '📣', needs: ['marketing'] },
+      { href: '/texts', label: 'Texts', icon: '✏️', needs: ['marketing'] },
+      { href: '/pages', label: 'Pages', icon: '📄', needs: ['marketing'] },
+      { href: '/hours', label: 'Opening hours', icon: '🕒', needs: ['tables'] },
     ],
   },
   {
     title: 'You and the team',
     tiles: [
-      { href: '/v2/people', label: 'People', icon: '👥', needs: ['people'] },
-      { href: '/v2/logs', label: 'Logs', icon: '🧾', needs: 'logs' },
-      { href: '/v2/account', label: 'My PIN', icon: '🔑', needs: 'everyone' },
+      { href: '/people', label: 'People', icon: '👥', needs: ['people'] },
+      { href: '/logs', label: 'Logs', icon: '🧾', needs: 'logs' },
+      { href: '/account', label: 'My PIN', icon: '🔑', needs: 'everyone' },
     ],
   },
 ];
@@ -127,7 +127,7 @@ export function V2Gate({
       /* private mode */
     }
     await getDb().auth.signOut();
-    window.location.href = '/v2';
+    window.location.href = '/';
   }
   const signOutRef = useRef(signOut);
   signOutRef.current = signOut;
@@ -141,7 +141,7 @@ export function V2Gate({
   // Print pages and the original screens send "Back" to whichever hub you came from.
   useEffect(() => {
     try {
-      sessionStorage.setItem(HUB_KEY, '/v2');
+      sessionStorage.setItem(HUB_KEY, '/');
     } catch {
       /* private mode */
     }
@@ -274,8 +274,8 @@ export function V2Gate({
               </p>
             )}
             <p className="mt-5 text-center text-[var(--fs-label)] text-[var(--text-muted)]">
-              New admin, still being tried out.{' '}
-              <Link href="/" className="underline">
+              Need the old admin?{' '}
+              <Link href="/old" className="underline">
                 Open the old admin
               </Link>
             </p>
@@ -307,7 +307,7 @@ export function V2Gate({
     <>
       <header className="border-b border-[var(--surface-edge)] bg-[var(--surface)] px-3 py-2 sm:sticky sm:top-0 sm:z-20">
         <div className="mx-auto flex max-w-[56rem] flex-wrap items-center justify-between gap-2">
-          <Link href="/v2" className="whitespace-nowrap text-[1.1rem] font-bold tracking-[0.02em]">
+          <Link href="/" className="whitespace-nowrap text-[1.1rem] font-bold tracking-[0.02em]">
             Ta-nnin
           </Link>
           <div className="order-last flex w-full justify-center sm:order-none sm:w-auto sm:flex-1 sm:justify-end">
@@ -315,7 +315,7 @@ export function V2Gate({
           </div>
           <div className="flex items-center gap-2">
             <Link
-              href="/v2/account"
+              href="/account"
               title="Change my PIN"
               className="hidden truncate text-[var(--fs-label)] text-[var(--text-muted)] underline-offset-2 hover:underline md:inline"
             >
@@ -331,7 +331,7 @@ export function V2Gate({
       {variant === 'hub' ? (
         <main className="mx-auto max-w-[56rem] px-4 pb-12 pt-5">
           {(['sold_out', 'menu', 'drinks'] as Permission[]).some((p) => ready.permissions.includes(p)) && (
-            <form action="/v2/find" className="flex gap-2">
+            <form action="/find" className="flex gap-2">
               <input
                 type="search"
                 name="q"
@@ -346,14 +346,14 @@ export function V2Gate({
           )}
           <TileRow tiles={MAIN_TILES.filter((t) => allowed(t, ready))} big />
           <TileRow tiles={MENU_TILES.filter((t) => allowed(t, ready))} />
-          <a href="/v2/settings" className="tile tile-small mt-3 w-full gap-3">
+          <a href="/settings" className="tile tile-small mt-3 w-full gap-3">
             <span aria-hidden="true">⚙️</span>
             <span className="flex-1">Settings</span>
             <span className="text-[var(--fs-label)] font-normal text-[var(--text-muted)]">Website, people, my PIN</span>
           </a>
           <p className="mt-8 text-center text-[var(--fs-label)] text-[var(--text-muted)]">
-            This is the new admin, still being tried out.{' '}
-            <Link href="/" className="underline">
+            Need the old admin?{' '}
+            <Link href="/old" className="underline">
               Open the old admin
             </Link>
           </p>
@@ -361,7 +361,7 @@ export function V2Gate({
       ) : variant === 'settings' ? (
         <>
           <div className="mx-auto max-w-[56rem] px-3 pt-3">
-            <Link href="/v2" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
+            <Link href="/" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
               ← Home
             </Link>
           </div>
@@ -382,7 +382,7 @@ export function V2Gate({
       ) : (
         <>
           <div className="mx-auto max-w-[56rem] px-3 pt-3">
-            <Link href="/v2" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
+            <Link href="/" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
               ← Home
             </Link>
           </div>

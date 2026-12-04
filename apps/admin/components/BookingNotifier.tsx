@@ -129,7 +129,7 @@ export function BookingNotifier() {
           </p>
           <div className="toast-actions">
             <Link
-              href={`/bookings?date=${t.date}`}
+              href={`/old/bookings?date=${t.date}`}
               className="btn btn-primary"
               onClick={() => dismiss(t.key)}
             >

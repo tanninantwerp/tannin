@@ -230,7 +230,7 @@ export function ReservationsOverview() {
     <main className="admin-main">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">Reservations</h1>
-        <Link href="/bookings" className="btn btn-quiet">
+        <Link href="/old/bookings" className="btn btn-quiet">
           Today
         </Link>
       </div>
@@ -454,7 +454,7 @@ export function ReservationsOverview() {
                       {statusLabel(status)}
                     </span>
                   )}
-                  <Link href={`/tables/day?date=${selectedDate}`} className="btn btn-quiet">
+                  <Link href={`/old/tables/day?date=${selectedDate}`} className="btn btn-quiet">
                     Show map
                   </Link>
                 </div>
@@ -502,7 +502,7 @@ export function ReservationsOverview() {
                           Edit
                         </button>
                         <Link
-                          href={`/tables/day?date=${selectedDate}${b.area ? `&area=${b.area}` : ''}`}
+                          href={`/old/tables/day?date=${selectedDate}${b.area ? `&area=${b.area}` : ''}`}
                           className="btn btn-quiet"
                         >
                           Show map
