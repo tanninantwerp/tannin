@@ -2,11 +2,8 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { VENUE } from '@tannin/core';
 import { LanguageSwitcher } from './LanguageSwitcher';
-import { BookCta } from './BookCta';
-import { GiftCta } from './GiftCta';
-import { NavLinks } from './NavLinks';
-import { Link } from '@/i18n/navigation';
-import { MENU_HREFS, NAV_LINKS, ZENCHEF_BOOK, type BookTarget } from './nav-links';
+import { MainNav } from './MainNav';
+import { ZENCHEF_BOOK, type BookTarget } from './nav-links';
 
 /** Which tube the sign is lit with. Yellow is the house one. */
 export type NeonTone = 'red' | 'yellow' | 'turquoise';
@@ -116,38 +113,7 @@ export function Hero({
           <p className="text-[0.68rem] uppercase tracking-[0.3em] text-[var(--color-green-pale)]">
             {VENUE.street} · {VENUE.city}
           </p>
-          {/*
-            Three rows, in the order people reach for them: the lists (wine,
-            drinks, food) as buttons, then the two things to act on (gift
-            vouchers, booking), then the rest as plain links.
-          */}
-          <nav className="flex flex-col gap-4 text-[0.72rem] uppercase tracking-[0.2em]">
-            <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-3">
-              {MENU_HREFS.map((href) => {
-                const link = NAV_LINKS.find((l) => l.href === href)!;
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    className="flex min-h-11 items-center justify-center border border-[var(--color-paper)]/70 bg-[var(--color-ink)]/40 px-2 py-2 text-center leading-snug tracking-[0.12em] transition-colors hover:border-[var(--color-green-pale)] hover:text-[var(--color-green-pale)] sm:px-5 sm:tracking-[0.2em]"
-                  >
-                    {t(`nav.${link.key}`)}
-                  </Link>
-                );
-              })}
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-              <GiftCta className="flex min-h-11 items-center justify-center border border-[var(--color-neon-yellow)] bg-[var(--color-neon-yellow)] px-2 py-2 text-center leading-snug tracking-[0.12em] text-[var(--color-ink)] transition-opacity hover:opacity-90 sm:px-5 sm:tracking-[0.2em]" />
-              <BookCta
-                target={book}
-                label={t(`nav.${book.key}`)}
-                className="flex min-h-11 items-center justify-center border border-[var(--color-green-pale)] bg-[var(--color-green-pale)] px-2 py-2 text-center leading-snug tracking-[0.12em] text-[var(--color-ink)] transition-opacity hover:opacity-90 sm:px-5 sm:tracking-[0.2em]"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-3 pt-1">
-              <NavLinks exclude={MENU_HREFS} />
-            </div>
-          </nav>
+          <MainNav book={book} />
         </div>
       </div>
     </header>
