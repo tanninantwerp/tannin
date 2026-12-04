@@ -8,7 +8,7 @@
  * for staff to check, and the price is never on a label.
  */
 
-import { NOTE_MODEL } from './tastingNote';
+import { BODIES, NOTE_MODEL } from './tastingNote';
 
 export type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
 const COLOURS: Colour[] = ['sparkling', 'white', 'orange', 'rose', 'red', 'sweet'];
@@ -48,7 +48,10 @@ export function buildLabelMessages(image: string, side: LabelSide = 'front') {
         'Copy names as printed, with accents, in normal capitalisation (not ALL CAPS). Use "" for anything you cannot read. Do not invent. ' +
         'If the picture is not a wine label, reply {"error":"not a label"}.' +
         (side === 'back'
-          ? ' This is the BACK label: also add "note", what it says about how the wine tastes (aromas, palate), rewritten in English in one or two short sentences, at most 25 words, no marketing language, or "" if it says nothing about taste. Leave a key "" when the back label does not state it.'
+          ? ' This is the BACK label: also add "note", a tasting note in English built only from what the label says about how the wine tastes. ' +
+            `Order: first the body, one of ${BODIES.join(', ')}, written like "Medium-full body.", then the aromas, then the palate (taste, tannins, acidity, finish); at most 25 words after the body. ` +
+            'Never repeat the wine name, producer, grape, colour, region, country or vintage; never start with "This wine". No marketing language, no serving or food advice. ' +
+            'Use "" for note if the label says nothing about taste. Leave a key "" when the back label does not state it.'
           : ''),
     },
     {
