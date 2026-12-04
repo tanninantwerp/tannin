@@ -10,5 +10,7 @@
   "triggers": { "crons": ["0 6 * * *", "0 7 * * *"] },
   "workers_dev": true,
   "routes": [{ "pattern": "admin.ta-nnin.be", "custom_domain": true }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Workers AI, for the free "Suggest a tasting note" button in Admin > Wine.
+  "ai": { "binding": "AI" }
 }
