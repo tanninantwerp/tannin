@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-04 15:25 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-04 20:20 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -20,6 +20,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
 ## Done (newest first)
+- **Suggest a tasting note (merged 2026-12-04, admin NOT deployed yet):** https://github.com/tanninantwerp/tannin/pull/48. Button under the tasting note in Admin > Wine (old admin, /v2 and the Add form): searches the web with Tavily (free plan, 1,000 searches a month) and writes a 2-3 sentence English note with Cloudflare Workers AI (Llama 4 Scout, free tier). Nothing is saved until 'Use this note'. Needs the `drinks` permission. Gemini was rejected (its free terms exclude EU users). No migration; wrangler.jsonc adds the `AI` binding. Screenshots: project files `tasting-note/`.
 - **Admin v2 at https://admin.ta-nnin.be/v2 (merged 2026-12-04, admin NOT deployed yet: /v2 answered 404 at 15:20 CET):** https://github.com/tanninantwerp/tannin/pull/46. A second admin next to the old one (old admin at / unchanged), from the UX review (project files `admin-ux-review/`, `admin-v2/`). New sign-in page with round keypad, Day / Night / Auto switch, 16px text, status colours (green on list, amber last bottle, red sold out, grey off menu). Home: 'Find an item' search across food, bar and wine; Wine / Bar / Food / Vouchers; Print menus / Order; Settings. Wine, Food and Bar have tap-to-edit rows with labelled fields; other pages reuse the old screens. No migration. Next: staff try v2; if they like it, make it the default.
 - **Same menu on every page + home hero 30px higher on phones (merged 2026-12-04, web NOT deployed yet):** https://github.com/tanninantwerp/tannin/pull/44. New `MainNav` (3 rows: Wine list/Drinks/Food buttons, Gift vouchers + Book a table, then Events/CE-LLAR/About/Visit) on the home hero and every page via `SiteNav`; other pages show logo left, language switcher top right. On phones the hero shifts up so the last link row clears Safari's bottom bar; desktop unchanged. Screenshot: project files `homepage-wine-tabs/11-hero-up-30px.png`.
 - **Home button rows + wine list tabs (merged 2026-12-03 23:31 CET, web LIVE ~23:40 CET):** https://github.com/tanninantwerp/tannin/pull/43. Home hero: row 1 Wine list / Drinks / Food menu, row 2 Gift vouchers + Book a table, row 3 Events, CE-LLAR, About, Visit. /drinks labelled Drinks (Dranken, Boissons); /wine has Bottles / By the glass tabs (By the glass = bar sections with is_wine, /wine#glass opens it). CE-LLAR nav link is red neon text. New texts in EN/NL/FR. No migration. Screenshots: project files `homepage-wine-tabs/`. A new bar section added in admin is not a wine section unless is_wine is set in the database.
@@ -49,7 +50,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - https://github.com/tanninantwerp/tannin/pull/27 (Workers Builds auto-deploy) was closed without merging; deploys stay manual.
 
 ## Needs Sacha
-0. **Deploy web + admin** from current main: web ships the same menu on every page (https://github.com/tanninantwerp/tannin/pull/44); admin ships admin v2 (https://github.com/tanninantwerp/tannin/pull/46) and the bar Sections editor (https://github.com/tanninantwerp/tannin/pull/40) if not already deployed.
+0. **Deploy web + admin** from current main: web ships the same menu on every page (https://github.com/tanninantwerp/tannin/pull/44); admin ships admin v2 (https://github.com/tanninantwerp/tannin/pull/46), Suggest a tasting note (https://github.com/tanninantwerp/tannin/pull/48; first run `wrangler secret put TAVILY_API_KEY --name tannin-admin`) and the bar Sections editor (https://github.com/tanninantwerp/tannin/pull/40) if not already deployed.
 1. Try the new things signed in: the Logs tile, the Last bottle button, and printing one page of the wine list on the iPad.
 2. **Lightspeed:** ask Tawat to ask the Lightspeed account manager about custom API access, its cost, and whether a move to K-Series is planned. Add an "Online gift voucher" payment type in Lightspeed so staff can close bills paid with an online voucher.
 3. Try a PIN change at https://admin.ta-nnin.be/account with a user without People rights.
