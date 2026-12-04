@@ -1,0 +1,269 @@
+/*
+ * Admin v2: the same admin, easier to read. Everything here is scoped under
+ * `.v2` (set by app/v2/layout.tsx), so the original admin at / is untouched.
+ *
+ * Kept in the `components` layer on purpose: utility classes on an element
+ * (px-0, w-11 ...) still win over these, exactly as they do over the base
+ * `.btn` and `.field` rules in globals.css.
+ */
+
+.v2 {
+  /* One step up the scale: 14px labels, 16px body. 16px inputs also stop
+     iOS Safari zooming in when a field gets focus. */
+  --fs-label: 0.875rem;
+  --fs-body: 1rem;
+  --fs-emphasis: 1.125rem;
+  --fs-title: 1.75rem;
+
+  /* The status colour code, the same on Wine, Bar, Food and Tonight. */
+  --st-on: #4fb286;
+  --st-last: #e0a43c;
+  --st-sold: #e5675a;
+  --st-off: #8b9593;
+  --text-muted: #a9b1af;
+  min-height: 100svh;
+}
+
+:root[data-theme='light'] .v2 {
+  --st-on: #1f7a52;
+  --st-last: #9a5b00;
+  --st-sold: #b3261e;
+  --st-off: #5c6462;
+  --text-muted: #4a5250;
+}
+
+@layer components {
+  .v2 .field {
+    font-size: 1rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+  }
+
+  .v2 .btn {
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    border-radius: 8px;
+  }
+
+  .v2 .btn-quiet {
+    color: var(--text);
+  }
+
+  .v2 .card {
+    border-radius: 12px;
+  }
+
+  .v2 .chip {
+    font-size: 0.8rem;
+  }
+
+  .v2 .admin-main {
+    max-width: 56rem;
+    padding: 1.25rem 1rem 4rem;
+  }
+
+  /* Intros: one line, tap to read the rest. */
+  .v2 .page-dek {
+    font-size: var(--fs-body);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .v2 .page-dek.is-open {
+    -webkit-line-clamp: unset;
+    display: block;
+    cursor: default;
+  }
+
+  .v2 .label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: var(--fs-label);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .v2 .block-title {
+    font-size: var(--fs-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* Status: a dot on a row, and the four-way switch when a row is open. */
+  .v2 .st-dot {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: var(--st-on);
+  }
+  .v2 .st-dot.is-last { background: var(--st-last); }
+  .v2 .st-dot.is-sold { background: var(--st-sold); }
+  .v2 .st-dot.is-off { background: var(--st-off); }
+
+  .v2 .st-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .v2 .st-chip.is-last { background: color-mix(in oklab, var(--st-last) 18%, transparent); color: var(--st-last); }
+  .v2 .st-chip.is-sold { background: color-mix(in oklab, var(--st-sold) 18%, transparent); color: var(--st-sold); }
+  .v2 .st-chip.is-off { background: color-mix(in oklab, var(--st-off) 18%, transparent); color: var(--st-off); }
+
+  .v2 .st-btn {
+    min-height: 2.9rem;
+    border-radius: 8px;
+    border: 2px solid var(--surface-edge);
+    padding: 0.45rem 0.9rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .v2 .st-btn.is-on[aria-pressed='true'] { background: var(--st-on); border-color: var(--st-on); color: #fff; }
+  .v2 .st-btn.is-last[aria-pressed='true'] { background: var(--st-last); border-color: var(--st-last); color: #1a1200; }
+  .v2 .st-btn.is-sold[aria-pressed='true'] { background: var(--st-sold); border-color: var(--st-sold); color: #fff; }
+  .v2 .st-btn.is-off[aria-pressed='true'] { background: var(--st-off); border-color: var(--st-off); color: #fff; }
+
+  /* The one Sold out button on Food, Bar and Tonight rows. */
+  .v2 .sold-btn {
+    min-height: 2.75rem;
+    min-width: 6.5rem;
+    border-radius: 8px;
+    border: 2px solid color-mix(in oklab, var(--st-sold) 45%, transparent);
+    padding: 0.4rem 0.8rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--st-sold);
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .v2 .sold-btn[aria-pressed='true'] {
+    border-color: var(--st-sold);
+    background: var(--st-sold);
+    color: #fff;
+  }
+
+  .v2 .saved {
+    font-size: var(--fs-label);
+    font-weight: 600;
+    color: var(--st-on);
+  }
+
+  /* Day | Night | Auto switch. */
+  .v2 .theme-switch {
+    display: inline-flex;
+    border: 1px solid var(--surface-edge);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .v2 .theme-switch button {
+    white-space: nowrap;
+    min-height: 2.4rem;
+    border-radius: 999px;
+    padding: 0 0.8rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .v2 .theme-switch button[aria-pressed='true'] {
+    background: var(--text);
+    color: var(--surface);
+  }
+
+  /* Home tiles. */
+  .v2 .tile {
+    display: flex;
+    min-height: 5.5rem;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    background: var(--surface-raised);
+    border: 1px solid var(--surface-edge);
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .v2 .tile-icon {
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  .v2 .tile-small {
+    min-height: 3.5rem;
+    flex-direction: row;
+    align-items: center;
+    font-size: 0.95rem;
+  }
+  .v2 .tile-main {
+    background: color-mix(in oklab, var(--color-green) 22%, var(--surface-raised));
+  }
+
+  /* Sign-in. */
+  .v2 .login-card {
+    width: 100%;
+    max-width: 24rem;
+    border-radius: 20px;
+    background: var(--surface-raised);
+    border: 1px solid var(--surface-edge);
+    padding: 1.75rem 1.5rem;
+  }
+  .v2 .pin-dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.8rem;
+    min-height: 1.2rem;
+  }
+  .v2 .pin-dot {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 999px;
+    border: 2px solid var(--text-muted);
+  }
+  .v2 .pin-dot.is-filled {
+    background: var(--text);
+    border-color: var(--text);
+  }
+  .v2 .key {
+    min-height: 3.3rem;
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--text) 7%, transparent);
+    font-size: 1.5rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .v2 .key:active {
+    background: color-mix(in oklab, var(--text) 16%, transparent);
+  }
+  .v2 .key-quiet {
+    background: transparent;
+    font-size: 1rem;
+    color: var(--text-muted);
+  }
+}
+
+/* The logo is black ink; on the night screen show it light, keeping the green. */
+:root[data-theme='dark'] .v2 .login-logo {
+  filter: invert(1) hue-rotate(180deg);
+}
