@@ -12,7 +12,7 @@ import {
   type SitePage,
   type SitePageInput,
 } from '@tannin/supabase';
-import { revalidateHomepage } from '@/app/social/actions';
+import { revalidateHomepage } from '@/lib/actions/social';
 import { getDb } from '@/lib/supabase';
 import { L10nInput } from '@/components/L10nInput';
 

@@ -61,7 +61,7 @@ export function PendingBadge() {
 
   return (
     <Link
-      href={closestDate ? `/bookings?date=${closestDate}` : '/bookings'}
+      href={closestDate ? `/old/bookings?date=${closestDate}` : '/old/bookings'}
       className="chip chip-alert min-h-11 items-center px-3"
       aria-label={`${count} booking request${count === 1 ? '' : 's'} waiting for a decision`}
     >

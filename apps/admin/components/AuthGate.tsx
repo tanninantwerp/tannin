@@ -33,31 +33,31 @@ const TABS: { href: string; label: string; needs: Permission[] }[] = [
   // (see RESERVATION_TABS). Tonight's service is the list and
   // the floor map on one screen, switched by the List/Map toggle in its header,
   // so it is one tile, not three.
-  { href: '/bookings', label: 'Today', needs: ['bookings', 'tables'] },
-  { href: '/reservations', label: 'Reservations', needs: ['bookings'] },
-  { href: '/tables', label: 'Tables', needs: ['tables'] },
+  { href: '/old/bookings', label: 'Today', needs: ['bookings', 'tables'] },
+  { href: '/old/reservations', label: 'Reservations', needs: ['bookings'] },
+  { href: '/old/tables', label: 'Tables', needs: ['tables'] },
   // Then the content tiles, in the order they read on Ta-nnin's own hub:
   // Wine, Bar, Food, Events, Closures, People.
-  { href: '/wine', label: 'Wine', needs: ['drinks', 'sold_out'] },
-  { href: '/bar', label: 'Bar', needs: ['drinks', 'sold_out'] },
-  { href: '/menu', label: 'Food', needs: ['menu', 'sold_out'] },
-  { href: '/order', label: 'Order', needs: ['menu', 'drinks'] },
-  { href: '/print', label: 'Print', needs: ['menu', 'drinks'] },
-  { href: '/vouchers', label: 'Vouchers', needs: ['vouchers'] },
-  { href: '/events', label: 'Events', needs: ['marketing'] },
-  { href: '/social', label: 'Social', needs: ['marketing'] },
+  { href: '/old/wine', label: 'Wine', needs: ['drinks', 'sold_out'] },
+  { href: '/old/bar', label: 'Bar', needs: ['drinks', 'sold_out'] },
+  { href: '/old/menu', label: 'Food', needs: ['menu', 'sold_out'] },
+  { href: '/old/order', label: 'Order', needs: ['menu', 'drinks'] },
+  { href: '/old/print', label: 'Print', needs: ['menu', 'drinks'] },
+  { href: '/old/vouchers', label: 'Vouchers', needs: ['vouchers'] },
+  { href: '/old/events', label: 'Events', needs: ['marketing'] },
+  { href: '/old/social', label: 'Social', needs: ['marketing'] },
   // The website's own texts and the pages staff add (from the 58diamonds admin).
-  { href: '/texts', label: 'Texts', needs: ['marketing'] },
-  { href: '/pages', label: 'Pages', needs: ['marketing'] },
-  { href: '/closures', label: 'Closures', needs: ['tables'] },
-  { href: '/staff', label: 'People', needs: ['people'] },
+  { href: '/old/texts', label: 'Texts', needs: ['marketing'] },
+  { href: '/old/pages', label: 'Pages', needs: ['marketing'] },
+  { href: '/old/closures', label: 'Closures', needs: ['tables'] },
+  { href: '/old/staff', label: 'People', needs: ['people'] },
 ];
 
 /**
  * Tiles everyone signed in gets, whatever their permissions. Your own PIN is
  * yours to change; setting somebody else's stays behind People.
  */
-const EVERYONE_TABS: { href: string; label: string }[] = [{ href: '/account', label: 'My PIN' }];
+const EVERYONE_TABS: { href: string; label: string }[] = [{ href: '/old/account', label: 'My PIN' }];
 
 /**
  * The tiles that belong to the in-house reservation system.
@@ -65,7 +65,7 @@ const EVERYONE_TABS: { href: string; label: string }[] = [{ href: '/account', la
  * Ta-nnin books through Zenchef, so the hub does not show these. Closures stays on both: it is how the bar marks a day it is
  * exceptionally shut, which the public site reads.
  */
-const RESERVATION_TABS = ['/bookings', '/reservations', '/tables'];
+const RESERVATION_TABS = ['/old/bookings', '/old/reservations', '/old/tables'];
 
 /**
  * Sign-in by username and password: `tawat`, not an email address. Four people
@@ -170,7 +170,7 @@ export function AuthGate({
   useEffect(() => {
     try {
       if (variant === 'hub') {
-        const h = '/';
+        const h = '/old';
         sessionStorage.setItem(HUB_KEY, h);
         setHome(h);
       } else {
@@ -364,7 +364,7 @@ export function AuthGate({
       !RESERVATION_TABS.includes(tab.href) &&
       tab.needs.some((p) => state.permissions.includes(p)),
   );
-  const tabs = [...permitted, ...(state.logs ? [{ href: '/logs', label: 'Logs' }] : []), ...EVERYONE_TABS];
+  const tabs = [...permitted, ...(state.logs ? [{ href: '/old/logs', label: 'Logs' }] : []), ...EVERYONE_TABS];
 
   return (
     <>
@@ -383,7 +383,7 @@ export function AuthGate({
             {state.permissions.includes('bookings') && <PendingBadge />}
             {/* Your name is the way to your own PIN, from every page. */}
             <Link
-              href="/account"
+              href="/old/account"
               title="Change my PIN"
               className="truncate text-[0.75rem] text-[var(--text-muted)] underline-offset-2 hover:underline"
             >
@@ -419,8 +419,8 @@ export function AuthGate({
                 className="card relative flex min-h-28 flex-col items-center justify-center gap-1 px-4 py-6 text-center text-[0.85rem] font-medium uppercase tracking-[0.1em]"
               >
                 {tab.label}
-                {tab.href === '/bookings' && <NewEventsBadge scope="today" />}
-                {tab.href === '/reservations' && <NewEventsBadge scope="reservations" />}
+                {tab.href === '/old/bookings' && <NewEventsBadge scope="today" />}
+                {tab.href === '/old/reservations' && <NewEventsBadge scope="reservations" />}
               </a>
             ))}
           </nav>

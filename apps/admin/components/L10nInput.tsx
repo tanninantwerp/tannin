@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { LOCALES, LOCALE_NAMES, type L10n, type Locale } from '@tannin/content';
-import { translateText } from '@/app/content/actions';
+import { translateText } from '@/lib/actions/content';
 import { getDb } from '@/lib/supabase';
 
 /**
