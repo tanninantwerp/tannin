@@ -56,8 +56,8 @@ export function buildMessages(w: WineForNote, sources: Source[]) {
     {
       role: 'system',
       content:
-        'You write tasting notes for the wine list of a wine bar. Write in English, 2 to 3 sentences, at most 60 words. ' +
-        'Describe nose, palate and finish in plain words a guest understands. ' +
+        'You write tasting notes for the wine list of a wine bar. Write in English, one or two short sentences, at most 25 words. ' +
+        'Name the main aromas and how it feels in the mouth, in plain words a guest understands. ' +
         'Use only facts found in the sources about this exact wine (same producer and cuvée; a nearby vintage is fine). ' +
         'Do not mention scores, prices, critics, websites or the vintage. No marketing language, no quotation marks, no bullet points. ' +
         `If the sources say nothing about how this wine tastes, reply with exactly ${NOTHING}.`,
@@ -112,7 +112,7 @@ export async function suggestNote(w: WineForNote, deps: { tavilyKey?: string; ai
   try {
     const sources = await search(w, deps.tavilyKey);
     if (!sources.length) return { ok: false, error: 'Nothing found on the web for this wine.' };
-    const out = await deps.ai.run(NOTE_MODEL, { messages: buildMessages(w, sources), max_tokens: 200, temperature: 0.3 });
+    const out = await deps.ai.run(NOTE_MODEL, { messages: buildMessages(w, sources), max_tokens: 80, temperature: 0.3 });
     const note = cleanNote(textOf(out));
     if (!note) return { ok: false, error: 'No tasting note found on the web for this wine. Write one yourself.' };
     return { ok: true, note };
