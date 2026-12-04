@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
 import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
+import { SuggestNote } from '@/components/SuggestNote';
 import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
@@ -584,6 +585,7 @@ export function WineV2() {
           <Field label="Bottle €"><input required value={draft.bottle} onChange={(e) => setDraft({ ...draft, bottle: e.target.value })} inputMode="decimal" className="field min-h-11" /></Field>
           <Field label="Tasting note (optional)" className="sm:col-span-3">
             <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} rows={2} className="field" />
+            <SuggestNote wine={draft} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
           </Field>
           <button type="submit" disabled={busy} className="btn btn-primary min-h-11">
             {busy ? 'Adding…' : 'Add to the list'}
@@ -765,13 +767,14 @@ export function WineV2() {
                           </div>
                           <Field label="Tasting note (shown on the website)" className="mt-3">
                             <textarea
-                              key={k + 't'}
+                              key={`${k}t${wine.tasting_note ?? ''}`}
                               defaultValue={wine.tasting_note ?? ''}
                               onBlur={(e) => e.target.value.trim() !== (wine.tasting_note ?? '') && patch(wine.id, { tasting_note: e.target.value.trim() || null })}
                               placeholder="How it tastes"
                               rows={2}
                               className="field w-full"
                             />
+                            <SuggestNote wine={wine} onUse={(note) => patch(wine.id, { tasting_note: note })} />
                           </Field>
                         </section>
 

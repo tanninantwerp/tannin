@@ -1,5 +1,6 @@
 'use client';
 
+import { SuggestNote } from '@/components/SuggestNote';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
 import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type DrinkCategory } from '@tannin/core';
@@ -542,6 +543,7 @@ export function WineEditor() {
           <input value={draft.glass} onChange={(e) => setDraft({ ...draft, glass: e.target.value })} placeholder="By the glass €" inputMode="decimal" className="field min-h-11" />
           <input required value={draft.bottle} onChange={(e) => setDraft({ ...draft, bottle: e.target.value })} placeholder="Bottle €" inputMode="decimal" className="field min-h-11" />
           <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} placeholder="Tasting note (optional) - how it tastes" rows={2} className="field sm:col-span-3" />
+          <div className="sm:col-span-3"><SuggestNote wine={draft} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} /></div>
           <button type="submit" disabled={busy} className="btn btn-primary min-h-11">
             {busy ? 'Adding…' : 'Add to the list'}
           </button>
@@ -767,6 +769,7 @@ export function WineEditor() {
                     rows={2}
                     className="field mt-2 w-full"
                   />
+                  <SuggestNote wine={wine} onUse={(note) => patch(wine.id, { tasting_note: note })} />
                 </div>
               )}
             </li>
