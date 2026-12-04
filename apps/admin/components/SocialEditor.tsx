@@ -20,7 +20,7 @@ import {
   fetchPostImage,
   revalidateHomepage,
   triggerInstagramSync,
-} from '@/app/social/actions';
+} from '@/lib/actions/social';
 
 const EMPTY = {
   imageUrl: '',

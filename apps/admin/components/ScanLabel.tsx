@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { scanWineLabel } from '@/app/wine/actions';
+import { scanWineLabel } from '@/lib/actions/wine';
 import { getDb } from '@/lib/supabase';
 import { MAX_IMAGE_CHARS, type LabelFields, type LabelSide } from '@/lib/labelScan';
 

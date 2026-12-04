@@ -568,7 +568,7 @@ export function DayPlan() {
             {z.label}
           </button>
         ))}
-        <Link href={`/tables/day/changes?date=${date}`} className="btn btn-primary ml-auto">
+        <Link href={`/old/tables/day/changes?date=${date}`} className="btn btn-primary ml-auto">
           Make changes
         </Link>
       </div>

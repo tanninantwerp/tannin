@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { suggestTastingNote } from '@/app/wine/actions';
+import { suggestTastingNote } from '@/lib/actions/wine';
 import { getDb } from '@/lib/supabase';
 import type { WineForNote } from '@/lib/tastingNote';
 

@@ -135,7 +135,7 @@ export function DayPlanChanges() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">Make changes</h1>
-        <Link href={`/tables/day?date=${date}`} className="btn btn-primary">
+        <Link href={`/old/tables/day?date=${date}`} className="btn btn-primary">
           Done
         </Link>
       </div>
