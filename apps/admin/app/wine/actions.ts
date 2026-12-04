@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { SUPABASE_ANON_KEY } from '@/lib/supabase-keys';
 import { suggestNote, type NoteResult, type WineForNote } from '@/lib/tastingNote';
+import { readLabel, type LabelResult } from '@/lib/labelScan';
 
 /** True when the caller's own sign-in may edit the wine list. */
 async function canEditWine(accessToken: string): Promise<boolean> {
@@ -41,4 +42,19 @@ export async function suggestTastingNote(accessToken: string, wine: WineForNote)
     },
     { tavilyKey: process.env.TAVILY_API_KEY, ai },
   );
+}
+
+/**
+ * Producer, wine, vintage, colour, country and region read off a label photo
+ * by Workers AI, for the Add form. Nothing is saved here.
+ */
+export async function scanWineLabel(accessToken: string, image: string): Promise<LabelResult> {
+  if (!(await canEditWine(accessToken))) return { ok: false, error: 'Not allowed: this needs the drinks permission.' };
+  let ai: { run(model: string, input: unknown): Promise<unknown> } | undefined;
+  try {
+    ai = (getCloudflareContext().env as { AI?: typeof ai }).AI;
+  } catch {
+    ai = undefined;
+  }
+  return readLabel(String(image ?? ''), { ai });
 }
