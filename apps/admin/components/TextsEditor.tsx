@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { checkText, LOCALES, LOCALE_NAMES, textSections, type L10n, type Locale, type TextDef } from '@tannin/content';
 import { deleteSiteText, fetchSiteTexts, saveSiteTexts } from '@tannin/supabase';
-import { revalidateHomepage } from '@/app/social/actions';
+import { revalidateHomepage } from '@/lib/actions/social';
 import { getDb } from '@/lib/supabase';
 import { TranslateLink } from '@/components/L10nInput';
 

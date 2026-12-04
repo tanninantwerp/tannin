@@ -7,7 +7,7 @@
  * for a read-only trigger on your own Supabase data).
  *
  * Manual trigger: POST /api/instagram/sync from the admin UI goes through the
- * server action in app/social/actions.ts instead, so this route is cron-only.
+ * server action in lib/actions/social.ts instead, so this route is cron-only.
  */
 
 import { NextResponse } from 'next/server';

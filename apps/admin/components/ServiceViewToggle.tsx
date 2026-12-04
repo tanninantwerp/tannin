@@ -9,14 +9,14 @@ export function ServiceViewToggle({ view, date }: { view: 'list' | 'map'; date: 
   return (
     <div className="flex items-center gap-1" role="group" aria-label="List or map">
       <Link
-        href={`/bookings?date=${date}`}
+        href={`/old/bookings?date=${date}`}
         className={`btn ${view === 'list' ? 'btn-primary' : 'btn-quiet'}`}
         aria-current={view === 'list' ? 'page' : undefined}
       >
         List
       </Link>
       <Link
-        href={`/tables/day?date=${date}`}
+        href={`/old/tables/day?date=${date}`}
         className={`btn ${view === 'map' ? 'btn-primary' : 'btn-quiet'}`}
         aria-current={view === 'map' ? 'page' : undefined}
       >

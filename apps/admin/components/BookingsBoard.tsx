@@ -503,7 +503,7 @@ export function BookingsBoard() {
         dayStatus &&
         dayStatus.state !== 'open' && (
           <Link
-            href={`/reservations?date=${date}`}
+            href={`/old/reservations?date=${date}`}
             className={`mt-6 block rounded-md border border-[var(--surface-edge)] p-4 transition-opacity hover:opacity-90 ${dayCellClass(dayStatus.state)}`}
           >
             <p className="text-sm font-semibold">{statusLabel(dayStatus)}</p>
