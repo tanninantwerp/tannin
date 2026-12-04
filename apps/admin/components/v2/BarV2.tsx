@@ -1,0 +1,462 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink } from '@tannin/supabase';
+import { sectionSlug, type DrinkCategory } from '@tannin/core';
+import { getDb } from '@/lib/supabase';
+import { OffMenuList } from '../OffMenuList';
+import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved } from './ui';
+
+interface Row {
+  id: string;
+  section_id: DrinkCategory;
+  name: string;
+  note: string | null;
+  price: number;
+  sold_out: boolean;
+  on_menu?: boolean;
+  position: number;
+}
+
+interface SectionRow {
+  id: DrinkCategory;
+  title: string;
+  /** Dutch and French titles (migration 0061); missing before it has run. */
+  title_nl?: string | null;
+  title_fr?: string | null;
+  position: number;
+}
+
+const BLANK = { name: '', note: '', price: '' };
+
+/** The "+ Add a section" choice in the Sections dropdown. */
+const NEW_SECTION = '__new__';
+
+/**
+ * The bar list, editable.
+ *
+ * The list moves weekly, so this is the screen Tawat will actually live in. It
+ * is built around the two things that happen most: marking a bottle sold out
+ * mid-service, and changing a price. Both are one interaction, in place - no
+ * modal, no separate edit page, no save button to hunt for.
+ */
+export function BarV2() {
+  const [sections, setSections] = useState<SectionRow[]>([]);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saved, flash] = useSaved();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState<DrinkCategory | null>(null);
+  const [draft, setDraft] = useState(BLANK);
+  const [editingSections, setEditingSections] = useState(false);
+  /** Section open in the Sections panel; NEW_SECTION for the add form. */
+  const [pickedSection, setPickedSection] = useState('');
+  const [newSection, setNewSection] = useState('');
+
+  const load = useCallback(async () => {
+    setError(null);
+    const [s, d] = await Promise.all([
+      getDb().from('drink_sections').select('*').order('position'),
+      getDb().from('drinks').select('*').order('position'),
+    ]);
+    if (s.error || d.error) {
+      setError((s.error ?? d.error)!.message);
+    } else {
+      setSections((s.data ?? []) as SectionRow[]);
+      setRows(((d.data ?? []) as Row[]).map((r) => ({ ...r, price: Number(r.price) })));
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  /**
+   * Applies the change locally first, then persists. If the write fails we
+   * reload rather than leave the screen showing a price that is not real - a
+   * silently wrong price on the bar list is worse than a visible error.
+   */
+  async function optimistic(id: string, patch: Partial<Row>, persist: () => Promise<void>) {
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    try {
+      await persist();
+      flash();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that.');
+      load();
+    }
+  }
+
+  /** Swaps a pour with its neighbour within the same section. */
+  async function move(item: Row, items: Row[], direction: -1 | 1) {
+    const idx = items.findIndex((r) => r.id === item.id);
+    const other = items[idx + direction];
+    if (!other) return;
+
+    const [a, b] = [item.position, other.position];
+    // Re-sorted, not just re-valued: a position swap that doesn't also move
+    // the row in this array is invisible until the next load() re-fetches in
+    // order - which reads as "did that even work" rather than a reorder.
+    setRows((prev) => {
+      const updated = prev.map((r) =>
+        r.id === item.id ? { ...r, position: b } : r.id === other.id ? { ...r, position: a } : r,
+      );
+      return updated.sort((x, y) => x.position - y.position);
+    });
+
+    const [r1, r2] = await Promise.all([
+      getDb().from('drinks').update({ position: b }).eq('id', item.id),
+      getDb().from('drinks').update({ position: a }).eq('id', other.id),
+    ]);
+    if (r1.error || r2.error) {
+      setError((r1.error ?? r2.error)!.message);
+      load();
+    }
+  }
+
+  async function add(sectionId: DrinkCategory) {
+    const price = Number(draft.price.replace(',', '.'));
+    if (!draft.name.trim() || Number.isNaN(price)) return;
+    try {
+      await createDrink(getDb(), {
+        sectionId,
+        name: draft.name.trim(),
+        note: draft.note.trim() || undefined,
+        price,
+      });
+      setDraft(BLANK);
+      setAdding(null);
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not add that.');
+    }
+  }
+
+  /** Before migration 0061 section ids are a fixed list: no adding or deleting. */
+  const sectionsEditable = sections.some((x) => 'title_nl' in x);
+
+  /**
+   * Moves a section one place earlier or later. Every section is renumbered
+   * 0, 1, 2... in the new order, so two sections that share a position can
+   * never get stuck next to each other.
+   */
+  async function moveSection(section: SectionRow, direction: -1 | 1) {
+    const ordered = [...sections].sort((a, b) => a.position - b.position);
+    const idx = ordered.findIndex((x) => x.id === section.id);
+    const other = idx + direction;
+    if (idx < 0 || other < 0 || other >= ordered.length) return;
+    [ordered[idx], ordered[other]] = [ordered[other], ordered[idx]];
+    const changed = ordered
+      .map((x, i) => ({ ...x, position: i }))
+      .filter((x) => sections.find((y) => y.id === x.id)?.position !== x.position);
+    setSections(ordered.map((x, i) => ({ ...x, position: i })));
+    const results = await Promise.all(
+      changed.map((x) => getDb().from('drink_sections').update({ position: x.position }).eq('id', x.id)),
+    );
+    const failed = results.find((r) => r.error);
+    if (failed) {
+      setError(failed.error!.message);
+      load();
+    }
+  }
+
+  async function patchSection(id: string, change: Partial<SectionRow>) {
+    setSections((prev) => prev.map((x) => (x.id === id ? { ...x, ...change } : x)));
+    const { error: err } = await getDb().from('drink_sections').update(change).eq('id', id);
+    if (err) {
+      setError(err.message);
+      load();
+    }
+  }
+
+  /** A new section goes to the foot of the list; move it from there. */
+  async function addSection(e: React.FormEvent) {
+    e.preventDefault();
+    const title = newSection.trim();
+    const id = sectionSlug(title);
+    if (!id) return;
+    if (sections.some((x) => x.id === id || x.title.toLowerCase() === title.toLowerCase())) {
+      return setError(`There is already a section "${title}".`);
+    }
+    const position = Math.max(-1, ...sections.map((x) => x.position)) + 1;
+    const { error: err } = await getDb().from('drink_sections').insert({ id, title, position });
+    if (err) return setError(err.message);
+    setError(null);
+    setNewSection('');
+    setPickedSection(id);
+    load();
+  }
+
+  /** Removes an empty section. One with drinks in it, hidden ones too, cannot go. */
+  async function removeSection(section: SectionRow) {
+    if (rows.some((r) => r.section_id === section.id)) {
+      return setError(`Move or delete the drinks in "${section.title}" first (hidden ones too).`);
+    }
+    if (!confirm(`Remove the section "${section.title}"?`)) return;
+    const { error: err } = await getDb().from('drink_sections').delete().eq('id', section.id);
+    if (err) setError(err.message);
+    else setPickedSection('');
+    load();
+  }
+
+  /** Into another section: lands at the foot of it. */
+  function changeSection(row: Row, sectionId: string) {
+    if (sectionId === row.section_id) return;
+    const last = rows
+      .filter((r) => r.section_id === sectionId)
+      .reduce((max, r) => Math.max(max, r.position), -1);
+    const position = last + 1;
+    optimistic(row.id, { section_id: sectionId, position }, async () => {
+      const { error: err } = await getDb().from('drinks').update({ section_id: sectionId, position }).eq('id', row.id);
+      if (err) throw err;
+    });
+  }
+
+  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">Loading the bar list…</p>;
+
+  const needle = query.trim().toLowerCase();
+  const matches = (r: Row) => !needle || `${r.name} ${r.note ?? ''}`.toLowerCase().includes(needle);
+  const onList = rows.filter((r) => r.on_menu !== false);
+  const soldCount = onList.filter((r) => r.sold_out).length;
+
+  function remove(row: Row) {
+    if (!confirm(`Delete ${row.name} for good? "Off the menu" keeps it for later.`)) return;
+    setRows((p) => p.filter((r) => r.id !== row.id));
+    setOpen(null);
+    deleteDrink(getDb(), row.id).catch(load);
+  }
+
+  return (
+    <main className="admin-main">
+      <PageHead
+        title="Bar list"
+        intro={
+          <>
+            {onList.length} drinks{soldCount > 0 && <>, {soldCount} sold out</>}. Tap Sold out when one runs out, or tap a
+            drink to change it.
+          </>
+        }
+        more="Changes are live on the website the moment you make them. Off the menu hides a drink from the website and keeps it folded under its section, ready to come back. Edit sections to add, rename or reorder the headings."
+      />
+
+      {error && (
+        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search drinks…"
+          aria-label="Search the bar list"
+          className="field min-h-12 min-w-0 flex-[1_1_16rem]"
+        />
+        <button
+          onClick={() => setEditingSections(!editingSections)}
+          aria-expanded={editingSections}
+          className="btn btn-quiet min-h-12 px-4"
+        >
+          {editingSections ? 'Close sections' : 'Edit sections'}
+        </button>
+      </div>
+
+      {editingSections && (() => {
+        const ordered = [...sections].sort((a, b) => a.position - b.position);
+        const idx = ordered.findIndex((x) => x.id === pickedSection);
+        const x = idx >= 0 ? ordered[idx] : null;
+        const count = x ? rows.filter((r) => r.section_id === x.id && r.on_menu !== false).length : 0;
+        const hidden = x ? rows.filter((r) => r.section_id === x.id && r.on_menu === false).length : 0;
+        const setLocal = (change: Partial<SectionRow>) =>
+          setSections((p) => p.map((y) => (x && y.id === x.id ? { ...y, ...change } : y)));
+        return (
+          <div className="card mt-4 grid gap-3 p-4">
+            <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
+              The headings of the bar list, in the order the website shows them. To move a drink to another section,
+              open the drink.
+            </p>
+            <Field label="Section">
+              <select value={pickedSection} onChange={(e) => setPickedSection(e.target.value)} className="field min-h-11">
+                <option value="">Choose a section…</option>
+                {sectionsEditable && <option value={NEW_SECTION}>+ Add a section</option>}
+                {ordered.map((s, i) => (
+                  <option key={s.id} value={s.id}>
+                    {i + 1}. {s.title}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {pickedSection === NEW_SECTION && (
+              <form onSubmit={addSection} className="flex flex-wrap items-end gap-2">
+                <Field label="New section" className="min-w-48 flex-1">
+                  <input value={newSection} onChange={(e) => setNewSection(e.target.value)} placeholder="e.g. Hot drinks" autoFocus className="field min-h-11" />
+                </Field>
+                <button type="submit" className="btn btn-primary min-h-11 px-4">Add section</button>
+              </form>
+            )}
+            {x && (
+              <>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <Field label="English">
+                    <input value={x.title} onChange={(e) => setLocal({ title: e.target.value })} onBlur={(e) => patchSection(x.id, { title: e.target.value.trim() || x.id })} className="field min-h-11" />
+                  </Field>
+                  {sectionsEditable && (
+                    <>
+                      <Field label="Dutch">
+                        <input value={x.title_nl ?? ''} onChange={(e) => setLocal({ title_nl: e.target.value })} onBlur={(e) => patchSection(x.id, { title_nl: e.target.value.trim() || null })} className="field min-h-11" />
+                      </Field>
+                      <Field label="French">
+                        <input value={x.title_fr ?? ''} onChange={(e) => setLocal({ title_fr: e.target.value })} onBlur={(e) => patchSection(x.id, { title_fr: e.target.value.trim() || null })} className="field min-h-11" />
+                      </Field>
+                    </>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">
+                    {count} on the list{hidden > 0 ? `, ${hidden} off the menu` : ''}
+                    {count === 0 ? ' (hidden on the website until it has a drink)' : ''}
+                  </span>
+                  <button onClick={() => moveSection(x, -1)} disabled={idx === 0} className="btn btn-quiet min-h-11 px-3">↑ Earlier</button>
+                  <button onClick={() => moveSection(x, 1)} disabled={idx === ordered.length - 1} className="btn btn-quiet min-h-11 px-3">↓ Later</button>
+                  {sectionsEditable && (
+                    <button onClick={() => removeSection(x)} className="btn btn-quiet min-h-11 px-3 text-[var(--danger)]">Delete section</button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })()}
+
+      {sections.map((section) => {
+        const all = rows.filter((r) => r.section_id === section.id && r.on_menu !== false);
+        const items = all.filter(matches);
+        const offMenu = rows.filter((r) => r.section_id === section.id && r.on_menu === false && matches(r));
+        if (needle && items.length === 0 && offMenu.length === 0) return null;
+        return (
+          <section key={section.id} className="mt-8">
+            <h2 className="block-title">{section.title}</h2>
+            <ul className="card mt-2 divide-y divide-[var(--surface-edge)] overflow-hidden">
+              {items.map((row) => {
+                const i = all.findIndex((r) => r.id === row.id);
+                const isOpen = open === row.id;
+                const k = `${row.id}-${row.position}`;
+                return (
+                  <li key={row.id} className={isOpen ? 'bg-[color-mix(in_oklab,var(--text)_3%,transparent)]' : ''}>
+                    <div className="flex items-center gap-3 px-4 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setOpen(isOpen ? null : row.id)}
+                        aria-expanded={isOpen}
+                        className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left ${row.sold_out ? 'opacity-70' : ''}`}
+                      >
+                        <StatusDot status={row.sold_out ? 'sold' : 'on'} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[var(--fs-emphasis)] font-semibold leading-snug">{row.name}</span>
+                          {row.note && <span className="block truncate text-[var(--fs-label)] text-[var(--text-muted)]">{row.note}</span>}
+                        </span>
+                        <span className="shrink-0 text-[var(--fs-emphasis)] font-bold tabular-nums">{euro(row.price)}</span>
+                      </button>
+                      <SoldOutButton
+                        soldOut={row.sold_out}
+                        name={row.name}
+                        onToggle={() => optimistic(row.id, { sold_out: !row.sold_out }, () => setDrinkSoldOut(getDb(), row.id, !row.sold_out))}
+                      />
+                    </div>
+
+                    {isOpen && (
+                      <div className="grid gap-3 border-t border-[var(--surface-edge)] px-4 pb-4 pt-3">
+                        <div className="flex justify-end"><SavedTick shown={saved} /></div>
+                        <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
+                          <Field label="Name">
+                            <input key={k + 'n'} defaultValue={row.name} onBlur={(e) => e.target.value.trim() !== row.name && optimistic(row.id, { name: e.target.value.trim() }, () => updateDrink(getDb(), row.id, { name: e.target.value.trim() }))} className="field min-h-11" />
+                          </Field>
+                          <Field label="Note (region, grapes, what's in it)">
+                            <input key={k + 'o'} defaultValue={row.note ?? ''} onBlur={(e) => e.target.value.trim() !== (row.note ?? '') && optimistic(row.id, { note: e.target.value.trim() }, () => updateDrink(getDb(), row.id, { note: e.target.value.trim() }))} className="field min-h-11" />
+                          </Field>
+                          <Field label="Price €">
+                            <input
+                              key={k + 'p' + row.price}
+                              defaultValue={priceInput(row.price)}
+                              inputMode="decimal"
+                              onBlur={(e) => {
+                                const price = parseEuro(e.target.value);
+                                if (Number.isNaN(price)) return setError('That price is not a number.');
+                                if (price !== row.price) optimistic(row.id, { price }, () => updateDrink(getDb(), row.id, { price }));
+                              }}
+                              className="field min-h-11 tabular-nums"
+                            />
+                          </Field>
+                        </div>
+                        <Field label="Section">
+                          <select value={row.section_id} onChange={(e) => changeSection(row, e.target.value)} className="field min-h-11 sm:w-auto">
+                            {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                          </select>
+                        </Field>
+                        <div className="flex flex-wrap gap-2">
+                          <button onClick={() => move(row, all, -1)} disabled={i === 0} className="btn btn-quiet min-h-11 px-4">↑ Move up</button>
+                          <button onClick={() => move(row, all, 1)} disabled={i === all.length - 1} className="btn btn-quiet min-h-11 px-4">↓ Move down</button>
+                          <button
+                            onClick={() => {
+                              setOpen(null);
+                              optimistic(row.id, { on_menu: false }, () => setOnMenu(getDb(), 'drinks', row.id, false));
+                            }}
+                            title="Hidden from the website, kept below this section"
+                            className="btn btn-quiet min-h-11 px-4"
+                          >
+                            Off the menu
+                          </button>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-[var(--surface-edge)] pt-3">
+                          <button onClick={() => setOpen(null)} className="btn btn-quiet min-h-11 px-4">Done</button>
+                          <button onClick={() => remove(row)} className="btn btn-quiet min-h-11 px-4 text-[var(--danger)]">Delete drink</button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+
+              {!needle && (adding === section.id ? (
+                <li className="grid gap-3 p-4 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
+                  <Field label="Name">
+                    <input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Producer - cuvée" className="field min-h-11" />
+                  </Field>
+                  <Field label="Note">
+                    <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Region, grapes" className="field min-h-11" />
+                  </Field>
+                  <Field label="Price €">
+                    <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />
+                  </Field>
+                  <div className="flex gap-2">
+                    <button onClick={() => add(section.id)} className="btn btn-primary min-h-11 px-4">Add</button>
+                    <button onClick={() => { setAdding(null); setDraft(BLANK); }} className="btn btn-quiet min-h-11 px-4">Cancel</button>
+                  </div>
+                </li>
+              ) : (
+                <li className="p-3">
+                  <button onClick={() => setAdding(section.id)} className="btn btn-quiet min-h-11 w-full">
+                    + Add to {section.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <OffMenuList
+              items={offMenu.map((r) => ({ id: r.id, name: r.name, detail: r.note, price: r.price }))}
+              onRestore={(id) => optimistic(id, { on_menu: true }, () => setOnMenu(getDb(), 'drinks', id, true))}
+            />
+          </section>
+        );
+      })}
+
+      {needle && !rows.some(matches) && (
+        <p className="mt-6 text-[var(--fs-body)] text-[var(--text-muted)]">No drink matches that search.</p>
+      )}
+    </main>
+  );
+}

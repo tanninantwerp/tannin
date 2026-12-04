@@ -38,7 +38,7 @@ const BLANK = {
   permissions: ['sold_out', 'bookings'] as Permission[],
 };
 
-export function StaffEditor() {
+export function StaffEditor({ title = 'Who can get in' }: { title?: string } = {}) {
   const [staff, setStaff] = useState<StaffRow[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -221,7 +221,7 @@ export function StaffEditor() {
 
   return (
     <main className="admin-main">
-      <h1 className="page-title">Who can get in</h1>
+      <h1 className="page-title">{title}</h1>
       <p className="page-dek">
         Only people with the People box ticked see this page. Every box is enforced by the database, so once you press Save
         below, unticking one actually removes that access - it does not just hide the buttons.
