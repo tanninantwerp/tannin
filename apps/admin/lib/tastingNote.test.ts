@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { buildMessages, cleanNote, searchQuery, suggestNote } from './tastingNote';
+
+const wine = { producer: 'Domaine Foo', name: 'Les Bar', vintage: 2021, colour: 'red', country: 'France', region: 'Jura' };
+
+describe('tasting note suggestion', () => {
+  it('searches producer, wine and vintage', () => {
+    expect(searchQuery(wine)).toBe('Domaine Foo Les Bar 2021 wine tasting notes');
+    expect(searchQuery({ producer: 'A', name: 'B' })).toBe('A B wine tasting notes');
+  });
+
+  it('gives the model the wine and its sources', () => {
+    const m = buildMessages(wine, [{ title: 'T', url: 'https://x.test', content: 'Cherry and spice.' }]);
+    expect(m[1]!.content).toContain("Domaine Foo 'Les Bar', vintage 2021, red wine, from Jura, France");
+    expect(m[1]!.content).toContain('Cherry and spice.');
+  });
+
+  it('cleans the answer and spots "nothing found"', () => {
+    expect(cleanNote('Tasting note: "Bright cherry,\n fine tannins."')).toBe('Bright cherry, fine tannins.');
+    expect(cleanNote('NOT_FOUND')).toBeNull();
+    expect(cleanNote('  ')).toBeNull();
+  });
+
+  it('says when it is not set up', async () => {
+    expect(await suggestNote(wine, {})).toEqual({ ok: false, error: 'Tasting note suggestions are not set up yet (TAVILY_API_KEY).' });
+    expect(await suggestNote({ producer: '', name: '' }, { tavilyKey: 'k' })).toMatchObject({ ok: false });
+  });
+});
