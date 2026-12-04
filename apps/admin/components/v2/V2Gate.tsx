@@ -238,7 +238,7 @@ export function V2Gate({
               aria-hidden="true"
               onClick={() => document.getElementById('password')?.focus()}
             >
-              {Array.from({ length: Math.max(5, password.length) }, (_, i) => (
+              {Array.from({ length: Math.max(6, password.length) }, (_, i) => (
                 <span key={i} className={`pin-dot ${i < password.length ? 'is-filled' : ''}`} />
               ))}
             </div>
@@ -273,12 +273,6 @@ export function V2Gate({
                 {error}
               </p>
             )}
-            <p className="mt-5 text-center text-[var(--fs-label)] text-[var(--text-muted)]">
-              Need the old admin?{' '}
-              <Link href="/old" className="underline">
-                Open the old admin
-              </Link>
-            </p>
           </form>
         </div>
       </main>
