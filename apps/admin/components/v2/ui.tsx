@@ -156,3 +156,13 @@ export function glassNote(w: { region?: string | null; country?: string | null; 
 export function grapeList(raw: string): string[] {
   return raw.split(/[,;/]/).map((g) => g.trim()).filter(Boolean);
 }
+
+/** Wine colours, in the order the cellar list runs. */
+export const WINE_COLOURS = [
+  { key: 'sparkling', label: 'Sparkling' },
+  { key: 'white', label: 'White' },
+  { key: 'orange', label: 'Orange' },
+  { key: 'rose', label: 'Rosé' },
+  { key: 'red', label: 'Red' },
+  { key: 'sweet', label: 'Sweet' },
+] as const;
