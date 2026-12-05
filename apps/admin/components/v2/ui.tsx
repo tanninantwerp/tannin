@@ -141,3 +141,18 @@ export function PageHead({ title, intro, more }: { title: string; intro?: React.
     </header>
   );
 }
+
+/**
+ * The note line of a wine by the glass, built from the bottle's facts:
+ * "Jura, France · Chardonnay, Savagnin · 2022". Empty parts are left out.
+ */
+export function glassNote(w: { region?: string | null; country?: string | null; grapes?: string | readonly string[] | null; vintage?: string | number | null }): string {
+  const place = [w.region, w.country].map((x) => (x ?? '').trim()).filter(Boolean).join(', ');
+  const grapes = (Array.isArray(w.grapes) ? w.grapes.join(', ') : String(w.grapes ?? '')).trim();
+  return [place, grapes, String(w.vintage ?? '').trim()].filter(Boolean).join(' · ');
+}
+
+/** "Chardonnay, Savagnin" as the list the database keeps. */
+export function grapeList(raw: string): string[] {
+  return raw.split(/[,;/]/).map((g) => g.trim()).filter(Boolean);
+}

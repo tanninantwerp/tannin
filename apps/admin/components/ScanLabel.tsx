@@ -37,6 +37,7 @@ const LABELS: Record<keyof LabelFields, string> = {
   colour: 'colour',
   country: 'country',
   region: 'region',
+  grapes: 'grapes',
   tastingNote: 'tasting note',
 };
 
