@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 /**
  * The migrations, run against a real Postgres.
@@ -1763,7 +1763,21 @@ describe('site texts and pages (0055)', () => {
   });
 });
 
+/*
+ * Since 0065 a change made straight in the database is not logged, so the
+ * change log tests write as the server (service role), like the apps do.
+ */
+async function asServer() {
+  await db.query(`select set_config('request.jwt.claims', '{"role":"service_role"}', false), set_config('request.headers', '', false)`);
+}
+async function asDatabase() {
+  await db.query(`select set_config('request.jwt.claims', '', false), set_config('request.headers', '', false)`);
+}
+
 describe('change log (0057)', () => {
+  beforeEach(asServer);
+  afterEach(asDatabase);
+
   it('logs an added, changed and deleted row, with only the fields that changed', async () => {
     await db.exec(`insert into site_texts (key, value) values ('log.test', '{"en":"One"}')`);
     await db.exec(`update site_texts set value = '{"en":"Two"}' where key = 'log.test'`);
@@ -1774,7 +1788,7 @@ describe('change log (0057)', () => {
     expect(rows.map((r) => r.action)).toEqual(['insert', 'update', 'delete']);
     expect(Object.keys(rows[1].changes)).toEqual(['value']);
     expect(rows[1].changes.value).toEqual([{ en: 'One' }, { en: 'Two' }]);
-    expect(rows[0].actor_kind).toBe('database');
+    expect(rows[0].actor_kind).toBe('server');
   });
 
   it('skips a save that changed nothing', async () => {
@@ -1824,12 +1838,50 @@ describe('change log (0057)', () => {
 });
 
 describe('erasing from the change log (0058)', () => {
+  beforeEach(asServer);
+  afterEach(asDatabase);
+
   it('hides an entry and leaves the record in place', async () => {
     await db.exec(`insert into site_texts (key, value) values ('log.erase', '{"en":"x"}')`);
     const { rows } = await db.query<{ id: number }>(`select id from audit_log where record_id = 'log.erase'`);
     await db.query(`update audit_log set hidden_at = now() where id = $1`, [rows[0].id]);
     const after = await db.query<{ n: number }>(`select count(*)::int as n from audit_log where id = $1 and hidden_at is not null`, [rows[0].id]);
     expect(after.rows[0].n).toBe(1);
+  });
+});
+
+describe('no change log for changes made straight in the database (0065)', () => {
+  it('skips a SQL editor change, drops the old ones, keeps PIN changes, and can run again', async () => {
+    await asDatabase();
+    const before = await db.query<{ n: number }>(`select count(*)::int as n from audit_log`);
+    await db.exec(`insert into site_texts (key, value) values ('log.sql', '{"en":"x"}')`);
+    await db.exec(`update site_texts set value = '{"en":"y"}' where key = 'log.sql'`);
+    await db.exec(`delete from site_texts where key = 'log.sql'`);
+    const after = await db.query<{ n: number }>(`select count(*)::int as n from audit_log`);
+    expect(after.rows[0].n).toBe(before.rows[0].n);
+
+    // Entries from before 0065: the database ones go, a PIN change stays.
+    await db.exec(`
+      insert into audit_log (actor, actor_kind, table_name, action) values
+        ('postgres', 'database', 'wines', 'update'),
+        ('auth', 'database', 'auth.users', 'pin'),
+        ('website', 'website', 'bookings', 'insert');
+    `);
+    const sql = readFileSync(join(DIR, '0065_audit_log_skip_database.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const { rows } = await db.query(`select actor, action from audit_log where actor_kind = 'database' or actor = 'website' order by id`);
+    expect(rows).toContainEqual({ actor: 'auth', action: 'pin' });
+    expect(rows).toContainEqual({ actor: 'website', action: 'insert' });
+    expect(rows).not.toContainEqual({ actor: 'postgres', action: 'update' });
+
+    // The apps are still logged.
+    await asServer();
+    await db.exec(`insert into site_texts (key, value) values ('log.app', '{"en":"x"}')`);
+    const app = await db.query(`select actor_kind from audit_log where record_id = 'log.app'`);
+    expect(app.rows).toEqual([{ actor_kind: 'server' }]);
+    await asDatabase();
+    await db.exec(`delete from site_texts where key = 'log.app'`);
   });
 });
 
