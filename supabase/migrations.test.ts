@@ -1857,3 +1857,17 @@ describe('bar sections staff add themselves (0061)', () => {
     await db.exec(`delete from drinks; delete from drink_sections; delete from site_texts where key = 'drinks.sections.beer';`);
   });
 });
+
+describe('tasting note on a drink (0062)', () => {
+  it('adds an optional tasting note and can run again', async () => {
+    await db.exec(readFileSync(join(DIR, '0062_drink_tasting_note.sql'), 'utf8'));
+    await db.exec(`
+      insert into drink_sections (id, title, position) values ('white', 'White', 0);
+      insert into drinks (section_id, name, price, tasting_note) values ('white', 'Dom. X - Y', 8, 'Light body. Citrus.');
+      insert into drinks (section_id, name, price) values ('white', 'Dom. X - Z', 9);
+    `);
+    const { rows } = await db.query(`select tasting_note from drinks order by price`);
+    expect(rows).toEqual([{ tasting_note: 'Light body. Citrus.' }, { tasting_note: null }]);
+    await db.exec(`delete from drinks; delete from drink_sections;`);
+  });
+});

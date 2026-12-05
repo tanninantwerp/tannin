@@ -20,6 +20,8 @@ export interface DrinkInput {
   note?: string;
   price: number;
   soldOut?: boolean;
+  /** Wines by the glass only (migration 0062). Left out of the write when empty. */
+  tastingNote?: string;
 }
 
 export interface DrinkRow extends DrinkInput {
@@ -46,6 +48,7 @@ export async function createDrink(db: SupabaseClient, input: DrinkInput): Promis
       note: input.note ?? null,
       price: input.price,
       sold_out: input.soldOut ?? false,
+      ...(input.tastingNote ? { tasting_note: input.tastingNote } : {}),
       position: (last?.position ?? -1) + 1,
     })
     .select('id')
@@ -66,6 +69,7 @@ export async function updateDrink(
   if (patch.note !== undefined) row.note = patch.note || null;
   if (patch.price !== undefined) row.price = patch.price;
   if (patch.soldOut !== undefined) row.sold_out = patch.soldOut;
+  if (patch.tastingNote !== undefined) row.tasting_note = patch.tastingNote || null;
 
   if (Object.keys(row).length === 0) return;
 
