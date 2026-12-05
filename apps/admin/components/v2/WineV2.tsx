@@ -396,6 +396,16 @@ export function WineV2() {
         price: wine.glass,
         // The bottle's tasting note goes with it; the section stays by colour.
         ...(wine.tasting_note ? { tastingNote: wine.tasting_note } : {}),
+        // And the bottle facts themselves, so the glass shows the same fields.
+        wine: {
+          producer: wine.producer,
+          wineName: wine.name,
+          colour: wine.colour,
+          country: wine.country || null,
+          region: wine.region || null,
+          grapes: wine.grapes ?? [],
+          vintage: wine.vintage ?? null,
+        },
       });
       setAddedToBar((prev) => new Set(prev).add(wine.id));
     } catch (e) {
