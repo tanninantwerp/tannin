@@ -77,6 +77,7 @@
 --   0060_wine_section_page_breaks.sql
 --   0061_bar_sections.sql
 --   0062_drink_tasting_note.sql
+--   0063_new_bar_sections_are_wine.sql
 --   seed.sql
 
 
@@ -6231,6 +6232,19 @@ where s.id = d.id;
 -- everything else on the bar list.
 
 alter table drinks add column if not exists tasting_note text;
+
+-- ╭─ 0063_new_bar_sections_are_wine.sql ──────────────────────────────────────
+
+-- Bar sections staff added themselves are wine by the glass (Sacha,
+-- 2026-12-05). The admin now adds new sections that way; this fixes the ones
+-- added before it (Coravin), so adding to them offers Scan the label and a
+-- tasting note and they show on the website's By the glass tab. The original
+-- fourteen sections keep what they had. Safe to run again.
+
+update drink_sections set is_wine = true
+ where not is_wine
+   and id not in ('sparkling', 'rose', 'orange', 'white', 'chilled-red', 'red',
+                  'beer', 'cocktails', 'skinny', 'sober', 'gin', 'digestives', 'spirits', 'soft');
 
 -- ╭─ seed.sql ───────────────────────────────────────────────────────────────
 
