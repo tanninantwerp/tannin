@@ -1871,3 +1871,15 @@ describe('tasting note on a drink (0062)', () => {
     await db.exec(`delete from drinks; delete from drink_sections;`);
   });
 });
+
+describe('bar sections staff added are wine by the glass (0063)', () => {
+  it('marks only the added sections, and can run again', async () => {
+    await db.exec(`insert into drink_sections (id, title, position) values ('beer', 'Beers', 0), ('coravin', 'Coravin', 1)`);
+    const sql = readFileSync(join(DIR, '0063_new_bar_sections_are_wine.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const { rows } = await db.query(`select id, is_wine from drink_sections order by position`);
+    expect(rows).toEqual([{ id: 'beer', is_wine: false }, { id: 'coravin', is_wine: true }]);
+    await db.exec(`delete from drink_sections;`);
+  });
+});

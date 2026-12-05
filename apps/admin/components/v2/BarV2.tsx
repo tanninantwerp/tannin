@@ -226,7 +226,8 @@ export function BarV2() {
       return setError(`There is already a section "${title}".`);
     }
     const position = Math.max(-1, ...sections.map((x) => x.position)) + 1;
-    const { error: err } = await getDb().from('drink_sections').insert({ id, title, position });
+    // New sections are wine by the glass (Sacha, 2026-12-05): label scan, tasting note, By the glass tab.
+    const { error: err } = await getDb().from('drink_sections').insert({ id, title, position, is_wine: true });
     if (err) return setError(err.message);
     setError(null);
     setNewSection('');
@@ -322,7 +323,8 @@ export function BarV2() {
           <div className="card mt-4 grid gap-3 p-4">
             <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
               The headings of the bar list, in the order the website shows them. To move a drink to another section,
-              open the drink.
+              open the drink. A new section is a wine-by-the-glass section: it shows on the website&apos;s By the glass
+              tab, and adding to it offers Scan the label and a tasting note.
             </p>
             <Field label="Section">
               <select value={pickedSection} onChange={(e) => setPickedSection(e.target.value)} className="field min-h-11">
