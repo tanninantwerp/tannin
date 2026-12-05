@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-05 01:00 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-05 16:50 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -20,6 +20,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
 ## Done (newest first)
+- **Add a wine per section + Add sheet (merged 2026-12-05, admin NOT deployed yet):** https://github.com/tanninantwerp/tannin/pull/57. Each section heading in Admin > Wine has '+ Add a wine', which opens the form filled in for that section (section, its usual colour, its country when all bottles share one). The Add form is a sheet over the list: one centred column on iPad and desktop, full screen on phone.
 - **Sign-in tidy (merged 2026-12-05, admin NOT deployed yet):** https://github.com/tanninantwerp/tannin/pull/55. No 'old admin' link on the sign-in page (still on the home page foot and at /old); the PIN shows 6 dots.
 - **New admin becomes the main admin (LIVE: admin deployed 2026-12-05 00:25 CET):** https://github.com/tanninantwerp/tannin/pull/54. The v2 admin moves to https://admin.ta-nnin.be/ and the original admin to https://admin.ta-nnin.be/old. Old links redirect (/v2/* to /*, /menu to /food, /staff to /people, /closures to /hours, booking screens to /old/...). Print sheets stay at /print/food, /print/night, /print/wine. No migration.
 - **Scan the label (LIVE: admin deployed 2026-12-04 23:30 CET):** https://github.com/tanninantwerp/tannin/pull/51. Follow-up https://github.com/tanninantwerp/tannin/pull/52 (LIVE 2026-12-05 00:10 CET) adds 'Add the back label': fills only empty fields and writes the tasting note from what the back label says about taste. 'Scan the label' at the top of Add a wine in Admin > Wine (old admin and /v2): take or pick a label photo and Workers AI fills in producer, wine, year, colour, country and region. Price is never read; nothing is saved until 'Add to the list'. Needs the `drinks` permission. No migration, no new secret. Screenshots: project files `label-scan/`.
@@ -54,7 +55,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 
 ## Needs Sacha
 0. **Voucher reset:** you want all voucher purchases deleted and numbering restarted at 10000. Check, then run, project file `gift-vouchers/reset-vouchers.sql` in the live Supabase SQL editor. Not run yet.
-0. **Deploy web + admin** from current main: web ships the same menu on every page (https://github.com/tanninantwerp/tannin/pull/44); admin ships the sign-in tidy (https://github.com/tanninantwerp/tannin/pull/55) and, if not yet live, Suggest a tasting note (https://github.com/tanninantwerp/tannin/pull/48; first run `wrangler secret put TAVILY_API_KEY --name tannin-admin`) and the bar Sections editor (https://github.com/tanninantwerp/tannin/pull/40) if not already deployed.
+0. **Deploy web + admin** from current main: web ships the same menu on every page (https://github.com/tanninantwerp/tannin/pull/44); admin ships add a wine per section (https://github.com/tanninantwerp/tannin/pull/57), the sign-in tidy (https://github.com/tanninantwerp/tannin/pull/55) if not yet live and, if not yet live, Suggest a tasting note (https://github.com/tanninantwerp/tannin/pull/48; first run `wrangler secret put TAVILY_API_KEY --name tannin-admin`) and the bar Sections editor (https://github.com/tanninantwerp/tannin/pull/40) if not already deployed.
 1. Try the new things signed in: the Logs tile, the Last bottle button, and printing one page of the wine list on the iPad.
 2. **Lightspeed:** ask Tawat to ask the Lightspeed account manager about custom API access, its cost, and whether a move to K-Series is planned. Add an "Online gift voucher" payment type in Lightspeed so staff can close bills paid with an online voucher.
 3. Try a PIN change at https://admin.ta-nnin.be/account with a user without People rights.
