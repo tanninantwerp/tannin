@@ -322,7 +322,8 @@ export function BarV2() {
           <div className="card mt-4 grid gap-3 p-4">
             <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
               The headings of the bar list, in the order the website shows them. To move a drink to another section,
-              open the drink.
+              open the drink. Tick <b>Wine by the glass</b> on a wine section: it then shows on the website&apos;s By the
+              glass tab, and adding to it offers Scan the label and a tasting note.
             </p>
             <Field label="Section">
               <select value={pickedSection} onChange={(e) => setPickedSection(e.target.value)} className="field min-h-11">
@@ -365,6 +366,15 @@ export function BarV2() {
                     {count} on the list{hidden > 0 ? `, ${hidden} off the menu` : ''}
                     {count === 0 ? ' (hidden on the website until it has a drink)' : ''}
                   </span>
+                  <label className="flex min-h-11 items-center gap-2 text-[var(--fs-body)]" title="Wine sections show on the website's By the glass tab, and adding to them offers Scan the label and a tasting note">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      checked={!!x.is_wine}
+                      onChange={(e) => patchSection(x.id, { is_wine: e.target.checked })}
+                    />
+                    Wine by the glass
+                  </label>
                   <button onClick={() => moveSection(x, -1)} disabled={idx === 0} className="btn btn-quiet min-h-11 px-3">↑ Earlier</button>
                   <button onClick={() => moveSection(x, 1)} disabled={idx === ordered.length - 1} className="btn btn-quiet min-h-11 px-3">↓ Later</button>
                   {sectionsEditable && (
