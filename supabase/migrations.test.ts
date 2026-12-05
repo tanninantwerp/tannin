@@ -1883,3 +1883,29 @@ describe('bar sections staff added are wine by the glass (0063)', () => {
     await db.exec(`delete from drink_sections;`);
   });
 });
+
+describe('wine fields on drinks (0064)', () => {
+  it('fills glass wines from name and note, leaves the rest, and can run again', async () => {
+    await db.exec(`
+      insert into drink_sections (id, title, position, is_wine) values ('red', 'Red', 0, true), ('beer', 'Beers', 1, false);
+      insert into drinks (section_id, name, note, price) values
+        ('red', 'Dom. Machard - Pinot Noir', 'Burgundy, France · Pinot Noir, Gamay · 2021', 11),
+        ('red', 'House red', 'Sicily', 6),
+        ('red', '2024 Dom. A - Rosso', 'Etna, Italy', 9),
+        ('beer', 'Duvel - Blond', 'Belgium', 5);
+    `);
+    const sql = readFileSync(join(DIR, '0064_drink_wine_fields.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const { rows } = await db.query(
+      `select name, producer, wine_name, colour, country, region, grapes, vintage from drinks order by price desc`,
+    );
+    expect(rows).toEqual([
+      { name: 'Dom. Machard - Pinot Noir', producer: 'Dom. Machard', wine_name: 'Pinot Noir', colour: 'red', country: 'France', region: 'Burgundy', grapes: ['Pinot Noir', 'Gamay'], vintage: 2021 },
+      { name: '2024 Dom. A - Rosso', producer: 'Dom. A', wine_name: 'Rosso', colour: 'red', country: 'Italy', region: 'Etna', grapes: [], vintage: 2024 },
+      { name: 'House red', producer: '', wine_name: 'House red', colour: 'red', country: 'Sicily', region: null, grapes: [], vintage: null },
+      { name: 'Duvel - Blond', producer: null, wine_name: null, colour: null, country: null, region: null, grapes: [], vintage: null },
+    ]);
+    await db.exec(`delete from drinks; delete from drink_sections;`);
+  });
+});

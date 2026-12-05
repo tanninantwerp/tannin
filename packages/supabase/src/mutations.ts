@@ -22,6 +22,31 @@ export interface DrinkInput {
   soldOut?: boolean;
   /** Wines by the glass only (migration 0062). Left out of the write when empty. */
   tastingNote?: string;
+  /** Wines by the glass only (migration 0064): the same facts as a bottle. */
+  wine?: DrinkWine;
+}
+
+/** A glass wine's bottle facts. Name and note are still built from these by the caller. */
+export interface DrinkWine {
+  producer: string;
+  wineName: string;
+  colour: string | null;
+  country: string | null;
+  region: string | null;
+  grapes: string[];
+  vintage: number | null;
+}
+
+function wineColumns(w: DrinkWine) {
+  return {
+    producer: w.producer,
+    wine_name: w.wineName,
+    colour: w.colour || null,
+    country: w.country || null,
+    region: w.region || null,
+    grapes: w.grapes,
+    vintage: w.vintage,
+  };
 }
 
 export interface DrinkRow extends DrinkInput {
@@ -49,6 +74,7 @@ export async function createDrink(db: SupabaseClient, input: DrinkInput): Promis
       price: input.price,
       sold_out: input.soldOut ?? false,
       ...(input.tastingNote ? { tasting_note: input.tastingNote } : {}),
+      ...(input.wine ? wineColumns(input.wine) : {}),
       position: (last?.position ?? -1) + 1,
     })
     .select('id')
@@ -70,6 +96,7 @@ export async function updateDrink(
   if (patch.price !== undefined) row.price = patch.price;
   if (patch.soldOut !== undefined) row.sold_out = patch.soldOut;
   if (patch.tastingNote !== undefined) row.tasting_note = patch.tastingNote || null;
+  if (patch.wine !== undefined) Object.assign(row, wineColumns(patch.wine));
 
   if (Object.keys(row).length === 0) return;
 

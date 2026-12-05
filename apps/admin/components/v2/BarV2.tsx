@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink } from '@tannin/supabase';
+import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink, type DrinkWine } from '@tannin/supabase';
 import { sectionSlug, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { ScanLabel } from '@/components/ScanLabel';
 import { SuggestNote } from '@/components/SuggestNote';
 import { applyLabel, type LabelFields, type LabelSide } from '@/lib/labelScan';
 import { OffMenuList } from '../OffMenuList';
-import { euro, Field, glassNote, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved } from './ui';
+import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
 
 interface Row {
   id: string;
@@ -20,7 +20,57 @@ interface Row {
   on_menu?: boolean;
   /** Wines by the glass (migration 0062). */
   tasting_note?: string | null;
+  /** A glass wine's bottle facts (migration 0064). */
+  producer?: string | null;
+  wine_name?: string | null;
+  colour?: string | null;
+  country?: string | null;
+  region?: string | null;
+  grapes?: string[] | null;
+  vintage?: number | null;
   position: number;
+}
+
+/** A glass wine's facts as the form edits them: all text. */
+interface WineEdit {
+  producer: string;
+  name: string;
+  colour: string;
+  country: string;
+  region: string;
+  grapes: string;
+  vintage: string;
+}
+
+function rowWine(r: Row): WineEdit {
+  const fallback = wineOf(r.name, r.note);
+  return {
+    producer: r.producer ?? fallback.producer,
+    name: r.wine_name ?? fallback.name,
+    colour: r.colour ?? '',
+    country: r.country ?? '',
+    region: r.region ?? '',
+    grapes: (r.grapes ?? []).join(', '),
+    vintage: r.vintage == null ? '' : String(r.vintage),
+  };
+}
+
+function toDrinkWine(w: WineEdit): DrinkWine {
+  const year = parseInt(w.vintage, 10);
+  return {
+    producer: w.producer.trim(),
+    wineName: w.name.trim(),
+    colour: w.colour || null,
+    country: w.country.trim() || null,
+    region: w.region.trim() || null,
+    grapes: grapeList(w.grapes),
+    vintage: Number.isNaN(year) ? null : year,
+  };
+}
+
+/** "Producer - Wine", the name the website shows. */
+function glassName(w: WineEdit): string {
+  return [w.producer.trim(), w.name.trim()].filter(Boolean).join(' - ');
 }
 
 /**
@@ -166,9 +216,12 @@ export function BarV2() {
 
   async function add(sectionId: DrinkCategory) {
     const price = Number(draft.price.replace(',', '.'));
-    if (!draft.name.trim() || Number.isNaN(price)) return;
-    // "+ New section" in the form: make it first, then add the drink to it.
     let target = draft.sectionId || sectionId;
+    const wineMode = isWineTarget(target);
+    const name = wineMode ? glassName(label) : draft.name.trim();
+    if (!name) return setError(wineMode ? 'Give the producer or the wine.' : 'Give the drink a name.');
+    if (!draft.price.trim() || Number.isNaN(price)) return setError('Give the price.');
+    // "+ New section" in the form: make it first, then add the drink to it.
     if (target === NEW_SECTION) {
       const id = await createSection(draft.newSection);
       if (!id) return;
@@ -177,16 +230,38 @@ export function BarV2() {
     try {
       await createDrink(getDb(), {
         sectionId: target,
-        name: draft.name.trim(),
-        note: draft.note.trim() || undefined,
+        name,
+        note: (wineMode ? glassNote(toDrinkWine(label)) : draft.note.trim()) || undefined,
         price,
         ...(draft.tastingNote.trim() ? { tastingNote: draft.tastingNote.trim() } : {}),
+        ...(wineMode ? { wine: toDrinkWine(label) } : {}),
       });
+      setError(null);
       openAdd(null);
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not add that.');
     }
+  }
+
+  /** Wine sections (and a new one, which is always wine) get the bottle fields. */
+  function isWineTarget(id: string) {
+    return id === NEW_SECTION || !!sections.find((x) => x.id === id)?.is_wine;
+  }
+
+  /** Saves one changed fact of a glass wine, and rebuilds the name and note the website shows. */
+  function saveWine(row: Row, change: Partial<WineEdit>) {
+    const before = rowWine(row);
+    const next = { ...before, ...change };
+    if (JSON.stringify(next) === JSON.stringify(before)) return;
+    const wine = toDrinkWine(next);
+    const name = glassName(next) || row.name;
+    const note = glassNote(wine) || row.note || '';
+    optimistic(
+      row.id,
+      { producer: wine.producer, wine_name: wine.wineName, colour: wine.colour, country: wine.country, region: wine.region, grapes: wine.grapes, vintage: wine.vintage, name, note },
+      () => updateDrink(getDb(), row.id, { name, note, wine }),
+    );
   }
 
   /** Before migration 0061 section ids are a fixed list: no adding or deleting. */
@@ -408,32 +483,14 @@ export function BarV2() {
         const items = all.filter(matches);
         const offMenu = rows.filter((r) => r.section_id === section.id && r.on_menu === false && matches(r));
         if (needle && items.length === 0 && offMenu.length === 0) return null;
+        const target = draft.sectionId || section.id;
+        const wineMode = isWineTarget(target);
+        const setW = (change: Partial<WineEdit>) => setLabel((l) => ({ ...l, ...change }));
         const addForm = (
                 <li className="grid gap-3 p-4">
-                  {section.is_wine && <ScanLabel onFill={fillFromLabel} />}
-                  <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
-                    <Field label="Name">
-                      <input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={section.is_wine ? 'Producer - cuvée' : 'Name'} className="field min-h-11" />
-                    </Field>
-                    <Field label="Note">
-                      <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder={section.is_wine ? 'Region, country · grapes · year' : 'What is in it'} className="field min-h-11" />
-                    </Field>
-                    <Field label="Price €">
-                      <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />
-                    </Field>
-                  </div>
-                  {section.is_wine && (
-                    <Field label="Tasting note (optional)">
-                      <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} placeholder="How it tastes" rows={2} className="field w-full" />
-                      <SuggestNote
-                        wine={label.producer || label.name ? { ...label, region: label.region || draft.note } : wineOf(draft.name, draft.note)}
-                        onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))}
-                      />
-                    </Field>
-                  )}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Section" className="min-w-0">
-                      <select value={draft.sectionId || section.id} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
+                      <select value={target} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
                         {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
                         {sectionsEditable && <option value={NEW_SECTION}>+ New section…</option>}
                       </select>
@@ -444,7 +501,61 @@ export function BarV2() {
                       </Field>
                     )}
                   </div>
-                  <div className="mt-3 flex gap-2">
+                  {wineMode ? (
+                    <>
+                      <ScanLabel onFill={fillFromLabel} />
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Field label="Producer">
+                          <input autoFocus value={label.producer} onChange={(e) => setW({ producer: e.target.value })} className="field min-h-11" />
+                        </Field>
+                        <Field label="Wine">
+                          <input value={label.name} onChange={(e) => setW({ name: e.target.value })} className="field min-h-11" />
+                        </Field>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <Field label="Colour">
+                          <select value={label.colour} onChange={(e) => setW({ colour: e.target.value })} className="field min-h-11">
+                            <option value="">Choose…</option>
+                            {WINE_COLOURS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                          </select>
+                        </Field>
+                        <Field label="Country">
+                          <input value={label.country} onChange={(e) => setW({ country: e.target.value })} className="field min-h-11" />
+                        </Field>
+                        <Field label="Region (optional)" className="col-span-2 sm:col-span-1">
+                          <input value={label.region} onChange={(e) => setW({ region: e.target.value })} className="field min-h-11" />
+                        </Field>
+                      </div>
+                      <Field label="Grapes (optional)">
+                        <input value={label.grapes} onChange={(e) => setW({ grapes: e.target.value })} placeholder="e.g. Chardonnay, Savagnin" className="field min-h-11" />
+                      </Field>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Field label="Year">
+                          <input value={label.vintage} onChange={(e) => setW({ vintage: e.target.value })} inputMode="numeric" placeholder="optional" className="field min-h-11" />
+                        </Field>
+                        <Field label="Glass €">
+                          <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />
+                        </Field>
+                      </div>
+                      <Field label="Tasting note (optional)">
+                        <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} placeholder="How it tastes" rows={2} className="field w-full" />
+                        <SuggestNote wine={label} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
+                      </Field>
+                    </>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
+                      <Field label="Name">
+                        <input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Name" className="field min-h-11" />
+                      </Field>
+                      <Field label="Note">
+                        <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="What is in it" className="field min-h-11" />
+                      </Field>
+                      <Field label="Price €">
+                        <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />
+                      </Field>
+                    </div>
+                  )}
+                  <div className="flex gap-2">
                     <button onClick={() => add(section.id)} className="btn btn-primary min-h-11 px-5">Add</button>
                     <button onClick={() => openAdd(null)} className="btn btn-quiet min-h-11 px-4">Cancel</button>
                   </div>
@@ -503,6 +614,56 @@ export function BarV2() {
                           </Field>
                           <span className="ml-auto pb-3"><SavedTick shown={saved} /></span>
                         </div>
+                        {section.is_wine ? (() => {
+                          const w = rowWine(row);
+                          const text = (key: keyof WineEdit, label: string, extra: { className?: string; placeholder?: string; inputMode?: 'numeric' } = {}) => (
+                            <Field label={label} className={extra.className}>
+                              <input
+                                key={`${k}${key}${w[key]}`}
+                                defaultValue={w[key]}
+                                onBlur={(e) => saveWine(row, { [key]: e.target.value })}
+                                placeholder={extra.placeholder}
+                                inputMode={extra.inputMode}
+                                className="field min-h-11"
+                              />
+                            </Field>
+                          );
+                          return (
+                            <>
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                {text('producer', 'Producer')}
+                                {text('name', 'Wine')}
+                              </div>
+                              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                <Field label="Colour">
+                                  <select value={w.colour} onChange={(e) => saveWine(row, { colour: e.target.value })} className="field min-h-11">
+                                    <option value="">Choose…</option>
+                                    {WINE_COLOURS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                                  </select>
+                                </Field>
+                                {text('country', 'Country')}
+                                {text('region', 'Region', { className: 'col-span-2 sm:col-span-1' })}
+                              </div>
+                              {text('grapes', 'Grapes', { placeholder: 'e.g. Chardonnay, Savagnin' })}
+                              <div className="grid grid-cols-2 gap-3">
+                                {text('vintage', 'Year', { inputMode: 'numeric' })}
+                                <Field label="Glass €">
+                                  <input
+                                    key={k + 'p' + row.price}
+                                    defaultValue={priceInput(row.price)}
+                                    inputMode="decimal"
+                                    onBlur={(e) => {
+                                      const price = parseEuro(e.target.value);
+                                      if (Number.isNaN(price)) return setError('That price is not a number.');
+                                      if (price !== row.price) optimistic(row.id, { price }, () => updateDrink(getDb(), row.id, { price }));
+                                    }}
+                                    className="field min-h-11 tabular-nums"
+                                  />
+                                </Field>
+                              </div>
+                            </>
+                          );
+                        })() : (
                         <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
                           <Field label="Name">
                             <input key={k + 'n'} defaultValue={row.name} onBlur={(e) => e.target.value.trim() !== row.name && optimistic(row.id, { name: e.target.value.trim() }, () => updateDrink(getDb(), row.id, { name: e.target.value.trim() }))} className="field min-h-11" />
@@ -524,6 +685,7 @@ export function BarV2() {
                             />
                           </Field>
                         </div>
+                        )}
                         {section.is_wine && (
                           <Field label="Tasting note (optional, shown on the website)">
                             <textarea
@@ -538,7 +700,7 @@ export function BarV2() {
                               className="field w-full"
                             />
                             <SuggestNote
-                              wine={wineOf(row.name, row.note)}
+                              wine={rowWine(row)}
                               onUse={(note) => optimistic(row.id, { tasting_note: note }, () => updateDrink(getDb(), row.id, { tastingNote: note }))}
                             />
                           </Field>
