@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-05 17:45 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-05 19:20 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -20,6 +20,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
 ## Done (newest first)
+- **Grapes + copy everything to by the glass (merged 2026-12-05, admin NOT deployed yet):** https://github.com/tanninantwerp/tannin/pull/63. Admin > Wine has a 'Grapes' field (existing `wines.grapes`, no migration); Scan the label reads grapes. '+ Add to bar list' copies name, note ('Region, Country · Grapes · Year'), glass price and tasting note. Admin > Bar: each section heading has '+ Add a glass' or '+ Add a drink', and the Section dropdown has '+ New section…'. Screenshots: project files `admin-v2/grapes-*`.
 - **New bar sections are wine by the glass (merged 2026-12-05; NOT live until migration 0063 runs and admin deploys):** https://github.com/tanninantwerp/tannin/pull/61. Every section added in Admin > Bar is created with `is_wine = true` (no tick, Sacha's choice). Migration 0063 marks sections staff added earlier (e.g. Coravin) the same way; the original 14 keep their setting.
 - **Wines by the glass (merged 2026-12-05; NOT live until migration 0062 runs and admin + web deploy):** https://github.com/tanninantwerp/tannin/pull/59. Admin > Bar: an opened drink shows a Section picker to move it; adding to a wine section offers Scan the label / Add the back label and Suggest a tasting note. Glass wines get an optional tasting note (`drinks.tasting_note`, migration 0062), shown on the website under the pour. '+ Add to bar list' on a bottle copies its tasting note. No new Sweet or Chilled red sections (Sacha). Screenshots: project files `admin-v2/glass-*`.
 - **Add a wine per section + Add sheet (LIVE: admin deployed 2026-12-05 16:50 CET):** https://github.com/tanninantwerp/tannin/pull/57. Each section heading in Admin > Wine has '+ Add a wine', which opens the form filled in for that section (section, its usual colour, its country when all bottles share one). The Add form is a sheet over the list: one centred column on iPad and desktop, full screen on phone.
