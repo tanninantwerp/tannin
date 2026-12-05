@@ -149,6 +149,7 @@ export async function fetchBarList(db: SupabaseClient): Promise<DrinkSection[]> 
         ...(d.note ? { note: d.note as string } : {}),
         price: Number(d.price),
         ...(d.sold_out ? { soldOut: true as const } : {}),
+        ...(d.tasting_note ? { tastingNote: d.tasting_note as string } : {}),
       })),
   }))
     // A section staff just added, or one whose drinks are all hidden, would

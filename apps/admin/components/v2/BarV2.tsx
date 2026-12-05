@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink } from '@tannin/supabase';
 import { sectionSlug, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
+import { ScanLabel } from '@/components/ScanLabel';
+import { SuggestNote } from '@/components/SuggestNote';
+import { applyLabel, type LabelFields, type LabelSide } from '@/lib/labelScan';
 import { OffMenuList } from '../OffMenuList';
 import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved } from './ui';
 
@@ -15,7 +18,18 @@ interface Row {
   price: number;
   sold_out: boolean;
   on_menu?: boolean;
+  /** Wines by the glass (migration 0062). */
+  tasting_note?: string | null;
   position: number;
+}
+
+/**
+ * What the tasting-note search needs, read off a glass pour: names are kept as
+ * "Producer - Wine", the note as "Region, Country".
+ */
+function wineOf(name: string, note: string | null | undefined) {
+  const [producer, ...rest] = name.split(' - ');
+  return { producer: rest.length ? producer : '', name: rest.length ? rest.join(' - ') : name, region: note ?? '' };
 }
 
 interface SectionRow {
@@ -24,10 +38,15 @@ interface SectionRow {
   /** Dutch and French titles (migration 0061); missing before it has run. */
   title_nl?: string | null;
   title_fr?: string | null;
+  /** A wine-by-the-glass section (shown under By the glass on /wine). */
+  is_wine?: boolean;
   position: number;
 }
 
-const BLANK = { name: '', note: '', price: '' };
+const BLANK = { name: '', note: '', price: '', sectionId: '', tastingNote: '' };
+
+/** What the label scan has read so far, so the back label only fills gaps. */
+const LABEL_BLANK = { producer: '', name: '', vintage: '', colour: '', country: '', region: '', tastingNote: '' };
 
 /** The "+ Add a section" choice in the Sections dropdown. */
 const NEW_SECTION = '__new__';
@@ -50,6 +69,7 @@ export function BarV2() {
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState<DrinkCategory | null>(null);
   const [draft, setDraft] = useState(BLANK);
+  const [label, setLabel] = useState(LABEL_BLANK);
   const [editingSections, setEditingSections] = useState(false);
   /** Section open in the Sections panel; NEW_SECTION for the add form. */
   const [pickedSection, setPickedSection] = useState('');
@@ -117,18 +137,42 @@ export function BarV2() {
     }
   }
 
+  function openAdd(sectionId: DrinkCategory | null) {
+    setAdding(sectionId);
+    setDraft({ ...BLANK, sectionId: sectionId ?? '' });
+    setLabel(LABEL_BLANK);
+  }
+
+  /**
+   * A glass wine from its label: name as "Producer - Wine" and the note as
+   * "Region, Country", the same shape as "+ Add to bar list" on the Wine page.
+   * The colour picks the matching wine section (White, Red...) when there is one.
+   */
+  function fillFromLabel(f: LabelFields, side: LabelSide, frontRead: boolean) {
+    const next = applyLabel(label, f, side, frontRead);
+    setLabel(next);
+    const colourSection = sections.find((x) => x.id === next.colour && x.is_wine);
+    setDraft((d) => ({
+      ...d,
+      name: [next.producer, next.name].filter(Boolean).join(' - ') || d.name,
+      note: [next.region, next.country].filter(Boolean).join(', ') || d.note,
+      tastingNote: d.tastingNote || next.tastingNote,
+      ...(colourSection && side === 'front' ? { sectionId: colourSection.id } : {}),
+    }));
+  }
+
   async function add(sectionId: DrinkCategory) {
     const price = Number(draft.price.replace(',', '.'));
     if (!draft.name.trim() || Number.isNaN(price)) return;
     try {
       await createDrink(getDb(), {
-        sectionId,
+        sectionId: draft.sectionId || sectionId,
         name: draft.name.trim(),
         note: draft.note.trim() || undefined,
         price,
+        ...(draft.tastingNote.trim() ? { tastingNote: draft.tastingNote.trim() } : {}),
       });
-      setDraft(BLANK);
-      setAdding(null);
+      openAdd(null);
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not add that.');
@@ -371,7 +415,14 @@ export function BarV2() {
 
                     {isOpen && (
                       <div className="grid gap-3 border-t border-[var(--surface-edge)] px-4 pb-4 pt-3">
-                        <div className="flex justify-end"><SavedTick shown={saved} /></div>
+                        <div className="flex items-end gap-3">
+                          <Field label="Section (pick another to move it)" className="min-w-0 flex-1 sm:max-w-xs">
+                            <select value={row.section_id} onChange={(e) => changeSection(row, e.target.value)} className="field min-h-11">
+                              {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                            </select>
+                          </Field>
+                          <span className="ml-auto pb-3"><SavedTick shown={saved} /></span>
+                        </div>
                         <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
                           <Field label="Name">
                             <input key={k + 'n'} defaultValue={row.name} onBlur={(e) => e.target.value.trim() !== row.name && optimistic(row.id, { name: e.target.value.trim() }, () => updateDrink(getDb(), row.id, { name: e.target.value.trim() }))} className="field min-h-11" />
@@ -393,11 +444,25 @@ export function BarV2() {
                             />
                           </Field>
                         </div>
-                        <Field label="Section">
-                          <select value={row.section_id} onChange={(e) => changeSection(row, e.target.value)} className="field min-h-11 sm:w-auto">
-                            {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-                          </select>
-                        </Field>
+                        {section.is_wine && (
+                          <Field label="Tasting note (optional, shown on the website)">
+                            <textarea
+                              key={`${k}t${row.tasting_note ?? ''}`}
+                              defaultValue={row.tasting_note ?? ''}
+                              onBlur={(e) => {
+                                const v = e.target.value.trim();
+                                if (v !== (row.tasting_note ?? '')) optimistic(row.id, { tasting_note: v || null }, () => updateDrink(getDb(), row.id, { tastingNote: v }));
+                              }}
+                              placeholder="How it tastes"
+                              rows={2}
+                              className="field w-full"
+                            />
+                            <SuggestNote
+                              wine={wineOf(row.name, row.note)}
+                              onUse={(note) => optimistic(row.id, { tasting_note: note }, () => updateDrink(getDb(), row.id, { tastingNote: note }))}
+                            />
+                          </Field>
+                        )}
                         <div className="flex flex-wrap gap-2">
                           <button onClick={() => move(row, all, -1)} disabled={i === 0} className="btn btn-quiet min-h-11 px-4">↑ Move up</button>
                           <button onClick={() => move(row, all, 1)} disabled={i === all.length - 1} className="btn btn-quiet min-h-11 px-4">↓ Move down</button>
@@ -423,24 +488,41 @@ export function BarV2() {
               })}
 
               {!needle && (adding === section.id ? (
-                <li className="grid gap-3 p-4 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
-                  <Field label="Name">
-                    <input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Producer - cuvée" className="field min-h-11" />
-                  </Field>
-                  <Field label="Note">
-                    <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Region, grapes" className="field min-h-11" />
-                  </Field>
-                  <Field label="Price €">
-                    <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />
-                  </Field>
-                  <div className="flex gap-2">
-                    <button onClick={() => add(section.id)} className="btn btn-primary min-h-11 px-4">Add</button>
-                    <button onClick={() => { setAdding(null); setDraft(BLANK); }} className="btn btn-quiet min-h-11 px-4">Cancel</button>
+                <li className="grid gap-3 p-4">
+                  {section.is_wine && <ScanLabel onFill={fillFromLabel} />}
+                  <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
+                    <Field label="Name">
+                      <input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={section.is_wine ? 'Producer - cuvée' : 'Name'} className="field min-h-11" />
+                    </Field>
+                    <Field label="Note">
+                      <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder={section.is_wine ? 'Region, country' : 'What is in it'} className="field min-h-11" />
+                    </Field>
+                    <Field label="Price €">
+                      <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />
+                    </Field>
+                  </div>
+                  {section.is_wine && (
+                    <Field label="Tasting note (optional)">
+                      <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} placeholder="How it tastes" rows={2} className="field w-full" />
+                      <SuggestNote
+                        wine={label.producer || label.name ? { ...label, region: label.region || draft.note } : wineOf(draft.name, draft.note)}
+                        onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))}
+                      />
+                    </Field>
+                  )}
+                  <div className="flex flex-wrap items-end gap-2">
+                    <Field label="Section" className="min-w-0 flex-1 sm:max-w-xs">
+                      <select value={draft.sectionId || section.id} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
+                        {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                      </select>
+                    </Field>
+                    <button onClick={() => add(section.id)} className="btn btn-primary min-h-11 px-5">Add</button>
+                    <button onClick={() => openAdd(null)} className="btn btn-quiet min-h-11 px-4">Cancel</button>
                   </div>
                 </li>
               ) : (
                 <li className="p-3">
-                  <button onClick={() => setAdding(section.id)} className="btn btn-quiet min-h-11 w-full">
+                  <button onClick={() => openAdd(section.id)} className="btn btn-quiet min-h-11 w-full">
                     + Add to {section.title}
                   </button>
                 </li>

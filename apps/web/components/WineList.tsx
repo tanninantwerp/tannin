@@ -186,6 +186,9 @@ function GlassList({ sections, locale }: { sections: readonly DrinkSection[]; lo
                     {notes.has(drink.note) ? notes(drink.note) : drink.note}
                   </p>
                 )}
+                {drink.tastingNote && (
+                  <p className="mt-1 text-[0.78rem] italic leading-snug text-[var(--text-muted)]">{drink.tastingNote}</p>
+                )}
               </li>
             ))}
           </ul>
