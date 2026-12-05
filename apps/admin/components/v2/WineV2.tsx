@@ -158,6 +158,48 @@ export function WineV2() {
     load();
   }, [load]);
 
+  // While the Add sheet is open the list behind it stays put (no scrolling
+  // underneath), and Escape closes it, so staff land back where they were.
+  useEffect(() => {
+    if (!adding) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setAdding(false);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = before;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [adding]);
+
+  /**
+   * Opens the Add sheet. From a section heading it starts filled in for that
+   * section: the section itself, the colour most of its bottles have, and the
+   * country when every bottle in it comes from the same one (French reds:
+   * France; New world reds: left empty).
+   */
+  function openAdd(sectionId?: string) {
+    setError(null);
+    if (!sectionId) {
+      setDraft(BLANK);
+      setAdding(true);
+      return;
+    }
+    const inSection = wines.filter((w) => ownSection(w) === sectionId);
+    const tally = <T extends string>(values: T[]) => {
+      const counts = new Map<T, number>();
+      for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+      return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    };
+    const colours = tally(inSection.map((w) => w.colour));
+    const isColour = COLOURS.some((c) => c.key === sectionId);
+    const colour = isColour ? (sectionId as Colour) : (colours[0]?.[0] ?? BLANK.colour);
+    const countries = tally(inSection.map((w) => w.country.trim()).filter(Boolean));
+    const country = countries.length === 1 ? countries[0][0] : '';
+    setDraft({ ...BLANK, colour, country, sectionId: sections.some((x) => x.id === sectionId) ? sectionId : '' });
+    setAdding(true);
+  }
+
   /**
    * Saves the one field that changed, on blur.
    *
@@ -459,8 +501,8 @@ export function WineV2() {
         <button onClick={() => setEditingSections(!editingSections)} className="btn btn-quiet min-h-11 px-4">
           {editingSections ? 'Close sections' : 'Edit sections'}
         </button>
-        <button onClick={() => setAdding(!adding)} className="btn btn-primary min-h-11 px-4">
-          {adding ? 'Cancel' : '+ Add a wine'}
+        <button onClick={() => openAdd()} className="btn btn-primary min-h-11 px-4">
+          + Add a wine
         </button>
       </div>
 
@@ -566,34 +608,71 @@ export function WineV2() {
       })()}
 
       {adding && (
-        <form onSubmit={add} className="card mt-4 grid gap-3 p-4 sm:grid-cols-3">
-          <div className="sm:col-span-3"><ScanLabel onFill={(f, side, frontRead) => setDraft((d) => applyLabel(d, f, side, frontRead))} /></div>
-          <Field label="Producer"><input required value={draft.producer} onChange={(e) => setDraft({ ...draft, producer: e.target.value })} className="field min-h-11" /></Field>
-          <Field label="Wine"><input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="field min-h-11" /></Field>
-          <Field label="Colour">
-            <select value={draft.colour} onChange={(e) => setDraft({ ...draft, colour: e.target.value as Colour })} className="field min-h-11">
-              {COLOURS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-            </select>
-          </Field>
-          <Field label="Section">
-            <select value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
-              <option value="">By colour and country</option>
-              {placeable.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-            </select>
-          </Field>
-          <Field label="Country"><input required value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value })} className="field min-h-11" /></Field>
-          <Field label="Region (optional)"><input value={draft.region} onChange={(e) => setDraft({ ...draft, region: e.target.value })} className="field min-h-11" /></Field>
-          <Field label="Year (optional)"><input value={draft.vintage} onChange={(e) => setDraft({ ...draft, vintage: e.target.value })} inputMode="numeric" className="field min-h-11" /></Field>
-          <Field label="Glass € (optional)"><input value={draft.glass} onChange={(e) => setDraft({ ...draft, glass: e.target.value })} inputMode="decimal" className="field min-h-11" /></Field>
-          <Field label="Bottle €"><input required value={draft.bottle} onChange={(e) => setDraft({ ...draft, bottle: e.target.value })} inputMode="decimal" className="field min-h-11" /></Field>
-          <Field label="Tasting note (optional)" className="sm:col-span-3">
-            <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} rows={2} className="field" />
-            <SuggestNote wine={draft} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
-          </Field>
-          <button type="submit" disabled={busy} className="btn btn-primary min-h-11">
-            {busy ? 'Adding…' : 'Add to the list'}
-          </button>
-        </form>
+        <div
+          className="fixed inset-0 z-50 flex justify-center bg-black/50 sm:items-start sm:px-4 sm:py-8"
+          onClick={(e) => e.target === e.currentTarget && setAdding(false)}
+        >
+          <form
+            onSubmit={add}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-wine-title"
+            className="flex h-full w-full flex-col bg-[var(--surface-raised)] sm:h-auto sm:max-h-full sm:max-w-xl sm:rounded-xl sm:border sm:border-[var(--surface-edge)] sm:shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--surface-edge)] px-4 py-3">
+              <h2 id="add-wine-title" className="text-[var(--fs-emphasis)] font-semibold">
+                Add a wine
+                {draft.sectionId && (
+                  <span className="block text-[var(--fs-label)] font-normal text-[var(--text-muted)]">to {sectionTitle(draft.sectionId)}</span>
+                )}
+              </h2>
+              <button type="button" onClick={() => setAdding(false)} className="btn btn-quiet min-h-11 px-4">
+                Cancel
+              </button>
+            </div>
+
+            <div className="grid flex-1 content-start gap-3 overflow-y-auto overscroll-contain px-4 py-4">
+              {error && (
+                <p role="alert" className="rounded-lg border-2 border-[var(--danger)] px-3 py-2 text-[var(--fs-body)] text-[var(--danger)]">
+                  {error}
+                </p>
+              )}
+              <ScanLabel onFill={(f, side, frontRead) => setDraft((d) => applyLabel(d, f, side, frontRead))} />
+              <Field label="Producer"><input required value={draft.producer} onChange={(e) => setDraft({ ...draft, producer: e.target.value })} className="field min-h-11" /></Field>
+              <Field label="Wine"><input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="field min-h-11" /></Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Colour">
+                  <select value={draft.colour} onChange={(e) => setDraft({ ...draft, colour: e.target.value as Colour })} className="field min-h-11">
+                    {COLOURS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                  </select>
+                </Field>
+                <Field label="Section">
+                  <select value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
+                    <option value="">By colour and country</option>
+                    {placeable.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                  </select>
+                </Field>
+                <Field label="Country"><input required value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value })} className="field min-h-11" /></Field>
+                <Field label="Region (optional)"><input value={draft.region} onChange={(e) => setDraft({ ...draft, region: e.target.value })} className="field min-h-11" /></Field>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="Year"><input value={draft.vintage} onChange={(e) => setDraft({ ...draft, vintage: e.target.value })} inputMode="numeric" placeholder="optional" className="field min-h-11" /></Field>
+                <Field label="Glass €"><input value={draft.glass} onChange={(e) => setDraft({ ...draft, glass: e.target.value })} inputMode="decimal" placeholder="optional" className="field min-h-11" /></Field>
+                <Field label="Bottle €"><input required value={draft.bottle} onChange={(e) => setDraft({ ...draft, bottle: e.target.value })} inputMode="decimal" className="field min-h-11" /></Field>
+              </div>
+              <Field label="Tasting note (optional)">
+                <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} rows={3} className="field" />
+                <SuggestNote wine={draft} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
+              </Field>
+            </div>
+
+            <div className="flex border-t border-[var(--surface-edge)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <button type="submit" disabled={busy} className="btn btn-primary min-h-12 flex-1">
+                {busy ? 'Adding…' : 'Add to the list'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {!editingSections && (
@@ -615,8 +694,16 @@ export function WineV2() {
               return (
                 <Fragment key={wine.id}>
                   {sectionStarts && (
-                    <li className="block-title bg-[color-mix(in_oklab,var(--text)_4%,transparent)] px-4 pb-2 pt-4">
-                      {sectionTitle(ownSection(wine))}
+                    <li className="flex items-center justify-between gap-3 bg-[color-mix(in_oklab,var(--text)_4%,transparent)] py-2 pl-4 pr-2">
+                      <span className="block-title">{sectionTitle(ownSection(wine))}</span>
+                      <button
+                        type="button"
+                        onClick={() => openAdd(ownSection(wine))}
+                        aria-label={`Add a wine to ${sectionTitle(ownSection(wine))}`}
+                        className="btn btn-quiet min-h-11 shrink-0 px-3"
+                      >
+                        + Add a wine
+                      </button>
                     </li>
                   )}
                   <li className={isOpen ? 'bg-[color-mix(in_oklab,var(--text)_3%,transparent)]' : ''}>
