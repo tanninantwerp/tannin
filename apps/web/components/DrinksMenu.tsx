@@ -121,6 +121,9 @@ export function DrinksMenu({ sections: barList }: { sections: readonly DrinkSect
                       {notes.has(drink.note) ? notes(drink.note) : drink.note}
                     </p>
                   )}
+                  {drink.tastingNote && (
+                    <p className="mt-1 text-[0.8rem] italic leading-snug text-[var(--text-muted)]">{drink.tastingNote}</p>
+                  )}
                 </li>
               ))}
             </ul>
