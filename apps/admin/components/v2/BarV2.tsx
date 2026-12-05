@@ -70,6 +70,7 @@ export function BarV2() {
   const [adding, setAdding] = useState<DrinkCategory | null>(null);
   const [draft, setDraft] = useState(BLANK);
   const [label, setLabel] = useState(LABEL_BLANK);
+  const [addTop, setAddTop] = useState(false);
   const [editingSections, setEditingSections] = useState(false);
   /** Section open in the Sections panel; NEW_SECTION for the add form. */
   const [pickedSection, setPickedSection] = useState('');
@@ -137,7 +138,9 @@ export function BarV2() {
     }
   }
 
-  function openAdd(sectionId: DrinkCategory | null) {
+  /** `top`: opened from the section heading, so the form shows right under it. */
+  function openAdd(sectionId: DrinkCategory | null, top = false) {
+    setAddTop(top);
     setAdding(sectionId);
     setDraft({ ...BLANK, sectionId: sectionId ?? '' });
     setLabel(LABEL_BLANK);
@@ -384,10 +387,56 @@ export function BarV2() {
         const items = all.filter(matches);
         const offMenu = rows.filter((r) => r.section_id === section.id && r.on_menu === false && matches(r));
         if (needle && items.length === 0 && offMenu.length === 0) return null;
+        const addForm = (
+                <li className="grid gap-3 p-4">
+                  {section.is_wine && <ScanLabel onFill={fillFromLabel} />}
+                  <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
+                    <Field label="Name">
+                      <input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={section.is_wine ? 'Producer - cuvée' : 'Name'} className="field min-h-11" />
+                    </Field>
+                    <Field label="Note">
+                      <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder={section.is_wine ? 'Region, country · grapes · year' : 'What is in it'} className="field min-h-11" />
+                    </Field>
+                    <Field label="Price €">
+                      <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />
+                    </Field>
+                  </div>
+                  {section.is_wine && (
+                    <Field label="Tasting note (optional)">
+                      <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} placeholder="How it tastes" rows={2} className="field w-full" />
+                      <SuggestNote
+                        wine={label.producer || label.name ? { ...label, region: label.region || draft.note } : wineOf(draft.name, draft.note)}
+                        onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))}
+                      />
+                    </Field>
+                  )}
+                  <div className="flex flex-wrap items-end gap-2">
+                    <Field label="Section" className="min-w-0 flex-1 sm:max-w-xs">
+                      <select value={draft.sectionId || section.id} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
+                        {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                      </select>
+                    </Field>
+                    <button onClick={() => add(section.id)} className="btn btn-primary min-h-11 px-5">Add</button>
+                    <button onClick={() => openAdd(null)} className="btn btn-quiet min-h-11 px-4">Cancel</button>
+                  </div>
+                </li>
+        );
         return (
           <section key={section.id} className="mt-8">
-            <h2 className="block-title">{section.title}</h2>
+            <div className="flex items-end justify-between gap-3">
+              <h2 className="block-title">{section.title}</h2>
+              {!needle && (
+                <button
+                  onClick={() => openAdd(section.id, true)}
+                  aria-label={`Add to ${section.title}`}
+                  className="btn btn-quiet min-h-11 shrink-0 px-3"
+                >
+                  {section.is_wine ? '+ Add a glass' : '+ Add a drink'}
+                </button>
+              )}
+            </div>
             <ul className="card mt-2 divide-y divide-[var(--surface-edge)] overflow-hidden">
+              {!needle && adding === section.id && addTop && addForm}
               {items.map((row) => {
                 const i = all.findIndex((r) => r.id === row.id);
                 const isOpen = open === row.id;
@@ -489,39 +538,8 @@ export function BarV2() {
                 );
               })}
 
-              {!needle && (adding === section.id ? (
-                <li className="grid gap-3 p-4">
-                  {section.is_wine && <ScanLabel onFill={fillFromLabel} />}
-                  <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
-                    <Field label="Name">
-                      <input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={section.is_wine ? 'Producer - cuvée' : 'Name'} className="field min-h-11" />
-                    </Field>
-                    <Field label="Note">
-                      <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder={section.is_wine ? 'Region, country · grapes · year' : 'What is in it'} className="field min-h-11" />
-                    </Field>
-                    <Field label="Price €">
-                      <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />
-                    </Field>
-                  </div>
-                  {section.is_wine && (
-                    <Field label="Tasting note (optional)">
-                      <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} placeholder="How it tastes" rows={2} className="field w-full" />
-                      <SuggestNote
-                        wine={label.producer || label.name ? { ...label, region: label.region || draft.note } : wineOf(draft.name, draft.note)}
-                        onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))}
-                      />
-                    </Field>
-                  )}
-                  <div className="flex flex-wrap items-end gap-2">
-                    <Field label="Section" className="min-w-0 flex-1 sm:max-w-xs">
-                      <select value={draft.sectionId || section.id} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
-                        {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-                      </select>
-                    </Field>
-                    <button onClick={() => add(section.id)} className="btn btn-primary min-h-11 px-5">Add</button>
-                    <button onClick={() => openAdd(null)} className="btn btn-quiet min-h-11 px-4">Cancel</button>
-                  </div>
-                </li>
+              {!needle && (adding === section.id && !addTop ? (
+                addForm
               ) : (
                 <li className="p-3">
                   <button onClick={() => openAdd(section.id)} className="btn btn-quiet min-h-11 w-full">
