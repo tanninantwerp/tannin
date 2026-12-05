@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-05 17:30 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-05 17:45 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -20,6 +20,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
 ## Done (newest first)
+- **New bar sections are wine by the glass (merged 2026-12-05; NOT live until migration 0063 runs and admin deploys):** https://github.com/tanninantwerp/tannin/pull/61. Every section added in Admin > Bar is created with `is_wine = true` (no tick, Sacha's choice). Migration 0063 marks sections staff added earlier (e.g. Coravin) the same way; the original 14 keep their setting.
 - **Wines by the glass (merged 2026-12-05; NOT live until migration 0062 runs and admin + web deploy):** https://github.com/tanninantwerp/tannin/pull/59. Admin > Bar: an opened drink shows a Section picker to move it; adding to a wine section offers Scan the label / Add the back label and Suggest a tasting note. Glass wines get an optional tasting note (`drinks.tasting_note`, migration 0062), shown on the website under the pour. '+ Add to bar list' on a bottle copies its tasting note. No new Sweet or Chilled red sections (Sacha). Screenshots: project files `admin-v2/glass-*`.
 - **Add a wine per section + Add sheet (LIVE: admin deployed 2026-12-05 16:50 CET):** https://github.com/tanninantwerp/tannin/pull/57. Each section heading in Admin > Wine has '+ Add a wine', which opens the form filled in for that section (section, its usual colour, its country when all bottles share one). The Add form is a sheet over the list: one centred column on iPad and desktop, full screen on phone.
 - **Sign-in tidy (merged 2026-12-05, admin NOT deployed yet):** https://github.com/tanninantwerp/tannin/pull/55. No 'old admin' link on the sign-in page (still on the home page foot and at /old); the PIN shows 6 dots.
@@ -55,7 +56,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - https://github.com/tanninantwerp/tannin/pull/27 (Workers Builds auto-deploy) was closed without merging; deploys stay manual.
 
 ## Needs Sacha
-0. **Wines by the glass:** run migration 0062 (`drinks.tasting_note`, project files `admin-v2/0062_drink_tasting_note.sql`) in the live SQL editor FIRST, then deploy admin AND web.
+0. **Wines by the glass:** run migration 0062 (`drinks.tasting_note`, project files `admin-v2/0062_drink_tasting_note.sql`) in the live SQL editor FIRST, then deploy admin AND web. Also run migration 0063 (project files `admin-v2/0063_new_bar_sections_are_wine.sql`) before that admin deploy.
 0. **Voucher reset:** you want all voucher purchases deleted and numbering restarted at 10000. Check, then run, project file `gift-vouchers/reset-vouchers.sql` in the live Supabase SQL editor. Not run yet.
 0. **Deploy web + admin** from current main: web ships the same menu on every page (https://github.com/tanninantwerp/tannin/pull/44); admin + web ship wines by the glass (https://github.com/tanninantwerp/tannin/pull/59, after migration 0062), the sign-in tidy (https://github.com/tanninantwerp/tannin/pull/55) if not yet live and, if not yet live, Suggest a tasting note (https://github.com/tanninantwerp/tannin/pull/48; first run `wrangler secret put TAVILY_API_KEY --name tannin-admin`) and the bar Sections editor (https://github.com/tanninantwerp/tannin/pull/40) if not already deployed.
 1. Try the new things signed in: the Logs tile, the Last bottle button, and printing one page of the wine list on the iPad.
