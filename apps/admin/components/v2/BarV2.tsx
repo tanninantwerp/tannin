@@ -43,7 +43,7 @@ interface SectionRow {
   position: number;
 }
 
-const BLANK = { name: '', note: '', price: '', sectionId: '', tastingNote: '' };
+const BLANK = { name: '', note: '', price: '', sectionId: '', tastingNote: '', newSection: '' };
 
 /** What the label scan has read so far, so the back label only fills gaps. */
 const LABEL_BLANK = { producer: '', name: '', vintage: '', colour: '', country: '', region: '', grapes: '', tastingNote: '' };
@@ -167,9 +167,16 @@ export function BarV2() {
   async function add(sectionId: DrinkCategory) {
     const price = Number(draft.price.replace(',', '.'));
     if (!draft.name.trim() || Number.isNaN(price)) return;
+    // "+ New section" in the form: make it first, then add the drink to it.
+    let target = draft.sectionId || sectionId;
+    if (target === NEW_SECTION) {
+      const id = await createSection(draft.newSection);
+      if (!id) return;
+      target = id;
+    }
     try {
       await createDrink(getDb(), {
-        sectionId: draft.sectionId || sectionId,
+        sectionId: target,
         name: draft.name.trim(),
         note: draft.note.trim() || undefined,
         price,
@@ -220,19 +227,33 @@ export function BarV2() {
   }
 
   /** A new section goes to the foot of the list; move it from there. */
-  async function addSection(e: React.FormEvent) {
-    e.preventDefault();
-    const title = newSection.trim();
+  /** Makes a section at the foot of the list; its id, or null after showing why not. */
+  async function createSection(raw: string): Promise<string | null> {
+    const title = raw.trim();
     const id = sectionSlug(title);
-    if (!id) return;
+    if (!id) {
+      setError('Give the new section a name.');
+      return null;
+    }
     if (sections.some((x) => x.id === id || x.title.toLowerCase() === title.toLowerCase())) {
-      return setError(`There is already a section "${title}".`);
+      setError(`There is already a section "${title}".`);
+      return null;
     }
     const position = Math.max(-1, ...sections.map((x) => x.position)) + 1;
     // New sections are wine by the glass (Sacha, 2026-12-05): label scan, tasting note, By the glass tab.
     const { error: err } = await getDb().from('drink_sections').insert({ id, title, position, is_wine: true });
-    if (err) return setError(err.message);
+    if (err) {
+      setError(err.message);
+      return null;
+    }
     setError(null);
+    return id;
+  }
+
+  async function addSection(e: React.FormEvent) {
+    e.preventDefault();
+    const id = await createSection(newSection);
+    if (!id) return;
     setNewSection('');
     setPickedSection(id);
     load();
@@ -410,12 +431,20 @@ export function BarV2() {
                       />
                     </Field>
                   )}
-                  <div className="flex flex-wrap items-end gap-2">
-                    <Field label="Section" className="min-w-0 flex-1 sm:max-w-xs">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Section" className="min-w-0">
                       <select value={draft.sectionId || section.id} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
                         {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                        {sectionsEditable && <option value={NEW_SECTION}>+ New section…</option>}
                       </select>
                     </Field>
+                    {draft.sectionId === NEW_SECTION && (
+                      <Field label="New section name" className="min-w-0">
+                        <input autoFocus value={draft.newSection} onChange={(e) => setDraft({ ...draft, newSection: e.target.value })} placeholder="e.g. Magnums" className="field min-h-11" />
+                      </Field>
+                    )}
+                  </div>
+                  <div className="mt-3 flex gap-2">
                     <button onClick={() => add(section.id)} className="btn btn-primary min-h-11 px-5">Add</button>
                     <button onClick={() => openAdd(null)} className="btn btn-quiet min-h-11 px-4">Cancel</button>
                   </div>
