@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-05 20:35 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-05 21:25 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
@@ -20,6 +20,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **Demo only:** repo szaidman55/Tannin + https://tannin-web.vercel.app on the OLD Supabase `otkngcakummnuwnqnqvg`, Stripe TEST. Changes there never reach the live site.
 
 ## Done (newest first)
+- **Change log skips database edits (merged 2026-12-05; NOT live until migration 0065 runs):** https://github.com/tanninantwerp/tannin/pull/68. Migration 0065 stops logging changes made straight in the database (SQL editor, migrations) and deletes the 'Database (postgres)' entries already there. Staff, server, website and PIN changes are still logged. SQL only, no deploy.
 - **Glass wines get every bottle field (merged 2026-12-05; NOT live until migration 0064 runs and admin deploys):** https://github.com/tanninantwerp/tannin/pull/65. In a wine section of Admin > Bar, the add form and an opened glass show Producer, Wine, Colour, Country, Region, Grapes, Year, Glass price and tasting note (plus Scan the label); non-wine sections keep Name, Note, Price. Name and note are rebuilt from the fields, so the website needs no change. Screenshots: project files `admin-v2/glass-fields-*`.
 - **Grapes + copy everything to by the glass (LIVE: admin deployed 2026-12-05 19:20 CET):** https://github.com/tanninantwerp/tannin/pull/63. Admin > Wine has a 'Grapes' field (existing `wines.grapes`, no migration); Scan the label reads grapes. '+ Add to bar list' copies name, note ('Region, Country · Grapes · Year'), glass price and tasting note. Admin > Bar: each section heading has '+ Add a glass' or '+ Add a drink', and the Section dropdown has '+ New section…'. Screenshots: project files `admin-v2/grapes-*`.
 - **New bar sections are wine by the glass (LIVE 2026-12-05 17:42 CET, migration 0063 run):** https://github.com/tanninantwerp/tannin/pull/61. Every section added in Admin > Bar is created with `is_wine = true` (no tick, Sacha's choice). Migration 0063 marks sections staff added earlier (e.g. Coravin) the same way; the original 14 keep their setting.
@@ -58,6 +59,7 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - https://github.com/tanninantwerp/tannin/pull/27 (Workers Builds auto-deploy) was closed without merging; deploys stay manual.
 
 ## Needs Sacha
+0. **Change log:** run migration 0065 (project files `change-log/0065_audit_log_skip_database.sql`) in the live SQL editor. No deploy needed.
 0. **Glass wine fields:** run migration 0064 (project files `admin-v2/0064_drink_wine_fields.sql`) in the live SQL editor FIRST, then deploy admin.
 0. **Voucher reset:** you want all voucher purchases deleted and numbering restarted at 10000. Check, then run, project file `gift-vouchers/reset-vouchers.sql` in the live Supabase SQL editor. Not run yet.
 0. **Deploy web + admin** from current main: web ships the same menu on every page (https://github.com/tanninantwerp/tannin/pull/44); admin ships glass wine fields (https://github.com/tanninantwerp/tannin/pull/65, after migration 0064), the sign-in tidy (https://github.com/tanninantwerp/tannin/pull/55) if not yet live and, if not yet live, Suggest a tasting note (https://github.com/tanninantwerp/tannin/pull/48; first run `wrangler secret put TAVILY_API_KEY --name tannin-admin`) and the bar Sections editor (https://github.com/tanninantwerp/tannin/pull/40) if not already deployed.
