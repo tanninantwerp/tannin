@@ -390,6 +390,8 @@ export function WineV2() {
         name: `${wine.producer} - ${wine.name}`,
         note: [wine.region, wine.country].filter(Boolean).join(', ') || undefined,
         price: wine.glass,
+        // The bottle's tasting note goes with it; the section stays by colour.
+        ...(wine.tasting_note ? { tastingNote: wine.tasting_note } : {}),
       });
       setAddedToBar((prev) => new Set(prev).add(wine.id));
     } catch (e) {

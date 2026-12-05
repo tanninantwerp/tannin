@@ -26,6 +26,8 @@ export interface Drink {
   /** Euros, by the glass or by the serve. */
   price: number;
   soldOut?: boolean;
+  /** Wines by the glass: how it tastes (migration 0062). */
+  tastingNote?: string;
 }
 
 export interface DrinkSection {

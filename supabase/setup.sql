@@ -76,6 +76,7 @@
 --   0059_wine_sections.sql
 --   0060_wine_section_page_breaks.sql
 --   0061_bar_sections.sql
+--   0062_drink_tasting_note.sql
 --   seed.sql
 
 
@@ -6219,6 +6220,17 @@ update drink_sections s set
 from defaults d
 left join site_texts t on t.key = 'drinks.sections.' || d.id
 where s.id = d.id;
+
+-- ╭─ 0062_drink_tasting_note.sql ─────────────────────────────────────────────
+
+-- A tasting note on a drink, for wines by the glass.
+--
+-- Bottles have had one since the wine list moved into the admin; the glass
+-- pours now get the same optional line (Admin > Bar, with the Suggest a
+-- tasting note button), shown under the pour on the website. Empty for
+-- everything else on the bar list.
+
+alter table drinks add column if not exists tasting_note text;
 
 -- ╭─ seed.sql ───────────────────────────────────────────────────────────────
 
