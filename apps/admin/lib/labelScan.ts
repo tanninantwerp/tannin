@@ -20,6 +20,8 @@ export interface LabelFields {
   colour?: Colour;
   country?: string;
   region?: string;
+  /** Grape varieties as printed, comma separated, e.g. "Chardonnay, Savagnin". */
+  grapes?: string;
   /** Back label only: what it says about how the wine tastes, in English. */
   tastingNote?: string;
 }
@@ -44,7 +46,8 @@ export function buildLabelMessages(image: string, side: LabelSide = 'front') {
         '"vintage" (the 4-digit year, or ""), ' +
         '"colour" (one of sparkling, white, orange, rose, red, sweet; guess from the label and appellation, or ""), ' +
         '"country" (in English, e.g. France, Italy, Spain, Portugal, Germany, Austria, Greece; may be inferred from the appellation), ' +
-        '"region" (the wine region in its usual English or local spelling, e.g. Jura, Loire, Burgundy, Rioja, Mosel, or ""). ' +
+        '"region" (the wine region in its usual English or local spelling, e.g. Jura, Loire, Burgundy, Rioja, Mosel, or ""), ' +
+        '"grapes" (the grape varieties named on the label, comma separated, e.g. "Chardonnay, Savagnin", or "" when none are printed; do not guess). ' +
         'Copy names as printed, with accents, in normal capitalisation (not ALL CAPS). Use "" for anything you cannot read. Do not invent. ' +
         'If the picture is not a wine label, reply {"error":"not a label"}.' +
         (side === 'back'
@@ -108,6 +111,7 @@ export function parseLabel(raw: string): LabelFields | null {
     colour: colourOf(j.colour),
     country: tidy(j.country, 60) || undefined,
     region: tidy(j.region, 60) || undefined,
+    grapes: tidy(j.grapes, 120) || undefined,
     tastingNote: tidy(j.note, 300) || undefined,
   };
   for (const k of Object.keys(f) as (keyof LabelFields)[]) if (f[k] === undefined) delete f[k];
@@ -151,6 +155,8 @@ interface Draft {
   colour: string;
   country: string;
   region: string;
+  /** Only on forms that have a Grapes field. */
+  grapes?: string;
   tastingNote: string;
 }
 
@@ -167,6 +173,7 @@ export function applyLabel<D extends Draft>(d: D, f: LabelFields, side: LabelSid
     const v = f[k];
     if (v && (side === 'front' || !d[k].trim())) next[k] = v;
   }
+  if (f.grapes && d.grapes !== undefined && (side === 'front' || !d.grapes.trim())) next.grapes = f.grapes;
   if (f.colour && (side === 'front' || !frontRead)) next.colour = f.colour;
   if (f.tastingNote && !d.tastingNote.trim()) next.tastingNote = f.tastingNote;
   return next;

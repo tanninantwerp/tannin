@@ -8,7 +8,7 @@ import { ScanLabel } from '@/components/ScanLabel';
 import { SuggestNote } from '@/components/SuggestNote';
 import { applyLabel, type LabelFields, type LabelSide } from '@/lib/labelScan';
 import { OffMenuList } from '../OffMenuList';
-import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved } from './ui';
+import { euro, Field, glassNote, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved } from './ui';
 
 interface Row {
   id: string;
@@ -46,7 +46,7 @@ interface SectionRow {
 const BLANK = { name: '', note: '', price: '', sectionId: '', tastingNote: '' };
 
 /** What the label scan has read so far, so the back label only fills gaps. */
-const LABEL_BLANK = { producer: '', name: '', vintage: '', colour: '', country: '', region: '', tastingNote: '' };
+const LABEL_BLANK = { producer: '', name: '', vintage: '', colour: '', country: '', region: '', grapes: '', tastingNote: '' };
 
 /** The "+ Add a section" choice in the Sections dropdown. */
 const NEW_SECTION = '__new__';
@@ -145,7 +145,7 @@ export function BarV2() {
 
   /**
    * A glass wine from its label: name as "Producer - Wine" and the note as
-   * "Region, Country", the same shape as "+ Add to bar list" on the Wine page.
+   * "Region, Country · Grapes · Year", the same shape as "+ Add to bar list" on the Wine page.
    * The colour picks the matching wine section (White, Red...) when there is one.
    */
   function fillFromLabel(f: LabelFields, side: LabelSide, frontRead: boolean) {
@@ -155,7 +155,7 @@ export function BarV2() {
     setDraft((d) => ({
       ...d,
       name: [next.producer, next.name].filter(Boolean).join(' - ') || d.name,
-      note: [next.region, next.country].filter(Boolean).join(', ') || d.note,
+      note: glassNote(next) || d.note,
       tastingNote: d.tastingNote || next.tastingNote,
       ...(colourSection && side === 'front' ? { sectionId: colourSection.id } : {}),
     }));
@@ -497,7 +497,7 @@ export function BarV2() {
                       <input autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={section.is_wine ? 'Producer - cuvée' : 'Name'} className="field min-h-11" />
                     </Field>
                     <Field label="Note">
-                      <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder={section.is_wine ? 'Region, country' : 'What is in it'} className="field min-h-11" />
+                      <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder={section.is_wine ? 'Region, country · grapes · year' : 'What is in it'} className="field min-h-11" />
                     </Field>
                     <Field label="Price €">
                       <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />

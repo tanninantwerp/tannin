@@ -63,3 +63,14 @@ describe('back label', () => {
     expect(applyLabel(blank, { colour: 'white' }, 'back', false).colour).toBe('white');
   });
 });
+
+describe('grapes', () => {
+  it('reads grapes and fills them only on forms that have the field', () => {
+    const f = parseLabel('{"producer":"Domaine X","name":"Y","grapes":"Chardonnay, Savagnin"}');
+    expect(f?.grapes).toBe('Chardonnay, Savagnin');
+    const blank = { producer: '', name: '', vintage: '', colour: '', country: '', region: '', tastingNote: '' };
+    expect(applyLabel({ ...blank, grapes: '' }, f!, 'front', false).grapes).toBe('Chardonnay, Savagnin');
+    expect('grapes' in applyLabel(blank, f!, 'front', false)).toBe(false);
+    expect(applyLabel({ ...blank, grapes: 'Poulsard' }, f!, 'back', true).grapes).toBe('Poulsard');
+  });
+});

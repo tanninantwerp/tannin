@@ -7,7 +7,7 @@ import { getDb } from '@/lib/supabase';
 import { ScanLabel } from '@/components/ScanLabel';
 import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
-import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
+import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
 
@@ -32,6 +32,7 @@ interface Wine {
   colour: Colour;
   country: string;
   region: string | null;
+  grapes?: string[] | null;
   vintage: number | null;
   glass: number | null;
   bottle: number;
@@ -85,6 +86,7 @@ const BLANK = {
   colour: 'red' as Colour,
   country: '',
   region: '',
+  grapes: '',
   vintage: '',
   glass: '',
   bottle: '',
@@ -241,6 +243,7 @@ export function WineV2() {
       colour: draft.colour,
       country: draft.country.trim(),
       region: draft.region.trim() || null,
+      grapes: grapeList(draft.grapes),
       vintage: draft.vintage ? Number(draft.vintage) : null,
       glass: draft.glass ? Number(draft.glass) : null,
       bottle,
@@ -388,7 +391,8 @@ export function WineV2() {
       await createDrink(getDb(), {
         sectionId: section,
         name: `${wine.producer} - ${wine.name}`,
-        note: [wine.region, wine.country].filter(Boolean).join(', ') || undefined,
+        // Every fact of the bottle: place, grapes, year, then the tasting note.
+        note: glassNote(wine) || undefined,
         price: wine.glass,
         // The bottle's tasting note goes with it; the section stays by colour.
         ...(wine.tasting_note ? { tastingNote: wine.tasting_note } : {}),
@@ -412,7 +416,7 @@ export function WineV2() {
         if (!w.last_bottle) return false;
       } else if (sectionFilter !== 'all' && ownSection(w) !== sectionFilter) return false;
       if (!needle) return true;
-      return `${w.producer} ${w.name} ${w.country} ${w.region ?? ''} ${w.vintage ?? ''}`.toLowerCase().includes(needle);
+      return `${w.producer} ${w.name} ${w.country} ${w.region ?? ''} ${(w.grapes ?? []).join(' ')} ${w.vintage ?? ''}`.toLowerCase().includes(needle);
     })
     .sort(
       (a, b) =>
@@ -657,6 +661,7 @@ export function WineV2() {
                 <Field label="Country"><input required value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value })} className="field min-h-11" /></Field>
                 <Field label="Region (optional)"><input value={draft.region} onChange={(e) => setDraft({ ...draft, region: e.target.value })} className="field min-h-11" /></Field>
               </div>
+              <Field label="Grapes (optional)"><input value={draft.grapes} onChange={(e) => setDraft({ ...draft, grapes: e.target.value })} placeholder="e.g. Chardonnay, Savagnin" className="field min-h-11" /></Field>
               <div className="grid grid-cols-3 gap-3">
                 <Field label="Year"><input value={draft.vintage} onChange={(e) => setDraft({ ...draft, vintage: e.target.value })} inputMode="numeric" placeholder="optional" className="field min-h-11" /></Field>
                 <Field label="Glass €"><input value={draft.glass} onChange={(e) => setDraft({ ...draft, glass: e.target.value })} inputMode="decimal" placeholder="optional" className="field min-h-11" /></Field>
@@ -781,6 +786,18 @@ export function WineV2() {
                                 onBlur={(e) => {
                                   const v = e.target.value.trim() ? Number(e.target.value) : null;
                                   if (v !== wine.vintage && (v === null || Number.isInteger(v))) patch(wine.id, { vintage: v });
+                                }}
+                                className="field min-h-11"
+                              />
+                            </Field>
+                            <Field label="Grapes" className="col-span-2 sm:col-span-4">
+                              <input
+                                key={k + 'gr' + (wine.grapes ?? []).join(',')}
+                                defaultValue={(wine.grapes ?? []).join(', ')}
+                                placeholder="e.g. Chardonnay, Savagnin"
+                                onBlur={(e) => {
+                                  const v = grapeList(e.target.value);
+                                  if (v.join(',') !== (wine.grapes ?? []).join(',')) patch(wine.id, { grapes: v });
                                 }}
                                 className="field min-h-11"
                               />
