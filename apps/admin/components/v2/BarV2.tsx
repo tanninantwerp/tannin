@@ -5,6 +5,8 @@ import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink, type
 import { sectionSlug, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { ScanLabel } from '@/components/ScanLabel';
+import { BarcodeField, saveBarcode } from '@/components/BarcodeField';
+import { hasBarcode } from '@/lib/barcode';
 import { SuggestNote } from '@/components/SuggestNote';
 import { applyLabel, type LabelFields, type LabelSide } from '@/lib/labelScan';
 import { OffMenuList } from '../OffMenuList';
@@ -28,6 +30,8 @@ interface Row {
   region?: string | null;
   grapes?: string[] | null;
   vintage?: number | null;
+  /** Barcodes on the bottle or can (migration 0067). */
+  barcodes?: string[] | null;
   position: number;
 }
 
@@ -93,7 +97,7 @@ interface SectionRow {
   position: number;
 }
 
-const BLANK = { name: '', note: '', price: '', sectionId: '', tastingNote: '', newSection: '' };
+const BLANK = { name: '', note: '', price: '', sectionId: '', tastingNote: '', newSection: '', barcodes: [] as string[] };
 
 /** What the label scan has read so far, so the back label only fills gaps. */
 const LABEL_BLANK = { producer: '', name: '', vintage: '', colour: '', country: '', region: '', grapes: '', tastingNote: '' };
@@ -235,6 +239,7 @@ export function BarV2() {
         price,
         ...(draft.tastingNote.trim() ? { tastingNote: draft.tastingNote.trim() } : {}),
         ...(wineMode ? { wine: toDrinkWine(label) } : {}),
+        barcodes: draft.barcodes,
       });
       setError(null);
       openAdd(null);
@@ -242,6 +247,22 @@ export function BarV2() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not add that.');
     }
+  }
+
+  /** Adds or removes one barcode on a saved drink; the list shown is the database's. */
+  async function barcode(row: Row, code: string, on: boolean) {
+    try {
+      const barcodes = await saveBarcode('drinks', row.id, code, on);
+      setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, barcodes } : r)));
+      flash();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that barcode.');
+    }
+  }
+
+  /** Other drinks that already carry a code. */
+  function alsoOn(code: string, self?: string): string[] {
+    return rows.filter((r) => r.id !== self && hasBarcode(r.barcodes, code)).map((r) => r.name);
   }
 
   /** Wine sections (and a new one, which is always wine) get the bottle fields. */
@@ -362,7 +383,7 @@ export function BarV2() {
   if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">Loading the bar list…</p>;
 
   const needle = query.trim().toLowerCase();
-  const matches = (r: Row) => !needle || `${r.name} ${r.note ?? ''}`.toLowerCase().includes(needle);
+  const matches = (r: Row) => !needle || `${r.name} ${r.note ?? ''} ${(r.barcodes ?? []).join(' ')}`.toLowerCase().includes(needle);
   const onList = rows.filter((r) => r.on_menu !== false);
   const soldCount = onList.filter((r) => r.sold_out).length;
 
@@ -555,6 +576,12 @@ export function BarV2() {
                       </Field>
                     </div>
                   )}
+                  <BarcodeField
+                    codes={draft.barcodes}
+                    onAdd={(code) => setDraft((d) => ({ ...d, barcodes: [...d.barcodes, code] }))}
+                    onRemove={(code) => setDraft((d) => ({ ...d, barcodes: d.barcodes.filter((c) => c !== code) }))}
+                    alsoOn={(code) => alsoOn(code)}
+                  />
                   <div className="flex gap-2">
                     <button onClick={() => add(section.id)} className="btn btn-primary min-h-11 px-5">Add</button>
                     <button onClick={() => openAdd(null)} className="btn btn-quiet min-h-11 px-4">Cancel</button>
@@ -705,6 +732,13 @@ export function BarV2() {
                             />
                           </Field>
                         )}
+                        <BarcodeField
+                          codes={row.barcodes ?? []}
+                          itemName={row.name}
+                          onAdd={(code) => barcode(row, code, true)}
+                          onRemove={(code) => barcode(row, code, false)}
+                          alsoOn={(code) => alsoOn(code, row.id)}
+                        />
                         <div className="flex flex-wrap gap-2">
                           <button onClick={() => move(row, all, -1)} disabled={i === 0} className="btn btn-quiet min-h-11 px-4">↑ Move up</button>
                           <button onClick={() => move(row, all, 1)} disabled={i === all.length - 1} className="btn btn-quiet min-h-11 px-4">↓ Move down</button>

@@ -5,6 +5,8 @@ import { createDrink } from '@tannin/supabase';
 import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { ScanLabel } from '@/components/ScanLabel';
+import { BarcodeField, saveBarcode } from '@/components/BarcodeField';
+import { hasBarcode } from '@/lib/barcode';
 import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
 import { LOW_STOCK, REASON_LABEL, stockError, useInventoryUser, when, type Movement } from '@/lib/stock';
@@ -44,6 +46,8 @@ interface Wine {
   section_id?: string | null;
   last_bottle?: boolean;
   page_break_before?: boolean;
+  /** Barcodes on the bottle (migration 0067). */
+  barcodes?: string[] | null;
   position: number;
 }
 
@@ -95,6 +99,8 @@ const BLANK = {
   sectionId: '',
   /** Bottles in (stock, migration 0066); only shown to the inventory login. */
   bottlesIn: '',
+  /** Scanned or typed in the Add sheet (migration 0067). */
+  barcodes: [] as string[],
 };
 
 /**
@@ -232,6 +238,22 @@ export function WineV2() {
     } else flash();
   }
 
+  /** Adds or removes one barcode on a saved wine; the list shown is the database's. */
+  async function barcode(wine: Wine, code: string, on: boolean) {
+    try {
+      const barcodes = await saveBarcode('wines', wine.id, code, on);
+      setWines((prev) => prev.map((w) => (w.id === wine.id ? { ...w, barcodes } : w)));
+      flash();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that barcode.');
+    }
+  }
+
+  /** Other wines that already carry a code, named the way the list shows them. */
+  function alsoOn(code: string, self?: string): string[] {
+    return wines.filter((w) => w.id !== self && hasBarcode(w.barcodes, code)).map((w) => [`${w.producer} - ${w.name}`, w.vintage].filter(Boolean).join(' '));
+  }
+
   async function add(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -267,6 +289,8 @@ export function WineV2() {
       glass: draft.glass ? Number(draft.glass) : null,
       bottle,
       ...(draft.tastingNote.trim() ? { tasting_note: draft.tastingNote.trim() } : {}),
+      // Only when one was scanned, so adding a wine still works before 0067 has run.
+      ...(draft.barcodes.length ? { barcodes: draft.barcodes } : {}),
       // Only once the sections exist (migration 0059); before that the column is missing.
       ...(sections.some((x) => x.id === sectionId) ? { section_id: sectionId } : {}),
       position: (last?.position ?? 0) + 1,
@@ -451,7 +475,7 @@ export function WineV2() {
         if (!w.last_bottle) return false;
       } else if (sectionFilter !== 'all' && ownSection(w) !== sectionFilter) return false;
       if (!needle) return true;
-      return `${w.producer} ${w.name} ${w.country} ${w.region ?? ''} ${(w.grapes ?? []).join(' ')} ${w.vintage ?? ''}`.toLowerCase().includes(needle);
+      return `${w.producer} ${w.name} ${w.country} ${w.region ?? ''} ${(w.grapes ?? []).join(' ')} ${w.vintage ?? ''} ${(w.barcodes ?? []).join(' ')}`.toLowerCase().includes(needle);
     })
     .sort(
       (a, b) =>
@@ -679,6 +703,12 @@ export function WineV2() {
                 </p>
               )}
               <ScanLabel onFill={(f, side, frontRead) => setDraft((d) => applyLabel(d, f, side, frontRead))} />
+              <BarcodeField
+                codes={draft.barcodes}
+                onAdd={(code) => setDraft((d) => ({ ...d, barcodes: [...d.barcodes, code] }))}
+                onRemove={(code) => setDraft((d) => ({ ...d, barcodes: d.barcodes.filter((c) => c !== code) }))}
+                alsoOn={(code) => alsoOn(code)}
+              />
               <Field label="Producer"><input required value={draft.producer} onChange={(e) => setDraft({ ...draft, producer: e.target.value })} className="field min-h-11" /></Field>
               <Field label="Wine"><input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="field min-h-11" /></Field>
               <div className="grid grid-cols-2 gap-3">
@@ -849,6 +879,15 @@ export function WineV2() {
                                 className="field min-h-11"
                               />
                             </Field>
+                          </div>
+                          <div className="mt-3">
+                            <BarcodeField
+                              codes={wine.barcodes ?? []}
+                              itemName={`${wine.producer} - ${wine.name}`}
+                              onAdd={(code) => barcode(wine, code, true)}
+                              onRemove={(code) => barcode(wine, code, false)}
+                              alsoOn={(code) => alsoOn(code, wine.id)}
+                            />
                           </div>
                         </section>
 

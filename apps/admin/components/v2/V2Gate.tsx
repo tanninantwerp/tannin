@@ -352,12 +352,6 @@ export function V2Gate({
             <span className="flex-1">Settings</span>
             <span className="text-[var(--fs-label)] font-normal text-[var(--text-muted)]">Website, people, my PIN</span>
           </a>
-          <p className="mt-8 text-center text-[var(--fs-label)] text-[var(--text-muted)]">
-            Need the old admin?{' '}
-            <Link href="/old" className="underline">
-              Open the old admin
-            </Link>
-          </p>
         </main>
       ) : variant === 'settings' ? (
         <>

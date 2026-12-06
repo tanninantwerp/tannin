@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDb } from '@/lib/supabase';
-import { displayIdentity } from '@/lib/identity';
+import { displayIdentity, STAFF_DOMAIN } from '@/lib/identity';
 
 /**
  * Every change made anywhere on the site and in the admin, newest first.
@@ -222,6 +222,12 @@ function SwipeRow({
   );
 }
 
+/**
+ * Logins whose own changes stay off this list, on Sacha's ask (Dec 2026).
+ * Only the list leaves them out: the rows are still kept in audit_log.
+ */
+const HIDDEN_ACTORS = [`sacha@${STAFF_DOMAIN}`];
+
 export function ChangeLog() {
   const [rows, setRows] = useState<Entry[] | null>(null);
   const [more, setMore] = useState(false);
@@ -243,6 +249,7 @@ export function ChangeLog() {
       if (before) q = q.lt('id', before);
       if (table) q = q.eq('table_name', table);
       q = q.is('hidden_at', null);
+      for (const a of HIDDEN_ACTORS) q = q.neq('actor', a);
       if (search) {
         const s = search.replace(/[%,()]/g, ' ');
         q = q.or(`actor.ilike.%${s}%,label.ilike.%${s}%,record_id.ilike.%${s}%`);
@@ -288,7 +295,7 @@ export function ChangeLog() {
     <main className="admin-main">
       <h1 className="page-title">Logs</h1>
       <p className="page-dek">
-        Every change made on the website and in the admin: who, where and when (Antwerp time). Newest first.
+        Every change made on the website and in the admin: who, where and when (Antwerp time). Newest first. Changes made by sacha are left out.
         Swipe an entry left to erase it from the list.
       </p>
 
