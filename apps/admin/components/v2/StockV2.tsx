@@ -30,13 +30,17 @@ export function StockV2() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [sections, setSections] = useState<{ id: string; title: string }[]>([]);
+  const [section, setSection] = useState('');
   const [saved, flash] = useSaved();
 
   const load = useCallback(async () => {
-    const [{ wines: list, error: err }, m] = await Promise.all([
+    const [{ wines: list, error: err }, m, sec] = await Promise.all([
       loadStockWines(),
       getDb().from('stock_movements').select('*').order('created_at', { ascending: false }).limit(30),
+      getDb().from('wine_sections').select('id, title').order('position'),
     ]);
+    setSections((sec.data ?? []) as { id: string; title: string }[]);
     setWines(list.filter((w) => w.on_menu !== false || w.quantity != null));
     setMoves((m.data ?? []) as Movement[]);
     setError(err ?? m.error?.message ?? null);
@@ -54,9 +58,10 @@ export function StockV2() {
     const needle = query.trim().toLowerCase();
     return wines
       .filter((w) => (filter === 'uncounted' ? w.quantity == null : filter === 'low' ? w.quantity != null && w.quantity <= LOW_STOCK : true))
+      .filter((w) => !section || (section === 'none' ? !w.section_id : w.section_id === section))
       .filter((w) => !needle || `${wineLabel(w)} ${w.vintage ?? ''} ${w.region ?? ''} ${w.country ?? ''}`.toLowerCase().includes(needle))
       .sort((a, b) => wineLabel(a).localeCompare(wineLabel(b)));
-  }, [wines, query, filter]);
+  }, [wines, query, filter, section]);
 
   async function setCount(w: StockWine, raw: string) {
     const v = raw.trim();
@@ -125,6 +130,15 @@ export function StockV2() {
           <option value="uncounted">Not counted yet</option>
           <option value="low">Running low ({LOW_STOCK} or fewer)</option>
         </select>
+        <select value={section} onChange={(e) => setSection(e.target.value)} aria-label="Wine list section" className="field min-h-12">
+          <option value="">All sections</option>
+          {sections.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title}
+            </option>
+          ))}
+          {wines.some((w) => !w.section_id) && <option value="none">No section</option>}
+        </select>
       </div>
 
       <div className="mt-4 flex items-center justify-between">
@@ -179,49 +193,62 @@ function StockRow({
   const [inn, setInn] = useState('');
   const q = wine.quantity;
   const dot = q == null ? '' : q === 0 ? 'is-sold' : q <= LOW_STOCK ? 'is-last' : '';
+  const status = q == null ? 'Not counted' : q === 0 ? 'Sold out' : q === 1 ? '1 bottle' : `${q} bottles`;
+  const tone = q == null ? 'text-[var(--text-muted)] font-normal' : q === 0 ? 'text-[var(--danger)]' : '';
   return (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-      <span className={`st-dot ${dot}`} style={q == null ? { background: 'transparent', border: '2px solid var(--st-off)' } : undefined} aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold leading-snug">{wineLabel(wine)}</span>
-        <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
-          {[wine.vintage, wine.region, wine.country].filter(Boolean).join(' · ')}
-          {wine.on_menu === false ? ' · off the menu' : !wine.available ? ' · sold out' : ''}
+    <li className="px-4 py-3">
+      {/* Name on its own full-width line, so a phone never squeezes it into one word a line. */}
+      <div className="flex items-start gap-3">
+        <span
+          className={`st-dot mt-1.5 shrink-0 ${dot}`}
+          style={q == null ? { background: 'transparent', border: '2px solid var(--st-off)' } : undefined}
+          aria-hidden="true"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold leading-snug">{wineLabel(wine)}</span>
+          <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
+            {[wine.vintage, wine.region, wine.country].filter(Boolean).join(' · ')}
+            {wine.on_menu === false ? ' · off the menu' : !wine.available && q !== 0 ? ' · sold out' : ''}
+          </span>
         </span>
-      </span>
-      <label className="flex items-center gap-2">
-        <span className="text-[var(--fs-label)] text-[var(--text-muted)]">In stock</span>
-        <input
-          defaultValue={q ?? ''}
-          placeholder="–"
-          inputMode="numeric"
-          onBlur={(e) => onCount(wine, e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          aria-label={`Bottles in stock of ${wineLabel(wine)}`}
-          className="field min-h-11 w-16 text-center tabular-nums"
-        />
-      </label>
-      <span className="flex items-center gap-1">
-        <input
-          value={inn}
-          onChange={(e) => setInn(e.target.value)}
-          placeholder="+"
-          inputMode="numeric"
-          aria-label={`Bottles in for ${wineLabel(wine)}`}
-          className="field min-h-11 w-14 text-center tabular-nums"
-        />
-        <button
-          type="button"
-          disabled={!inn.trim()}
-          onClick={() => {
-            onDelivery(wine, inn);
-            setInn('');
-          }}
-          className="btn btn-quiet min-h-11 px-3"
-        >
-          Bottles in
-        </button>
-      </span>
+        <span className={`shrink-0 font-semibold tabular-nums ${tone}`}>{status}</span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 pl-6">
+        <label className="flex items-center gap-2">
+          <span className="text-[var(--fs-label)] text-[var(--text-muted)]">In stock</span>
+          <input
+            defaultValue={q ?? ''}
+            placeholder="?"
+            inputMode="numeric"
+            onBlur={(e) => onCount(wine, e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            aria-label={`Bottles in stock of ${wineLabel(wine)}`}
+            className="field min-h-11 w-16 text-center tabular-nums"
+          />
+        </label>
+        <span className="flex items-center gap-2">
+          <span className="text-[var(--fs-label)] text-[var(--text-muted)]">Bottles in</span>
+          <input
+            value={inn}
+            onChange={(e) => setInn(e.target.value)}
+            placeholder="0"
+            inputMode="numeric"
+            aria-label={`Bottles in for ${wineLabel(wine)}`}
+            className="field min-h-11 w-16 text-center tabular-nums"
+          />
+          <button
+            type="button"
+            disabled={!inn.trim()}
+            onClick={() => {
+              onDelivery(wine, inn);
+              setInn('');
+            }}
+            className="btn btn-quiet min-h-11 px-3"
+          >
+            Add
+          </button>
+        </span>
+      </div>
     </li>
   );
 }

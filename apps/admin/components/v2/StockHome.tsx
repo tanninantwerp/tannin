@@ -126,16 +126,18 @@ function LowRow({
 
   const q = wine.quantity ?? 0;
   return (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-      <span className={`st-dot ${q === 0 ? 'is-sold' : 'is-last'}`} aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[var(--fs-emphasis)] font-semibold leading-snug">{wineLabel(wine)}</span>
-        <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
-          {q === 0 ? 'None left' : q === 1 ? '1 bottle left' : `${q} bottles left`}
-          {onOrder > 0 ? ` · ${onOrder} on the order list` : ''}
+    <li className="px-4 py-3">
+      <div className="flex items-start gap-3">
+        <span className={`st-dot mt-1.5 shrink-0 ${q === 0 ? 'is-sold' : 'is-last'}`} aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[var(--fs-emphasis)] font-semibold leading-snug">{wineLabel(wine)}</span>
+          <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
+            {q === 0 ? 'None left' : q === 1 ? '1 bottle left' : `${q} bottles left`}
+            {onOrder > 0 ? ` · ${onOrder} on the order list` : ''}
+          </span>
         </span>
-      </span>
-      <span className="flex items-center gap-2">
+      </div>
+      <div className="mt-2 flex items-center gap-2 pl-6">
         <input
           value={qty}
           onChange={(e) => setQty(e.target.value)}
@@ -146,7 +148,7 @@ function LowRow({
         <button type="button" onClick={order} disabled={busy} className="btn btn-quiet min-h-11 px-3">
           {busy ? 'Adding…' : 'Add to order'}
         </button>
-      </span>
+      </div>
     </li>
   );
 }

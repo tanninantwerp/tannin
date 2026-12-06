@@ -23,6 +23,8 @@ export interface StockWine {
   region: string | null;
   available: boolean;
   on_menu?: boolean;
+  /** Wine list section (wine_sections.id); null when not filed. */
+  section_id?: string | null;
   /** null: not counted yet. */
   quantity: number | null;
 }
@@ -73,7 +75,7 @@ export function useInventoryUser(): boolean {
 export async function loadStockWines(): Promise<{ wines: StockWine[]; error: string | null }> {
   const db = getDb();
   const [w, s] = await Promise.all([
-    db.from('wines').select('id, producer, name, vintage, country, region, available, on_menu').order('producer'),
+    db.from('wines').select('id, producer, name, vintage, country, region, available, on_menu, section_id').order('producer'),
     db.from('wine_stock').select('wine_id, quantity'),
   ]);
   const error = w.error?.message ?? s.error?.message ?? null;
