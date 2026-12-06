@@ -552,6 +552,7 @@ export function WineV2() {
         <span className="flex items-center gap-1.5"><StatusDot status="last" /> Last bottle</span>
         <span className="flex items-center gap-1.5"><StatusDot status="sold" /> Sold out</span>
         <span className="flex items-center gap-1.5"><StatusDot status="off" /> Off the menu</span>
+        {inventory && stock.size > 0 && <span>Number under a dot: bottles in stock</span>}
       </div>
 
       {editingSections && (() => {
@@ -760,7 +761,18 @@ export function WineV2() {
                       aria-expanded={isOpen}
                       className={`flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left ${status === 'off' || status === 'sold' ? 'opacity-70' : ''}`}
                     >
-                      <StatusDot status={status} />
+                      <span className="flex w-6 shrink-0 flex-col items-center gap-1">
+                        <StatusDot status={status} />
+                        {inventory && stock.has(wine.id) && (
+                          <span
+                            title="Bottles in stock"
+                            aria-label={`${stock.get(wine.id)} in stock`}
+                            className={`text-[var(--fs-label)] leading-none tabular-nums ${(stock.get(wine.id) ?? 0) <= LOW_STOCK ? 'font-semibold text-[var(--st-last)]' : 'text-[var(--text-muted)]'}`}
+                          >
+                            {stock.get(wine.id)}
+                          </span>
+                        )}
+                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[var(--fs-emphasis)] font-semibold">
                           {wine.staff_pick && <span className="mr-1 text-[var(--st-last)]" title="Staff pick">★</span>}
@@ -773,13 +785,6 @@ export function WineV2() {
                         <span className="block text-[var(--fs-emphasis)] font-bold tabular-nums">{euro(wine.bottle)}</span>
                         {wine.glass != null && (
                           <span className="block text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">glass {euro(wine.glass)}</span>
-                        )}
-                        {inventory && stock.has(wine.id) && (
-                          <span
-                            className={`block text-[var(--fs-label)] tabular-nums ${(stock.get(wine.id) ?? 0) <= LOW_STOCK ? 'font-semibold text-[var(--st-last)]' : 'text-[var(--text-muted)]'}`}
-                          >
-                            {stock.get(wine.id)} in stock
-                          </span>
                         )}
                       </span>
                       <span aria-hidden="true" className="text-[var(--text-muted)]">{isOpen ? '▴' : '▾'}</span>
