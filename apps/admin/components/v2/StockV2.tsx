@@ -179,49 +179,62 @@ function StockRow({
   const [inn, setInn] = useState('');
   const q = wine.quantity;
   const dot = q == null ? '' : q === 0 ? 'is-sold' : q <= LOW_STOCK ? 'is-last' : '';
+  const status = q == null ? 'Not counted' : q === 0 ? 'Sold out' : q === 1 ? '1 bottle' : `${q} bottles`;
+  const tone = q == null ? 'text-[var(--text-muted)] font-normal' : q === 0 ? 'text-[var(--danger)]' : '';
   return (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-      <span className={`st-dot ${dot}`} style={q == null ? { background: 'transparent', border: '2px solid var(--st-off)' } : undefined} aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold leading-snug">{wineLabel(wine)}</span>
-        <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
-          {[wine.vintage, wine.region, wine.country].filter(Boolean).join(' · ')}
-          {wine.on_menu === false ? ' · off the menu' : !wine.available ? ' · sold out' : ''}
+    <li className="px-4 py-3">
+      {/* Name on its own full-width line, so a phone never squeezes it into one word a line. */}
+      <div className="flex items-start gap-3">
+        <span
+          className={`st-dot mt-1.5 shrink-0 ${dot}`}
+          style={q == null ? { background: 'transparent', border: '2px solid var(--st-off)' } : undefined}
+          aria-hidden="true"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold leading-snug">{wineLabel(wine)}</span>
+          <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
+            {[wine.vintage, wine.region, wine.country].filter(Boolean).join(' · ')}
+            {wine.on_menu === false ? ' · off the menu' : !wine.available && q !== 0 ? ' · sold out' : ''}
+          </span>
         </span>
-      </span>
-      <label className="flex items-center gap-2">
-        <span className="text-[var(--fs-label)] text-[var(--text-muted)]">In stock</span>
-        <input
-          defaultValue={q ?? ''}
-          placeholder="–"
-          inputMode="numeric"
-          onBlur={(e) => onCount(wine, e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          aria-label={`Bottles in stock of ${wineLabel(wine)}`}
-          className="field min-h-11 w-16 text-center tabular-nums"
-        />
-      </label>
-      <span className="flex items-center gap-1">
-        <input
-          value={inn}
-          onChange={(e) => setInn(e.target.value)}
-          placeholder="+"
-          inputMode="numeric"
-          aria-label={`Bottles in for ${wineLabel(wine)}`}
-          className="field min-h-11 w-14 text-center tabular-nums"
-        />
-        <button
-          type="button"
-          disabled={!inn.trim()}
-          onClick={() => {
-            onDelivery(wine, inn);
-            setInn('');
-          }}
-          className="btn btn-quiet min-h-11 px-3"
-        >
-          Bottles in
-        </button>
-      </span>
+        <span className={`shrink-0 font-semibold tabular-nums ${tone}`}>{status}</span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 pl-6">
+        <label className="flex items-center gap-2">
+          <span className="text-[var(--fs-label)] text-[var(--text-muted)]">In stock</span>
+          <input
+            defaultValue={q ?? ''}
+            placeholder="?"
+            inputMode="numeric"
+            onBlur={(e) => onCount(wine, e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            aria-label={`Bottles in stock of ${wineLabel(wine)}`}
+            className="field min-h-11 w-16 text-center tabular-nums"
+          />
+        </label>
+        <span className="flex items-center gap-2">
+          <span className="text-[var(--fs-label)] text-[var(--text-muted)]">Bottles in</span>
+          <input
+            value={inn}
+            onChange={(e) => setInn(e.target.value)}
+            placeholder="0"
+            inputMode="numeric"
+            aria-label={`Bottles in for ${wineLabel(wine)}`}
+            className="field min-h-11 w-16 text-center tabular-nums"
+          />
+          <button
+            type="button"
+            disabled={!inn.trim()}
+            onClick={() => {
+              onDelivery(wine, inn);
+              setInn('');
+            }}
+            className="btn btn-quiet min-h-11 px-3"
+          >
+            Add
+          </button>
+        </span>
+      </div>
     </li>
   );
 }
