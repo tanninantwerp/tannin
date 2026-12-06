@@ -7,6 +7,7 @@ import { getDb } from '@/lib/supabase';
 import { ScanLabel } from '@/components/ScanLabel';
 import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
+import { LOW_STOCK, REASON_LABEL, stockError, useInventoryUser, when, type Movement } from '@/lib/stock';
 import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
@@ -92,6 +93,8 @@ const BLANK = {
   bottle: '',
   tastingNote: '',
   sectionId: '',
+  /** Bottles in (stock, migration 0066); only shown to the inventory login. */
+  bottlesIn: '',
 };
 
 /**
@@ -135,6 +138,17 @@ export function WineV2() {
   /** One row open at a time, same reasoning as the password/rights boxes on People. */
   const [expanded, setExpanded] = useState<string | null>(null);
   const [saved, flash] = useSaved();
+
+  /** Bottle stock: wine id -> count. Empty unless this login may see stock. */
+  const inventory = useInventoryUser();
+  const [stock, setStock] = useState<Map<string, number>>(new Map());
+  const loadStock = useCallback(async () => {
+    const { data } = await getDb().from('wine_stock').select('wine_id, quantity');
+    setStock(new Map(((data ?? []) as { wine_id: string; quantity: number }[]).map((r) => [r.wine_id, r.quantity])));
+  }, []);
+  useEffect(() => {
+    if (inventory) void loadStock();
+  }, [inventory, loadStock]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -228,6 +242,11 @@ export function WineV2() {
       setBusy(false);
       return setError('Give a bottle price.');
     }
+    const bottlesIn = draft.bottlesIn.trim() ? Number(draft.bottlesIn.trim()) : null;
+    if (bottlesIn !== null && (!Number.isInteger(bottlesIn) || bottlesIn < 0)) {
+      setBusy(false);
+      return setError('Bottles in is a whole number, 0 or more.');
+    }
 
     // Last in its section, so a new bottle lands at the foot of its own section
     // rather than at the top of the whole list.
@@ -237,7 +256,7 @@ export function WineV2() {
       .sort((a, b) => a.position - b.position)
       .at(-1);
 
-    const { error: err } = await getDb().from('wines').insert({
+    const { data: inserted, error: err } = await getDb().from('wines').insert({
       producer: draft.producer.trim(),
       name: draft.name.trim(),
       colour: draft.colour,
@@ -251,8 +270,14 @@ export function WineV2() {
       // Only once the sections exist (migration 0059); before that the column is missing.
       ...(sections.some((x) => x.id === sectionId) ? { section_id: sectionId } : {}),
       position: (last?.position ?? 0) + 1,
-    });
+    }).select('id').single();
 
+    if (!err && inventory && bottlesIn !== null && inserted) {
+      // The wine is saved either way; a failed count says so and can be typed again on Stock.
+      const { error: countErr } = await getDb().rpc('stock_count', { p_wine: inserted.id, p_quantity: bottlesIn });
+      if (countErr) setError(`Wine added, but the bottles in were not saved: ${stockError(countErr.message)}`);
+      void loadStock();
+    }
     setBusy(false);
     if (err) return setError(err.message);
     setDraft(BLANK);
@@ -677,6 +702,11 @@ export function WineV2() {
                 <Field label="Glass €"><input value={draft.glass} onChange={(e) => setDraft({ ...draft, glass: e.target.value })} inputMode="decimal" placeholder="optional" className="field min-h-11" /></Field>
                 <Field label="Bottle €"><input required value={draft.bottle} onChange={(e) => setDraft({ ...draft, bottle: e.target.value })} inputMode="decimal" className="field min-h-11" /></Field>
               </div>
+              {inventory && (
+                <Field label="Bottles in (optional)">
+                  <input value={draft.bottlesIn} onChange={(e) => setDraft({ ...draft, bottlesIn: e.target.value })} inputMode="numeric" placeholder="how many came in" className="field min-h-11 w-40 tabular-nums" />
+                </Field>
+              )}
               <Field label="Tasting note (optional)">
                 <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} rows={3} className="field" />
                 <SuggestNote wine={draft} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
@@ -743,6 +773,13 @@ export function WineV2() {
                         <span className="block text-[var(--fs-emphasis)] font-bold tabular-nums">{euro(wine.bottle)}</span>
                         {wine.glass != null && (
                           <span className="block text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">glass {euro(wine.glass)}</span>
+                        )}
+                        {inventory && stock.has(wine.id) && (
+                          <span
+                            className={`block text-[var(--fs-label)] tabular-nums ${(stock.get(wine.id) ?? 0) <= LOW_STOCK ? 'font-semibold text-[var(--st-last)]' : 'text-[var(--text-muted)]'}`}
+                          >
+                            {stock.get(wine.id)} in stock
+                          </span>
                         )}
                       </span>
                       <span aria-hidden="true" className="text-[var(--text-muted)]">{isOpen ? '▴' : '▾'}</span>
@@ -814,6 +851,19 @@ export function WineV2() {
                             </Field>
                           </div>
                         </section>
+
+                        {inventory && (
+                          <InStock
+                            wineId={wine.id}
+                            quantity={stock.get(wine.id) ?? null}
+                            onChanged={() => {
+                              void loadStock();
+                              void load();
+                              flash();
+                            }}
+                            onError={setError}
+                          />
+                        )}
 
                         <section>
                           <h3 className="block-title">Price</h3>
@@ -921,5 +971,101 @@ export function WineV2() {
         </>
       )}
     </main>
+  );
+}
+
+/**
+ * Bottle stock inside an opened wine: the count, bottles in, a new count, and
+ * the last few changes. Only the inventory login sees it (migration 0066).
+ */
+function InStock({
+  wineId,
+  quantity,
+  onChanged,
+  onError,
+}: {
+  wineId: string;
+  quantity: number | null;
+  onChanged: () => void;
+  onError: (m: string) => void;
+}) {
+  const [inn, setInn] = useState('');
+  const [count, setCount] = useState('');
+  const [moves, setMoves] = useState<Movement[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const loadMoves = useCallback(async () => {
+    const { data } = await getDb()
+      .from('stock_movements')
+      .select('*')
+      .eq('wine_id', wineId)
+      .order('created_at', { ascending: false })
+      .limit(5);
+    setMoves((data ?? []) as Movement[]);
+  }, [wineId]);
+
+  useEffect(() => {
+    void loadMoves();
+  }, [loadMoves, quantity]);
+
+  async function run(fn: 'stock_move' | 'stock_count', args: Record<string, unknown>) {
+    setBusy(true);
+    const { error } = await getDb().rpc(fn, args);
+    setBusy(false);
+    if (error) return onError(stockError(error.message));
+    setInn('');
+    setCount('');
+    onChanged();
+  }
+
+  return (
+    <section>
+      <h3 className="block-title">In stock</h3>
+      <p className="mt-1 text-[var(--fs-emphasis)] font-bold tabular-nums">
+        {quantity == null ? <span className="font-normal text-[var(--text-muted)]">Not counted yet</span> : `${quantity} bottle${quantity === 1 ? '' : 's'}`}
+      </p>
+      <div className="mt-2 flex flex-wrap items-end gap-3">
+        <Field label="Bottles in" className="w-28">
+          <input value={inn} onChange={(e) => setInn(e.target.value)} inputMode="numeric" placeholder="+" className="field min-h-11 tabular-nums" />
+        </Field>
+        <button
+          type="button"
+          disabled={busy || !inn.trim()}
+          onClick={() => {
+            const n = Number(inn.trim());
+            if (!Number.isInteger(n) || n <= 0) return onError('Bottles in is a whole number above 0.');
+            void run('stock_move', { p_wine: wineId, p_change: n, p_reason: 'delivery' });
+          }}
+          className="btn btn-quiet min-h-11 px-4"
+        >
+          Add delivery
+        </button>
+        <Field label="Counted" className="w-28">
+          <input value={count} onChange={(e) => setCount(e.target.value)} inputMode="numeric" placeholder={quantity == null ? '–' : String(quantity)} className="field min-h-11 tabular-nums" />
+        </Field>
+        <button
+          type="button"
+          disabled={busy || !count.trim()}
+          onClick={() => {
+            const n = Number(count.trim());
+            if (!Number.isInteger(n) || n < 0) return onError('A count is a whole number, 0 or more.');
+            void run('stock_count', { p_wine: wineId, p_quantity: n });
+          }}
+          className="btn btn-quiet min-h-11 px-4"
+        >
+          Set count
+        </button>
+      </div>
+      {moves.length > 0 && (
+        <ul className="mt-3 grid gap-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+          {moves.map((m) => (
+            <li key={m.id} className="tabular-nums">
+              {when(m.created_at)} · {REASON_LABEL[m.reason]} {m.change > 0 ? `+${m.change}` : m.change} → {m.quantity_after}
+              {m.created_by_name ? ` · ${m.created_by_name}` : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -56,6 +56,10 @@ const PLACES: Record<string, string> = {
   order_list_items: 'Order list',
   order_suppliers: 'Order suppliers',
   order_history: 'Order history',
+  wine_stock: 'Stock',
+  stock_movements: 'Stock movements',
+  pos_products: 'Lightspeed products',
+  pos_sales: 'Lightspeed sales',
   products: 'Products',
 };
 

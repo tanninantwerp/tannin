@@ -1961,3 +1961,175 @@ describe('wine fields on drinks (0064)', () => {
     await db.exec(`delete from drinks; delete from drink_sections;`);
   });
 });
+
+describe('bottle stock (0066)', () => {
+  /** Like asStaff, but signed in as the one login that sees stock for now. */
+  async function asLogin<T>(email: string, fn: () => Promise<T>): Promise<T> {
+    await db.exec(`alter table auth.users add column if not exists email text`);
+    const { rows } = await db.query<{ id: string }>(
+      `insert into auth.users (id, email) values (gen_random_uuid(), $1) returning id`,
+      [email],
+    );
+    const id = rows[0].id;
+    await db.query(`insert into staff (user_id, email, full_name, permissions) values ($1, $2, 'Sacha', $3)`, [
+      id,
+      email,
+      ['drinks', 'menu'],
+    ]);
+    await db.exec(`create or replace function auth.uid() returns uuid language sql stable as $$ select '${id}'::uuid $$;`);
+    try {
+      return await fn();
+    } finally {
+      await db.exec(`create or replace function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;`);
+    }
+  }
+
+  async function wine(producer: string, name: string): Promise<string> {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into wines (producer, name, colour, country, bottle) values ($1, $2, 'red', 'France', 40) returning id`,
+      [producer, name],
+    );
+    return rows[0].id;
+  }
+
+  async function stock(id: string) {
+    const r = await db.query<{ quantity: number }>(`select quantity from wine_stock where wine_id = $1`, [id]);
+    return r.rows[0]?.quantity ?? null;
+  }
+
+  async function available(id: string) {
+    const r = await db.query<{ available: boolean }>(`select available from wines where id = $1`, [id]);
+    return r.rows[0].available;
+  }
+
+  it('counts, sells, refuses to go below zero, and sells out at zero', async () => {
+    const id = await wine('Dom. Stock', 'Rouge');
+    await asLogin('sacha@staff.ta-nnin.be', async () => {
+      expect(await stock(id)).toBeNull();
+      await db.query(`select stock_count($1, 6)`, [id]);
+      expect(await stock(id)).toBe(6);
+      await db.query(`select stock_move($1, -2, 'sale')`, [id]);
+      expect(await stock(id)).toBe(4);
+      await expect(db.query(`select stock_move($1, -5, 'sale')`, [id])).rejects.toThrow(/Only 4 in stock/);
+      await expect(db.query(`select stock_move($1, 2, 'sale')`, [id])).rejects.toThrow();
+      await expect(db.query(`select stock_move($1, -2, 'delivery')`, [id])).rejects.toThrow();
+      await db.query(`select stock_move($1, -4, 'sale')`, [id]);
+      expect(await stock(id)).toBe(0);
+      expect(await available(id)).toBe(false);
+      await db.query(`select stock_move($1, 12, 'delivery')`, [id]);
+      expect(await stock(id)).toBe(12);
+      expect(await available(id)).toBe(true);
+      // The same count again changes and logs nothing.
+      await db.query(`select stock_count($1, 12)`, [id]);
+    });
+    const { rows } = await db.query<{ reason: string; change: number; quantity_after: number; wine_label: string; created_by_name: string }>(
+      `select reason, change, quantity_after, wine_label, created_by_name from stock_movements where wine_id = $1 order by id`,
+      [id],
+    );
+    expect(rows.map((r) => [r.reason, r.change, r.quantity_after])).toEqual([
+      ['count', 6, 6],
+      ['sale', -2, 4],
+      ['sale', -4, 0],
+      ['delivery', 12, 12],
+    ]);
+    expect(rows[0].wine_label).toBe('Dom. Stock - Rouge');
+    expect(rows[0].created_by_name).toBe('Sacha');
+  });
+
+  it('is only for the sacha login for now', async () => {
+    const id = await wine('Dom. Other', 'Blanc');
+    await asLogin('tawat@staff.ta-nnin.be', async () => {
+      await expect(db.query(`select stock_count($1, 3)`, [id])).rejects.toThrow(/Not allowed/);
+      await expect(db.query(`select stock_move($1, 3, 'delivery')`, [id])).rejects.toThrow(/Not allowed/);
+    });
+    expect(await stock(id)).toBeNull();
+  });
+
+  it('puts a wine on the order list, linking or making its catalogue row', async () => {
+    const listed = await wine('Dom. Order', 'Listed');
+    const fresh = await wine('Dom. Order', 'Fresh');
+    await db.exec(`delete from order_list_items`);
+    await db.exec(`insert into order_items (category, name, unit) values ('wine', 'Dom. Order - Listed', 'bottle')`);
+
+    await db.query(`select order_wine($1, 6)`, [listed]);
+    await db.query(`select order_wine($1, 6)`, [listed]);
+    await db.query(`select order_wine($1, 3)`, [fresh]);
+
+    const { rows } = await db.query<{ name: string; wine_id: string; quantity: string }>(`
+      select i.name, i.wine_id, l.quantity::text as quantity
+      from order_list_items l join order_items i on i.id = l.order_item_id
+      where i.name like 'Dom. Order%' order by i.name`);
+    expect(rows).toEqual([
+      { name: 'Dom. Order - Fresh', wine_id: fresh, quantity: '3' },
+      { name: 'Dom. Order - Listed', wine_id: listed, quantity: '12' },
+    ]);
+    const n = await db.query<{ n: number }>(`select count(*)::int as n from order_items where name = 'Dom. Order - Listed'`);
+    expect(n.rows[0].n).toBe(1);
+    await db.exec(`delete from order_list_items; delete from order_items where name like 'Dom. Order%'`);
+  });
+
+  it('takes Lightspeed bottle sales off once, by the difference, and skips glasses', async () => {
+    const id = await wine('Dom. Till', 'Rouge');
+    const fresh = await wine('Dom. Till', 'Uncounted');
+    await asLogin('sacha@staff.ta-nnin.be', async () => {
+      await db.query(`select stock_count($1, 5)`, [id]);
+      await db.query(`select pos_products_save($1::jsonb)`, [
+        JSON.stringify([
+          { product_id: '101', name: 'Till Rouge btl', price: 48, visible: true },
+          { product_id: '102', name: 'Till Rouge glas', price: 9, visible: true },
+          { product_id: '103', name: 'Till Uncounted btl' },
+          { product_id: '104', name: 'Olives' },
+        ]),
+      ]);
+      await db.query(`select pos_link('101', 'bottle', $1)`, [id]);
+      await db.query(`select pos_link('102', 'glass', $1)`, [id]);
+      await db.query(`select pos_link('103', 'bottle', $1)`, [fresh]);
+      await expect(db.query(`select pos_link('101', 'bottle', null)`)).rejects.toThrow(/Pick what it sells/);
+
+      const day = [
+        { receipt: 'R1', product: '101', quantity: 2, at: '2026-12-06T20:00:00Z' },
+        { receipt: 'R1', product: '102', quantity: 3 },
+        { receipt: 'R2', product: '103', quantity: 1 },
+        { receipt: 'R2', product: '104', quantity: 1 },
+      ];
+      const first = await db.query<{ r: Record<string, unknown> }>(`select pos_import_sales($1::jsonb) as r`, [JSON.stringify(day)]);
+      expect(first.rows[0].r).toMatchObject({ sold: 2, already: 0, unlinked: 1, other: 1, uncounted: ['Dom. Till - Uncounted'] });
+      expect(await stock(id)).toBe(3);
+      expect(await stock(fresh)).toBeNull();
+
+      // The same file again: nothing moves.
+      const again = await db.query<{ r: Record<string, unknown> }>(`select pos_import_sales($1::jsonb) as r`, [JSON.stringify(day)]);
+      expect(again.rows[0].r).toMatchObject({ sold: 0, already: 2 });
+      expect(await stock(id)).toBe(3);
+
+      // The receipt grew by one bottle, then more were sold than were counted.
+      await db.query(`select pos_import_sales($1::jsonb)`, [JSON.stringify([{ receipt: 'R1', product: '101', quantity: 3 }])]);
+      expect(await stock(id)).toBe(2);
+      const over = await db.query<{ r: Record<string, unknown> }>(`select pos_import_sales($1::jsonb) as r`, [
+        JSON.stringify([{ receipt: 'R3', product: '101', quantity: 4 }]),
+      ]);
+      expect(over.rows[0].r).toMatchObject({ sold: 2, short: ['Dom. Till - Rouge'] });
+      expect(await stock(id)).toBe(0);
+      expect(await available(id)).toBe(false);
+    });
+    const { rows } = await db.query<{ change: number; source: string; external_ref: string }>(
+      `select change, source, external_ref from stock_movements where wine_id = $1 and source = 'lightspeed' order by id`,
+      [id],
+    );
+    expect(rows).toEqual([
+      { change: -2, source: 'lightspeed', external_ref: 'ls:R1:101' },
+      { change: -1, source: 'lightspeed', external_ref: 'ls:R1:101#1' },
+      { change: -2, source: 'lightspeed', external_ref: 'ls:R3:101' },
+    ]);
+    await asLogin('tawat@staff.ta-nnin.be', async () => {
+      await expect(db.query(`select pos_import_sales('[]'::jsonb)`)).rejects.toThrow(/Not allowed/);
+      await expect(db.query(`select pos_link('101', null)`)).rejects.toThrow(/Not allowed/);
+    });
+  });
+
+  it('can run again', async () => {
+    const sql = readFileSync(join(DIR, '0066_wine_stock.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+  });
+});

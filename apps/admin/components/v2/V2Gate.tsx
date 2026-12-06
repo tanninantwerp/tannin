@@ -8,6 +8,7 @@ import { getDb } from '@/lib/supabase';
 import { displayIdentity, resolveIdentity } from '@/lib/identity';
 import { HUB_KEY } from '@/lib/hub';
 import { ThemeSwitch } from './ThemeSwitch';
+import { StockHome } from './StockHome';
 
 export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers';
 
@@ -15,7 +16,7 @@ type State =
   | { status: 'loading' }
   | { status: 'signed-out' }
   | { status: 'not-staff'; email: string }
-  | { status: 'ready'; email: string; permissions: Permission[]; logs: boolean };
+  | { status: 'ready'; email: string; permissions: Permission[]; logs: boolean; stock: boolean };
 
 export interface Tile {
   href: string;
@@ -111,13 +112,18 @@ export function V2Gate({
     if (!session?.user) return setState({ status: 'signed-out' });
     const addr = session.user.email ?? '';
     if (!(await isStaff(getDb()))) return setState({ status: 'not-staff', email: addr });
-    const [{ data }, logs] = await Promise.all([
+    const [{ data }, logs, stock] = await Promise.all([
       getDb().from('staff').select('permissions').eq('user_id', session.user.id).maybeSingle(),
       getDb()
         .rpc('is_log_viewer')
         .then(({ data: ok }) => ok === true, () => false),
+      // Bottle stock (migration 0066): only the logins is_inventory_user() names.
+      // Before that migration runs the call fails, and stock simply stays hidden.
+      getDb()
+        .rpc('is_inventory_user')
+        .then(({ data: ok }) => ok === true, () => false),
     ]);
-    setState({ status: 'ready', email: addr, permissions: (data?.permissions ?? []) as Permission[], logs });
+    setState({ status: 'ready', email: addr, permissions: (data?.permissions ?? []) as Permission[], logs, stock });
   }
 
   async function signOut() {
@@ -340,6 +346,7 @@ export function V2Gate({
           )}
           <TileRow tiles={MAIN_TILES.filter((t) => allowed(t, ready))} big />
           <TileRow tiles={MENU_TILES.filter((t) => allowed(t, ready))} />
+          {ready.stock && <StockHome />}
           <a href="/settings" className="tile tile-small mt-3 w-full gap-3">
             <span aria-hidden="true">⚙️</span>
             <span className="flex-1">Settings</span>
