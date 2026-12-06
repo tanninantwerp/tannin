@@ -30,13 +30,17 @@ export function StockV2() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [sections, setSections] = useState<{ id: string; title: string }[]>([]);
+  const [section, setSection] = useState('');
   const [saved, flash] = useSaved();
 
   const load = useCallback(async () => {
-    const [{ wines: list, error: err }, m] = await Promise.all([
+    const [{ wines: list, error: err }, m, sec] = await Promise.all([
       loadStockWines(),
       getDb().from('stock_movements').select('*').order('created_at', { ascending: false }).limit(30),
+      getDb().from('wine_sections').select('id, title').order('position'),
     ]);
+    setSections((sec.data ?? []) as { id: string; title: string }[]);
     setWines(list.filter((w) => w.on_menu !== false || w.quantity != null));
     setMoves((m.data ?? []) as Movement[]);
     setError(err ?? m.error?.message ?? null);
@@ -54,9 +58,10 @@ export function StockV2() {
     const needle = query.trim().toLowerCase();
     return wines
       .filter((w) => (filter === 'uncounted' ? w.quantity == null : filter === 'low' ? w.quantity != null && w.quantity <= LOW_STOCK : true))
+      .filter((w) => !section || (section === 'none' ? !w.section_id : w.section_id === section))
       .filter((w) => !needle || `${wineLabel(w)} ${w.vintage ?? ''} ${w.region ?? ''} ${w.country ?? ''}`.toLowerCase().includes(needle))
       .sort((a, b) => wineLabel(a).localeCompare(wineLabel(b)));
-  }, [wines, query, filter]);
+  }, [wines, query, filter, section]);
 
   async function setCount(w: StockWine, raw: string) {
     const v = raw.trim();
@@ -124,6 +129,15 @@ export function StockV2() {
           <option value="all">All wines</option>
           <option value="uncounted">Not counted yet</option>
           <option value="low">Running low ({LOW_STOCK} or fewer)</option>
+        </select>
+        <select value={section} onChange={(e) => setSection(e.target.value)} aria-label="Wine list section" className="field min-h-12">
+          <option value="">All sections</option>
+          {sections.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title}
+            </option>
+          ))}
+          {wines.some((w) => !w.section_id) && <option value="none">No section</option>}
         </select>
       </div>
 
