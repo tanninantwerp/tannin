@@ -1,11 +1,12 @@
 # Tannin: status
 
-**Updated:** 2026-12-05 21:25 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
+**Updated:** 2026-12-06 22:20 CET (full handoff refresh; includes change log, wine sections and printed food menu, all live 2026-12-02).
 
 Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They beat any Claude memory.
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR number. Sacha is often on a phone.
+- Every session (Claude Code or Duet, either account) records what it did in project memory and updates this STATUS.md on main when it finishes or stops (Sacha, 2026-12-06).
 - Workflow: branch, PR, squash-merge to main. STATUS.md changes go through small PRs too.
 - Commits and files: no co-author trailers, session links, tool names or em dashes.
 - Sacha merges PRs from the phone and deploys from the Mac (see Deploy). Sacha iterates visually: send screenshots before merging visual changes.
@@ -52,6 +53,9 @@ Read this first, then docs/project-notes.md and docs/hosting-cloudflare.md. They
 - **"Not on the menu" flag (2026-11-25, migration 0056):** `on_menu` on menu_items, drinks, wines; hidden on website and print, kept in admin. https://github.com/tanninantwerp/tannin/pull/5
 - **Content editor (2026-11-25, migration 0055):** admin Texts (EN/NL/FR, DeepL Translate) and Pages; needs the `marketing` permission. https://github.com/tanninantwerp/tannin/pull/1
 - **Move to Cloudflare + new Supabase (2026-11-25):** see What is live and docs/hosting-cloudflare.md.
+
+## Planned (not built)
+- **Bottle inventory (planned 2026-12-06, waiting on Sacha's OK):** manual bottle stock in the admin, ready for Lightspeed later. `wines.stock` (null = not counted), a `stock_movements` log (delivery / sale / count / correction, who, when, source admin or lightspeed, unique `external_ref` so a till receipt is never counted twice), one database function that moves stock and logs it, Sold out automatically at 0. Admin: 'Bottles in' on Add a wine, 'In stock' block on a bottle, 'Sell bottles' and 'Running low' (2 or fewer, with Add to order) on the home. Adds `order_items.wine_id` (today wine order rows match by label). Last bottle stays manual. Migration would be 0066. On OK: branch, draft PR, screenshots; then Sacha runs 0066 and deploys admin.
 
 ## Open PRs
 - https://github.com/tanninantwerp/tannin/pull/23 Lightspeed research notes: ready to merge.
