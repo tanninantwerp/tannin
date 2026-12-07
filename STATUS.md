@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-07 17:50 CET by Claude (Duet, cloud): web deployed from the Mac at main e68d189, LIVE 2026-12-07 17:48 CET, tannin-web version e3ca06ca-dbe1-46c8-97d9-34e9c57f50f4. Ships the shared page cache https://github.com/tanninantwerp/tannin/pull/83 (R2 bucket tannin-web-cache filled at deploy) and the home social strip https://github.com/tanninantwerp/tannin/pull/81. Checked: /, /wine, /drinks, /nl answer 200; /wine gives MISS then HIT on repeat (x-nextjs-cache); deploy clone removed. Earlier today: web 6388fc36 + admin f3fdeabd at 16:48 CET (PR 77, PR 78).
+**Updated:** 2026-12-07 17:50 CET by Claude (Duet, cloud): web deployed from the Mac at main e68d189, LIVE 2026-12-07 17:48 CET, tannin-web version e3ca06ca-dbe1-46c8-97d9-34e9c57f50f4. Ships the shared page cache https://github.com/tanninantwerp/tannin/pull/83 (R2 bucket tannin-web-cache filled at deploy), on top of the home social strip https://github.com/tanninantwerp/tannin/pull/81 already live since 17:30 CET (web 1fc53265). Checked: /, /wine, /drinks, /nl answer 200; /wine gives MISS then HIT on repeat (x-nextjs-cache); deploy clone removed. Earlier today: web 6388fc36 + admin f3fdeabd at 16:48 CET (PR 77, PR 78).
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
