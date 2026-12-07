@@ -3,8 +3,7 @@ import { Wine } from '@/components/Wine';
 import { Accolades } from '@/components/Accolades';
 import { FromTheStreet } from '@/components/FromTheStreet';
 import { SiteFooter } from '@/components/SiteFooter';
-import { fetchPublishedSocialPosts, fetchCurrentStory, fetchWines } from '@tannin/supabase';
-import { getServerDb } from '@/lib/supabase-server';
+import { currentStory, socialPosts, wineCount } from '@/lib/public-data';
 
 /**
  * The home page itself, minus the routing around it.
@@ -19,19 +18,20 @@ import { getServerDb } from '@/lib/supabase-server';
  * their order, the live data behind them - is this file, once.
  */
 export async function HomeContent({ neon = 'yellow' }: { neon?: NeonTone } = {}) {
-  const [posts, story, wines] = await Promise.all([
-    fetchPublishedSocialPosts(getServerDb()).catch(() => []),
-    fetchCurrentStory(getServerDb()).catch(() => null),
+  const [posts, story, cellarCount] = await Promise.all([
+    socialPosts().catch(() => []),
+    currentStory().catch(() => null),
     // The same query /wine counts, so the two pages cannot disagree about how
     // many bottles are in the cellar. Null on failure, which makes Wine fall
     // back to the static list rather than print a zero.
-    fetchWines(getServerDb()).catch(() => null),
+    // Only the number: a head count, not the whole list.
+    wineCount().catch(() => null),
   ]);
 
   return (
     <>
       <Hero neon={neon} />
-      <Wine {...(wines ? { cellarCount: wines.length } : {})} />
+      <Wine {...(cellarCount !== null ? { cellarCount } : {})} />
       {/* Directly after the wine pitch: a claim, then the evidence for it. */}
       <FromTheStreet posts={posts} story={story} />
       <Accolades />

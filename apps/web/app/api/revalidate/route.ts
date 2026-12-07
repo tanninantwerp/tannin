@@ -12,6 +12,7 @@
 
 import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
+import { clearReadCache } from '@/lib/read-cache';
 import { CONTENT_TAG } from '@/lib/site-texts';
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,9 @@ export async function POST(req: Request) {
   // Texts and pages from the admin appear on every page, so drop them all.
   revalidateTag(CONTENT_TAG);
   revalidatePath('/', 'layout');
+  // The database reads behind every page (lib/read-cache.ts): without this an
+  // edit would wait out the cache's few minutes.
+  await clearReadCache();
 
   return NextResponse.json({ revalidated: true });
 }

@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
-import { fetchPageBySlug, type L10nText } from '@tannin/supabase';
+import type { L10nText } from '@tannin/supabase';
 import { SiteNav } from '@/components/SiteNav';
 import { SiteFooter } from '@/components/SiteFooter';
 import { Markdown, plainText } from '@/lib/markdown';
-import { serverDb } from '@/lib/server-db';
+import { pageBySlug } from '@/lib/public-data';
 import { routing } from '@/i18n/routing';
 import { LOCALE_TAG } from '@/i18n/tags';
 
@@ -32,7 +32,7 @@ function pick(value: L10nText, locale: string): string {
 async function load(slug: string) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null;
   try {
-    return await fetchPageBySlug(serverDb(), slug);
+    return await pageBySlug(slug);
   } catch {
     return null;
   }

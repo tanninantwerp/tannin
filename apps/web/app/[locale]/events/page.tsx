@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { VENUE } from '@tannin/core';
-import { fetchPublishedEvents } from '@tannin/supabase';
 import { SiteNav } from '@/components/SiteNav';
 import { Events } from '@/components/Events';
 import { SiteFooter } from '@/components/SiteFooter';
 import { alternatesFor } from '@/lib/metadata';
-import { getServerDb } from '@/lib/supabase-server';
+import { publishedEvents } from '@/lib/public-data';
 import { routing, type Locale } from '@/i18n/routing';
 
 export function generateStaticParams() {
@@ -39,7 +38,7 @@ export default async function EventsPage({ params }: { params: Promise<{ locale:
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const events = await fetchPublishedEvents(getServerDb()).catch(() => []);
+  const events = await publishedEvents().catch(() => []);
 
   // Event schema for the dated ones - search engines surface these as events.
   const jsonLd = events

@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { fetchBarList, fetchWineSections, fetchWines } from '@tannin/supabase';
 import { SiteNav } from '@/components/SiteNav';
 import { WineList } from '@/components/WineList';
 import { SiteFooter } from '@/components/SiteFooter';
 import { alternatesFor } from '@/lib/metadata';
-import { getServerDb } from '@/lib/supabase-server';
+import { barList, wineCount, wineSections, wines } from '@/lib/public-data';
 import { routing, type Locale } from '@/i18n/routing';
 
 export function generateStaticParams() {
@@ -23,9 +22,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'meta' });
-  const wines = await fetchWines(getServerDb());
+  // Only the number: a head count, not the whole list.
+  const count = await wineCount();
   const title = t('wineTitle');
-  const description = t('wineDescription', { count: wines.length });
+  const description = t('wineDescription', { count });
   const alternates = alternatesFor('/wine', locale as Locale);
 
   return {
@@ -41,13 +41,12 @@ export default async function WinePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const db = getServerDb();
-  const [wines, sections, barList] = await Promise.all([
-    fetchWines(db),
-    fetchWineSections(db),
+  const [list, sections, glass] = await Promise.all([
+    wines(),
+    wineSections(),
     // Only the wine sections of the bar list: the By the glass tab. Beers,
     // cocktails and the rest stay on /drinks. A failure just empties the tab.
-    fetchBarList(db)
+    barList()
       .then((list) => list.filter((s) => s.isWine))
       .catch(() => []),
   ]);
@@ -56,7 +55,7 @@ export default async function WinePage({ params }: { params: Promise<{ locale: s
     <>
       <SiteNav />
       <main>
-        <WineList wines={wines} sections={sections} glass={barList} locale={locale} />
+        <WineList wines={list} sections={sections} glass={glass} locale={locale} />
       </main>
       <SiteFooter />
     </>
