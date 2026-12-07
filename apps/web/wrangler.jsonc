@@ -10,5 +10,18 @@
     { "pattern": "ta-nnin.be", "custom_domain": true },
     { "pattern": "www.ta-nnin.be", "custom_domain": true }
   ],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // The shared page cache, see open-next.config.ts.
+  // The deploy creates the bucket if it does not exist (R2 must be switched
+  // on for the account once, in the dashboard).
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "tannin-web-cache" }],
+  // The background re-render calls this Worker itself.
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "tannin-web" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"] }]
 }
