@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-07 17:00 CET by Claude (Duet, cloud). Shrinking the photos already in live Supabase Storage: script ready on Sacha's Mac, waiting for Sacha to run the upload (see State, 'Existing photos shrunk'). Still pending from earlier: Mac deploys of https://github.com/tanninantwerp/tannin/pull/77 (web) and https://github.com/tanninantwerp/tannin/pull/78 (admin).
+**Updated:** 2026-12-07 17:00 CET by Claude (Duet, cloud). Shrinking the photos already in live Supabase Storage: script ready on Sacha's Mac, waiting for Sacha to run the upload (see State, 'Existing photos shrunk'). PR 77 and 78 deployed 2026-12-07 16:48 CET (web 6388fc36, admin f3fdeabd).
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
