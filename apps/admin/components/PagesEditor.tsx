@@ -8,12 +8,12 @@ import {
   fetchAllPages,
   reorderPages,
   updatePage,
-  uploadMediaFile,
   type SitePage,
   type SitePageInput,
 } from '@tannin/supabase';
 import { revalidateHomepage } from '@/lib/actions/social';
 import { getDb } from '@/lib/supabase';
+import { uploadPhoto } from '@/lib/uploadPhoto';
 import { L10nInput } from '@/components/L10nInput';
 
 const EMPTY: SitePageInput = {
@@ -140,7 +140,7 @@ export function PagesEditor() {
     setUploading(true);
     setError(null);
     try {
-      const url = await uploadMediaFile(getDb(), file, 'pages');
+      const url = await uploadPhoto(getDb(), file, 'pages');
       setDraft((d) => ({ ...d, imageUrl: url }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not upload that image.');

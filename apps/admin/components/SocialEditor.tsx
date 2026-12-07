@@ -10,10 +10,10 @@ import {
   publishStory,
   reorderSocialPosts,
   updateSocialPost,
-  uploadMediaFile,
 } from '@tannin/supabase';
 import type { CurrentStory, SocialPost } from '@tannin/supabase';
 import { getDb } from '@/lib/supabase';
+import { uploadPhoto } from '@/lib/uploadPhoto';
 import {
   connectInstagram,
   disconnectInstagram,
@@ -124,7 +124,7 @@ export function SocialEditor() {
     setError(null);
     setUploading(true);
     try {
-      const url = await uploadMediaFile(getDb(), file, 'social');
+      const url = await uploadPhoto(getDb(), file, 'social');
       setDraft((d) => ({ ...d, imageUrl: url }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not upload that image.');
@@ -278,7 +278,7 @@ export function SocialEditor() {
     if (!file) return;
     setStoryUploading(true);
     try {
-      const url = await uploadMediaFile(getDb(), file, 'social');
+      const url = await uploadPhoto(getDb(), file, 'social');
       setStoryDraft((d) => ({ ...d, imageUrl: url }));
     } catch (e) {
       setStoryMsg({ kind: 'err', text: e instanceof Error ? e.message : 'Upload failed.' });
