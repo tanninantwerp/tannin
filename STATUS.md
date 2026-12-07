@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-07 16:48 CET by Claude (Duet, cloud). Web and admin deployed from the Mac at main 0d87671: https://github.com/tanninantwerp/tannin/pull/77 (lists cached 3 minutes) web LIVE 2026-12-07 16:48 CET, tannin-web version 6388fc36-60f8-4f7e-9955-81bedea528c9; https://github.com/tanninantwerp/tannin/pull/78 (admin shrinks photos before upload) admin LIVE 2026-12-07 16:48 CET, tannin-admin version f3fdeabd-9fa6-469f-8ed1-df72555ec056. ta-nnin.be, /wine, admin / and /social answer 200; deploy clone removed. Next: Sacha re-uploads the 4 home page social photos in Admin > Social. Earlier: web LIVE 2026-12-07 14:37 CET (d6b45632, PR 74 + 75); barcode scanning https://github.com/tanninantwerp/tannin/pull/73 admin LIVE 2026-12-07 01:26 CET, version 626a4b46.
+**Updated:** 2026-12-07 17:30 CET by Claude (Duet, cloud): Sacha said all is done on the Supabase egress task (photos re-uploaded), task closed. Before that, 16:48 CET: web and admin deployed from the Mac at main 0d87671: https://github.com/tanninantwerp/tannin/pull/77 (lists cached 3 minutes) web LIVE 2026-12-07 16:48 CET, tannin-web version 6388fc36-60f8-4f7e-9955-81bedea528c9; https://github.com/tanninantwerp/tannin/pull/78 (admin shrinks photos before upload) admin LIVE 2026-12-07 16:48 CET, tannin-admin version f3fdeabd-9fa6-469f-8ed1-df72555ec056. ta-nnin.be, /wine, admin / and /social answer 200; deploy clone removed. Next: Sacha re-uploads the 4 home page social photos in Admin > Social. Earlier: web LIVE 2026-12-07 14:37 CET (d6b45632, PR 74 + 75); barcode scanning https://github.com/tanninantwerp/tannin/pull/73 admin LIVE 2026-12-07 01:26 CET, version 626a4b46.
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
@@ -61,7 +61,7 @@
 ## Needs Sacha
 - Supabase egress (https://github.com/tanninantwerp/tannin/pull/74, LIVE 2026-12-07 14:37 CET): check the Usage page from 2026-12-08 (first full day after the deploy). Free plan limit enforced again from 2027-01-02.
 - Lists cache 3 minutes (https://github.com/tanninantwerp/tannin/pull/77, merged as 9165491): deploy the web Worker from the Mac (same steps).
-- Photo shrink (https://github.com/tanninantwerp/tannin/pull/78, admin LIVE 2026-12-07 16:48 CET, version f3fdeabd): re-upload the 4 home page social photos in Admin > Social and remove the old ones.
+- Supabase egress follow-up: check the Usage page in a few days; daily egress should drop well below the ~380 MB a day seen Nov 30 to Dec 7 (PR 74, 77, 78 live, social photos re-uploaded per Sacha 2026-12-07 17:26 CET). If it stays high, next option is a real OpenNext cache (R2 + DO queue).
 - Lightspeed: Tawat asks his Lightspeed account manager for API access (menu items + gift card redemption), the cost, and whether a move to K-Series is planned. Add an 'Online gift voucher' payment type at the till.
 - Login `sacha` done 2026-12-02 (Sacha ran SQL in the dashboard): the existing Gmail account was renamed to sacha@staff.ta-nnin.be, PIN set, all permissions. No real inbox on it any more.
 - Try the Logs tile signed in as sacha (or tawat).
