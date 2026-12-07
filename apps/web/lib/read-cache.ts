@@ -8,7 +8,7 @@
  * and every bot hit re-reads the wine list, the bar list, the texts and the
  * hours from Supabase. Since 2026-11-30 Supabase counts that Worker traffic as
  * egress, and the free plan has 5 GB of it (their mail of 2026-12-04, limit
- * enforced again from 2026-01-02).
+ * enforced again from 2027-01-02).
  *
  * Two layers, both free and needing no new Cloudflare resource:
  * - memory in the Worker isolate, which also folds together the reads that
