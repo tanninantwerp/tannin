@@ -7,10 +7,10 @@ import {
   fetchAllEvents,
   reorderEvents,
   updateEvent,
-  uploadMediaFile,
 } from '@tannin/supabase';
 import type { EventItem, EventKind } from '@tannin/supabase';
 import { getDb } from '@/lib/supabase';
+import { uploadPhoto } from '@/lib/uploadPhoto';
 
 const KINDS: { value: EventKind; label: string }[] = [
   { value: 'cafe-society', label: 'Café society' },
@@ -74,7 +74,7 @@ export function EventsEditor() {
     setError(null);
     setUploading(true);
     try {
-      const url = await uploadMediaFile(getDb(), file, 'events');
+      const url = await uploadPhoto(getDb(), file, 'events');
       setDraft((d) => ({ ...d, imageUrl: url }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not upload that image.');
