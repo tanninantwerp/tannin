@@ -178,7 +178,7 @@
   },
   "wineList": {
     "eyebrow": "La cave",
-    "heading": "{count} bouteilles",
+    "heading": "À la bouteille",
     "body": "Les prix sont à la bouteille. La plupart s'ouvrent aussi au verre - demandez, et nous vous dirons ce qui est déjà ouvert ce soir.",
     "countryLabel": "Filtrer par pays",
     "allCountries": "Tous les pays",
