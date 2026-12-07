@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { SHOP } from '@tannin/core';
-import { fetchPublishedEvents, fetchWines } from '@tannin/supabase';
 import { SiteNav } from '@/components/SiteNav';
 import { Cellar } from '@/components/Cellar';
 import { SiteFooter } from '@/components/SiteFooter';
 import { alternatesFor } from '@/lib/metadata';
-import { getServerDb } from '@/lib/supabase-server';
+import { publishedEvents, wines as wineList } from '@/lib/public-data';
 import { routing, type Locale } from '@/i18n/routing';
 
 export function generateStaticParams() {
@@ -41,11 +40,10 @@ export default async function CellarPage({ params }: { params: Promise<{ locale:
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const db = getServerDb();
   // Either list failing leaves its section out; the shop's own facts still render.
   const [events, wines] = await Promise.all([
-    fetchPublishedEvents(db).catch(() => []),
-    fetchWines(db).catch(() => []),
+    publishedEvents().catch(() => []),
+    wineList().catch(() => []),
   ]);
 
   const jsonLd = {

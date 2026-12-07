@@ -101,6 +101,21 @@ export async function fetchWines(db: SupabaseClient): Promise<Wine[]> {
 }
 
 /**
+ * How many bottles are on the list, without reading the list. The home page
+ * and the wine page's description only need the number, and a head count
+ * transfers no rows. Same rule as `fetchWines`: a wine taken off the menu
+ * does not count, a sold-out one does.
+ */
+export async function fetchWineCount(db: SupabaseClient): Promise<number> {
+  const { count, error } = await db
+    .from('wines')
+    .select('id', { count: 'exact', head: true })
+    .eq('on_menu', true);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/**
  * The wine-list headings, in list order. Before migration 0059 the table does
  * not exist; the colour sections are returned then so the list still groups.
  */

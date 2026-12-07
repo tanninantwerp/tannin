@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { LAST_CALL_KITCHEN, VENUE } from '@tannin/core';
-import { fetchBarList, fetchBarListUpdatedAt } from '@tannin/supabase';
 import { DrinksMenu } from '@/components/DrinksMenu';
 import { SiteNav } from '@/components/SiteNav';
 import { routing, type Locale } from '@/i18n/routing';
 import { LOCALE_TAG } from '@/i18n/tags';
-import { getServerDb } from '@/lib/supabase-server';
+import { barList, barListUpdatedAt } from '@/lib/public-data';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -46,8 +45,7 @@ export default async function DrinksPage({ params }: { params: Promise<{ locale:
   setRequestLocale(locale);
 
   const t = await getTranslations('drinksPage');
-  const db = getServerDb();
-  const [sections, updatedAt] = await Promise.all([fetchBarList(db), fetchBarListUpdatedAt(db)]);
+  const [sections, updatedAt] = await Promise.all([barList(), barListUpdatedAt()]);
   const listUpdated = updatedAt
     ? new Intl.DateTimeFormat(LOCALE_TAG[locale], {
         day: 'numeric',

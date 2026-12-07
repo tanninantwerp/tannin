@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { fetchMenu } from '@tannin/supabase';
 import { SiteNav } from '@/components/SiteNav';
 import { MenuBoard } from '@/components/MenuBoard';
 import { SiteFooter } from '@/components/SiteFooter';
 import { alternatesFor } from '@/lib/metadata';
-import { getServerDb } from '@/lib/supabase-server';
+import { menu } from '@/lib/public-data';
 import { routing, type Locale } from '@/i18n/routing';
 
 export function generateStaticParams() {
@@ -41,7 +40,7 @@ export default async function MenuPage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const sections = await fetchMenu(getServerDb());
+  const sections = await menu();
 
   return (
     <>
