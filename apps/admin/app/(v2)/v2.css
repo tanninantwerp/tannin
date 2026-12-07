@@ -267,3 +267,17 @@
 :root[data-theme='dark'] .v2 .login-logo {
   filter: invert(1) hue-rotate(180deg);
 }
+
+/* Scan bottles: each counted bottle pops in, so a second scan of the same
+   wine still reads as new. */
+.v2 .scan-flash {
+  background: var(--surface-raised);
+  animation: scan-pop 260ms ease-out;
+}
+@keyframes scan-pop {
+  from { transform: scale(0.97); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2 .scan-flash { animation: none; }
+}

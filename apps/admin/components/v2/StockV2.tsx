@@ -13,6 +13,9 @@ import {
   type Movement,
   type StockWine,
 } from '@/lib/stock';
+import Link from 'next/link';
+import { unlockBeep } from '@/components/BarcodeScanner';
+import { CameraIcon } from '@/components/BarcodeField';
 import { PageHead, SavedTick, useSaved } from './ui';
 
 type Filter = 'all' | 'uncounted' | 'low';
@@ -116,7 +119,11 @@ export function StockV2() {
         </p>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <Link href="/stock/scan" onClick={unlockBeep} className="btn btn-primary mt-5 flex min-h-14 w-full items-center justify-center gap-2 text-[length:var(--fs-emphasis)] font-semibold sm:w-auto sm:px-6">
+        <CameraIcon /> Scan bottles
+      </Link>
+
+      <div className="mt-4 flex flex-wrap gap-2">
         <input
           type="search"
           value={query}

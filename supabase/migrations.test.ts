@@ -2133,3 +2133,44 @@ describe('bottle stock (0066)', () => {
     await db.exec(sql);
   });
 });
+
+describe('barcodes (0067)', () => {
+  it('adds a code once, cleans typed spaces and dashes, and removes it', async () => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into wines (producer, name, colour, country, bottle) values ('Dom. Code', 'Blanc', 'white', 'France', 40) returning id`,
+    );
+    const id = rows[0].id;
+    await db.query(`select set_barcode('wines', $1, ' 3 760-1234 56789 2 ')`, [id]);
+    await db.query(`select set_barcode('wines', $1, '3760123456789 2')`, [id]);
+    await db.query(`select set_barcode('wines', $1, 'SKU-77')`, [id]);
+    let r = await db.query<{ barcodes: string[] }>(`select barcodes from wines where id = $1`, [id]);
+    expect(r.rows[0].barcodes).toEqual(['37601234567892', 'SKU77']);
+
+    const found = await db.query<{ id: string }>(`select id from wines where barcodes @> array['SKU77']`);
+    expect(found.rows.map((x) => x.id)).toEqual([id]);
+
+    await db.query(`select set_barcode('wines', $1, '37601234567892', false)`, [id]);
+    r = await db.query<{ barcodes: string[] }>(`select barcodes from wines where id = $1`, [id]);
+    expect(r.rows[0].barcodes).toEqual(['SKU77']);
+  });
+
+  it('works on bar drinks and refuses an empty code, another table or a missing row', async () => {
+    await db.exec(`insert into drink_sections (id, title, position) values ('softs-barcode', 'Softs', 90) on conflict do nothing`);
+    const { rows } = await db.query<{ id: string }>(
+      `insert into drinks (section_id, name, price, position) values ('softs-barcode', 'Tonic', 4, 999) returning id`,
+    );
+    await db.query(`select set_barcode('drinks', $1, '5449000000996')`, [rows[0].id]);
+    const r = await db.query<{ barcodes: string[] }>(`select barcodes from drinks where id = $1`, [rows[0].id]);
+    expect(r.rows[0].barcodes).toEqual(['5449000000996']);
+
+    await expect(db.query(`select set_barcode('drinks', $1, '  ')`, [rows[0].id])).rejects.toThrow(/Give a barcode/);
+    await expect(db.query(`select set_barcode('staff', $1, '1')`, [rows[0].id])).rejects.toThrow(/Unknown table/);
+    await expect(db.query(`select set_barcode('wines', gen_random_uuid(), '1')`)).rejects.toThrow(/Not found/);
+  });
+
+  it('can run again', async () => {
+    const sql = readFileSync(join(DIR, '0067_barcodes.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+  });
+});

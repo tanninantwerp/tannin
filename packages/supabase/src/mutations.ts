@@ -24,6 +24,8 @@ export interface DrinkInput {
   tastingNote?: string;
   /** Wines by the glass only (migration 0064): the same facts as a bottle. */
   wine?: DrinkWine;
+  /** Barcodes on the bottle or can (migration 0067). Left out of the write when empty. */
+  barcodes?: string[];
 }
 
 /** A glass wine's bottle facts. Name and note are still built from these by the caller. */
@@ -75,6 +77,7 @@ export async function createDrink(db: SupabaseClient, input: DrinkInput): Promis
       sold_out: input.soldOut ?? false,
       ...(input.tastingNote ? { tasting_note: input.tastingNote } : {}),
       ...(input.wine ? wineColumns(input.wine) : {}),
+      ...(input.barcodes?.length ? { barcodes: input.barcodes } : {}),
       position: (last?.position ?? -1) + 1,
     })
     .select('id')
