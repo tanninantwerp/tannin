@@ -334,6 +334,7 @@ export function SocialEditor() {
       <h1 className="page-title">From the street</h1>
       <p className="page-dek">
         Instagram tiles on the homepage - terrace shots, pours, anything that shows the vibe.
+        The homepage shows the newest 4: adding one deletes the oldest, photo included.
       </p>
 
       {/* ── Current story ────────────────────────────────────────────────── */}
