@@ -23,13 +23,14 @@ import { getServerDb } from '@/lib/supabase-server';
  * instead of the `@tannin/supabase` fetchers directly.
  *
  * How long each may be old:
- * - LISTS (wine, bar, food, events): one minute. Staff switch a bottle or a
- *   pour off during service and the site should follow within the shift.
+ * - LISTS (wine, bar, food, events): three minutes (Sacha's choice, to save
+ *   Supabase egress). A bottle or pour switched off during service shows on
+ *   the site within three minutes.
  * - EDITS (texts, pages, posts, story): five minutes, but the admin's publish
  *   call to /api/revalidate clears them, so an edit shows on the next visit.
  * - HOURS: ten minutes, as before.
  */
-const LISTS = 60;
+const LISTS = 180;
 const EDITS = 300;
 const HOURS = 600;
 
