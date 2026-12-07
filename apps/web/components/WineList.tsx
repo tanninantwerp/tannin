@@ -338,7 +338,7 @@ export function WineList({
             {view === 'glass' ? t('glassEyebrow') : t('eyebrow')}
           </p>
           <h1 className="mt-2 font-[family-name:var(--font-voces)] text-[length:var(--text-section)] leading-tight text-balance">
-            {view === 'glass' ? t('glassHeading') : t('heading', { count: wines.length })}
+            {view === 'glass' ? t('glassHeading') : t('heading')}
           </h1>
           <p className="mt-4 max-w-prose text-[var(--text-muted)]">
             {view === 'glass' ? t('glassBody') : t('body')}
