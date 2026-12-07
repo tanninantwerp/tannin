@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { removeUnusedMedia, trimSocialPosts } from './social';
 import type { DrinkCategory, MenuSectionId } from '@tannin/core';
 import type { EventKind } from './queries';
 
@@ -421,6 +422,9 @@ export async function createSocialPost(
     .select('id')
     .single();
   if (error) throw error;
+  // The home page shows the newest few: a new post pushes the oldest out,
+  // and its photo is deleted with it.
+  if (input.published) await trimSocialPosts(db);
   return data.id as string;
 }
 
@@ -436,13 +440,22 @@ export async function updateSocialPost(
   if (patch.href !== undefined) row.href = patch.href;
   if (patch.published !== undefined) row.published = patch.published;
   if (Object.keys(row).length === 0) return;
+  const { data: before } = await db.from('social_posts').select('image_url').eq('id', id).maybeSingle();
   const { error } = await db.from('social_posts').update(row).eq('id', id);
   if (error) throw error;
+  // A new photo replaces the old one: delete the old file if nothing else uses it.
+  const oldUrl = (before?.image_url as string | null | undefined) ?? null;
+  if (patch.imageUrl !== undefined && oldUrl && oldUrl !== patch.imageUrl) {
+    await removeUnusedMedia(db, [oldUrl]);
+  }
+  if (patch.published === true) await trimSocialPosts(db);
 }
 
 export async function deleteSocialPost(db: SupabaseClient, id: string): Promise<void> {
+  const { data: before } = await db.from('social_posts').select('image_url').eq('id', id).maybeSingle();
   const { error } = await db.from('social_posts').delete().eq('id', id);
   if (error) throw error;
+  await removeUnusedMedia(db, [(before?.image_url as string | null | undefined) ?? null]);
 }
 
 /** Write the running order back - mirrors reorderEvents. */

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { SOCIAL_STRIP_SIZE } from './social';
 import { DEFAULT_WINE_SECTIONS, repairEncoding } from '@tannin/core';
 import type {
   Blackout,
@@ -1053,7 +1054,8 @@ export async function fetchPublishedSocialPosts(db: SupabaseClient): Promise<Soc
     .from('social_posts')
     .select('*')
     .eq('published', true)
-    .order('position');
+    .order('position')
+    .limit(SOCIAL_STRIP_SIZE);
   if (error) throw error;
   return (data ?? []).map(toSocialPost);
 }
