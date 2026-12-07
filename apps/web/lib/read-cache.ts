@@ -1,12 +1,12 @@
 /**
  * A short cache in front of the public site's database reads.
  *
- * Why this exists: on Cloudflare the site runs through OpenNext with no
- * incremental cache configured (open-next.config.ts is the bare default), and
- * the default is a dummy cache. So `export const revalidate = 30` and
- * `unstable_cache` cache nothing there: every page view, every link prefetch
- * and every bot hit re-reads the wine list, the bar list, the texts and the
- * hours from Supabase. Since 2026-11-30 Supabase counts that Worker traffic as
+ * Why this exists: until 2026-12-07 the site ran through OpenNext with no
+ * incremental cache (a dummy), so `export const revalidate = 30` cached
+ * nothing and every page view, link prefetch and bot hit re-read the wine
+ * list, the bar list, the texts and the hours from Supabase. The shared page
+ * cache in open-next.config.ts now serves most visits without rendering; this
+ * read cache still folds together the reads of the renders that do happen. Since 2026-11-30 Supabase counts that Worker traffic as
  * egress, and the free plan has 5 GB of it (their mail of 2026-12-04, limit
  * enforced again from 2027-01-02).
  *
