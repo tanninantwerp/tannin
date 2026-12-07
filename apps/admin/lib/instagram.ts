@@ -22,7 +22,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchAppSettings, saveAppSettings } from '@tannin/supabase';
+import { fetchAppSettings, saveAppSettings, SOCIAL_STRIP_SIZE, trimSocialPosts } from '@tannin/supabase';
 
 const FB_API = 'https://graph.facebook.com/v21.0';
 const IG_API = 'https://graph.instagram.com/v21.0';
@@ -146,6 +146,7 @@ function extractTitle(caption?: string): string {
  * - Existing posts (matched by instagram_id): title + href refreshed, image kept.
  * - Manual posts (instagram_id IS NULL): never touched.
  * - Posts staff have set to published=false: kept unpublished on re-sync.
+ * - Only the newest few published posts stay; older ones and their photos are deleted.
  *
  * Returns the number of rows created or refreshed.
  */
@@ -156,6 +157,7 @@ export async function syncInstagramPosts(db: SupabaseClient): Promise<number> {
     'instagram_user_id',
     'instagram_api_base',
     'instagram_account_handle',
+    'instagram_last_synced_at',
   ]);
 
   const token = settings.instagram_access_token;
@@ -219,7 +221,14 @@ export async function syncInstagramPosts(db: SupabaseClient): Promise<number> {
   );
 
   // Pre-compute positions for any new posts (place them above existing content).
-  const newPosts = imagePosts.filter((p) => !existingMap.has(p.id));
+  // Only posts made since the last sync (all of them the first time), and at
+  // most a strip's worth: older posts that were pushed off the home page, or
+  // deleted by staff, must not come back.
+  const lastSync = settings.instagram_last_synced_at ? Date.parse(settings.instagram_last_synced_at) : NaN;
+  const newPosts = imagePosts
+    .filter((p) => !existingMap.has(p.id))
+    .filter((p) => Number.isNaN(lastSync) || Date.parse(p.timestamp) > lastSync)
+    .slice(0, SOCIAL_STRIP_SIZE);
   let basePosition = 0;
   if (newPosts.length > 0) {
     const { data: first } = await db
@@ -282,6 +291,9 @@ export async function syncInstagramPosts(db: SupabaseClient): Promise<number> {
     });
     if (!error) synced++;
   }
+
+  // Keep the home page strip at the newest few; older posts and their photos go.
+  if (newPosts.length > 0) await trimSocialPosts(db);
 
   await saveAppSettings(db, { instagram_last_synced_at: new Date().toISOString() });
   return synced;
