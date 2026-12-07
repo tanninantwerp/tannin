@@ -228,6 +228,10 @@ export function WineList({
   const [country, setCountry] = useState('all');
   const [region, setRegion] = useState('all');
   const [query, setQuery] = useState('');
+  // Only the bottles marked Last bottle in Admin > Wine (the same flag that
+  // files them under the Last bottles heading). It sits beside the colour
+  // buttons rather than among them, so it can be combined with a colour.
+  const [lastOnly, setLastOnly] = useState(false);
 
   /*
    * Country and region, separated.
@@ -259,6 +263,9 @@ export function WineList({
 
   const hasUnfiled = useMemo(() => rows.some((r) => r.country === null), [rows]);
 
+  // No last bottles tonight, no button: a filter that can only come up empty is a dead end.
+  const hasLastBottles = useMemo(() => rows.some((r) => r.wine.lastBottle), [rows]);
+
   // Regions are offered only once a country is chosen: the cellar holds well
   // over a hundred of them, and an unfiltered list of that length is a worse
   // control than no control at all.
@@ -276,6 +283,7 @@ export function WineList({
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter((r) => {
+      if (lastOnly && !r.wine.lastBottle) return false;
       if (colour !== 'all' && r.wine.colour !== colour) return false;
       if (country === UNFILED) {
         if (r.country !== null) return false;
@@ -290,7 +298,7 @@ export function WineList({
         .filter(Boolean)
         .some((field) => String(field).toLowerCase().includes(q));
     });
-  }, [rows, colour, country, region, query]);
+  }, [rows, lastOnly, colour, country, region, query]);
 
   const grouped = useMemo(() => {
     const byId = new Map(matches.map((m) => [m.wine.id, m]));
@@ -300,9 +308,11 @@ export function WineList({
     ).map(({ section, wines: list }) => [section, list.map((w) => byId.get(w.id)!)] as const);
   }, [matches, sections]);
 
-  const filtered = colour !== 'all' || country !== 'all' || region !== 'all' || query.trim() !== '';
+  const filtered =
+    lastOnly || colour !== 'all' || country !== 'all' || region !== 'all' || query.trim() !== '';
 
   function reset() {
+    setLastOnly(false);
     setColour('all');
     setCountry('all');
     setRegion('all');
@@ -380,6 +390,22 @@ export function WineList({
                   </button>
                 ))}
               </div>
+
+              {(hasLastBottles || lastOnly) && (
+                <div className="flex rounded-3xl border border-[var(--surface-edge)] p-1">
+                  <button
+                    onClick={() => setLastOnly((on) => !on)}
+                    aria-pressed={lastOnly}
+                    className={`min-h-11 rounded-full px-4 text-[0.7rem] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                      lastOnly
+                        ? 'bg-[var(--color-green-deep)] text-[var(--color-bone)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    {t('lastBottle')}
+                  </button>
+                </div>
+              )}
 
               <select
                 value={country}
