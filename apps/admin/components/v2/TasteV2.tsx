@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { getDb } from '@/lib/supabase';
 import { tasteNote } from '@/lib/actions/wine';
 import { ScanBarcodeDialog } from '@/components/BarcodeScanner';
+import { LabelPhoto, labelTitle } from '@/components/LabelPhoto';
+import { matchLabel } from '@/lib/labelMatch';
+import type { LabelFields } from '@/lib/labelScan';
 import { euro, glassNote, PageHead } from './ui';
 
 /**
@@ -17,7 +20,8 @@ import { euro, glassNote, PageHead } from './ui';
 
 interface TasteWine {
   key: string;
-  kind: 'bottle' | 'glass';
+  /** 'label': not on the list, only what a label photo said. */
+  kind: 'bottle' | 'glass' | 'label';
   producer: string;
   name: string;
   vintage: number | null;
@@ -50,6 +54,7 @@ export function TasteV2() {
   const [q, setQ] = useState('');
   const [scanning, setScanning] = useState(false);
   const [scanned, setScanned] = useState<{ code: string; matches: TasteWine[] } | null>(null);
+  const [photo, setPhoto] = useState<{ read: LabelFields; matches: TasteWine[] } | null>(null);
   const [picked, setPicked] = useState<TasteWine | null>(null);
 
   useEffect(() => {
@@ -111,7 +116,21 @@ export function TasteV2() {
       .slice(0, 20);
   }, [q, wines]);
 
+  function onLabel(read: LabelFields) {
+    const { hits, sure } = matchLabel(read, wines);
+    setQ('');
+    setScanned(null);
+    if (sure) {
+      setPhoto(null);
+      setPicked(hits[0]);
+    } else {
+      setPicked(null);
+      setPhoto({ read, matches: hits });
+    }
+  }
+
   function onCode(code: string) {
+    setPhoto(null);
     const c = code.trim();
     const matches = wines.filter((w) => w.barcodes.includes(c));
     setQ('');
@@ -131,8 +150,11 @@ export function TasteV2() {
       <PageHead title="Taste" intro="Scan a bottle or type its name, then get its tasting note to help a guest choose." />
 
       <button type="button" onClick={() => setScanning(true)} className="btn btn-primary mt-4 min-h-14 w-full text-[var(--fs-emphasis)]">
-        📷 Scan the barcode
+        Scan the barcode or QR code
       </button>
+      <div className="mt-3">
+        <LabelPhoto onRead={onLabel} label="📷 No barcode? Photo of the label" />
+      </div>
 
       <label className="mt-4 block">
         <span className="block-title">Or type the wine name</span>
@@ -142,6 +164,7 @@ export function TasteV2() {
           onChange={(e) => {
             setQ(e.target.value);
             setScanned(null);
+            setPhoto(null);
           }}
           placeholder="Producer, wine, region, grape…"
           className="field mt-2 min-h-12 w-full"
@@ -170,7 +193,38 @@ export function TasteV2() {
         </div>
       )}
 
-      {!scanned && q.trim() && (
+      {photo && (
+        <div className="mt-4">
+          <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
+            The label reads <b>{labelTitle(photo.read)}</b>. {photo.matches.length ? 'Which one is it?' : 'It is not on our list.'}
+          </p>
+          {photo.matches.length > 0 && <List wines={photo.matches} onPick={setPicked} />}
+          <button
+            type="button"
+            onClick={() =>
+              setPicked({
+                key: 'label',
+                kind: 'label',
+                producer: photo.read.producer || photo.read.name || '',
+                name: photo.read.producer ? (photo.read.name ?? '') : '',
+                vintage: photo.read.vintage ? Number(photo.read.vintage) || null : null,
+                colour: photo.read.colour ?? null,
+                country: photo.read.country ?? null,
+                region: photo.read.region ?? null,
+                grapes: (photo.read.grapes ?? '').split(',').map((g) => g.trim()).filter(Boolean),
+                tasting_note: null,
+                barcodes: [],
+                price: null,
+              })
+            }
+            className="btn btn-quiet mt-3 min-h-12 w-full px-4"
+          >
+            {photo.matches.length ? 'None of these: use what the label says' : 'Use what the label says'}
+          </button>
+        </div>
+      )}
+
+      {!scanned && !photo && q.trim() && (
         <div className="mt-4">
           {!loaded ? (
             <p className="text-[var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
@@ -184,14 +238,18 @@ export function TasteV2() {
 
       {scanning && (
         <ScanBarcodeDialog
-          title="Scan the barcode"
-          hint="Point the camera at the barcode on the back label."
+          title="Scan the barcode or QR code"
+          hint="Point the camera at the barcode or QR code on the label."
           onCode={onCode}
           onClose={() => setScanning(false)}
         />
       )}
     </div>
   );
+}
+
+function kindLabel(kind: TasteWine['kind']): string {
+  return kind === 'glass' ? 'By the glass' : kind === 'label' ? 'Not on our list' : 'Bottle';
 }
 
 function List({ wines, onPick }: { wines: TasteWine[]; onPick: (w: TasteWine) => void }) {
@@ -203,7 +261,7 @@ function List({ wines, onPick }: { wines: TasteWine[]; onPick: (w: TasteWine) =>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[var(--fs-emphasis)] font-semibold">{title(w)}</span>
               <span className="block truncate text-[var(--fs-label)] text-[var(--text-muted)]">
-                {[w.kind === 'glass' ? 'By the glass' : 'Bottle', glassNote(w)].filter(Boolean).join(' · ')}
+                {[kindLabel(w.kind), glassNote(w)].filter(Boolean).join(' · ')}
               </span>
             </span>
             <span aria-hidden="true" className="text-[var(--text-muted)]">
@@ -243,7 +301,7 @@ function TasteCard({ wine, onBack }: { wine: TasteWine; onBack: () => void }) {
       </button>
       <h1 className="page-title mt-4">{title(wine)}</h1>
       <p className="mt-1 text-[var(--fs-body)] text-[var(--text-muted)]">
-        {[wine.kind === 'glass' ? 'By the glass' : 'Bottle', wine.colour ? wine.colour[0].toUpperCase() + wine.colour.slice(1) : '', glassNote(wine)]
+        {[kindLabel(wine.kind), wine.colour ? wine.colour[0].toUpperCase() + wine.colour.slice(1) : '', glassNote(wine)]
           .filter(Boolean)
           .join(' · ')}
         {wine.price != null && <> · {euro(wine.price)}</>}

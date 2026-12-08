@@ -7,6 +7,9 @@ import { findBarcode, wineHitLabel, type BarcodeHit } from '@/lib/barcode';
 import { stockError, useInventoryUser } from '@/lib/stock';
 import { beep, CameraView, TypeCode } from '@/components/BarcodeScanner';
 import { saveBarcode } from '@/components/BarcodeField';
+import { LabelPhoto, labelTitle } from '@/components/LabelPhoto';
+import { matchLabel } from '@/lib/labelMatch';
+import type { LabelFields } from '@/lib/labelScan';
 import { PageHead } from './ui';
 
 interface ScanWine {
@@ -47,7 +50,11 @@ function readSession(): Session {
   }
 }
 
-type Panel = { kind: 'unknown'; code: string } | { kind: 'choose'; code: string; hits: BarcodeHit[] } | null;
+type Panel =
+  | { kind: 'unknown'; code: string }
+  | { kind: 'choose'; code: string; hits: BarcodeHit[] }
+  | { kind: 'label'; read: LabelFields; hits: ScanWine[] }
+  | null;
 type Flash = { tone: 'ok' | 'odd'; title: string; detail: string; at: number } | null;
 
 /**
@@ -148,6 +155,17 @@ export function ScanBottles() {
       return setFlash({ tone: 'odd', title: hits[0].label, detail: 'This is on the bar list. Stock counts wine bottles only, so nothing was added.', at: Date.now() });
     }
     setPanel({ kind: 'unknown', code });
+  }
+
+  /** A bottle with no barcode: the label photo was read; count it when one wine clearly matches, else ask. */
+  function onLabel(read: LabelFields) {
+    if (panel || view !== 'scan') return;
+    const listed = wines.filter((w) => w.on_menu !== false);
+    let found = matchLabel(read, listed);
+    if (!found.hits.length) found = matchLabel(read, wines);
+    if (found.sure) return counted(found.hits[0].id);
+    beep('odd');
+    setPanel({ kind: 'label', read, hits: found.hits });
   }
 
   async function link(wineId: string, code: string) {
@@ -278,6 +296,25 @@ export function ScanBottles() {
                 onSkip={() => setPanel(null)}
               />
             )}
+            {panel?.kind === 'label' && (
+              <LinkPanel
+                title="Which wine is this?"
+                intro={
+                  <>
+                    The label reads <b>{labelTitle(panel.read)}</b>.{' '}
+                    {panel.hits.length ? 'Pick it below, or search.' : 'No wine on the list matches: search for it.'} The bottle is counted, nothing else is saved.
+                  </>
+                }
+                suggestions={panel.hits}
+                wines={wines}
+                busy={busy}
+                onPick={(id) => {
+                  setPanel(null);
+                  counted(id);
+                }}
+                onSkip={() => setPanel(null)}
+              />
+            )}
             {panel?.kind === 'choose' && (
               <div className="card border-2 border-[var(--st-last)] p-4">
                 <h2 className="text-[length:var(--fs-emphasis)] font-semibold">Which one is this bottle?</h2>
@@ -324,7 +361,12 @@ export function ScanBottles() {
               </span>
             </div>
           )}
-          {!panel && <TypeCode onCode={onCode} />}
+          {!panel && (
+            <>
+              <LabelPhoto onRead={onLabel} label="📷 No barcode? Photo of the label" />
+              <TypeCode onCode={onCode} />
+            </>
+          )}
         </div>
 
         <div className="grid content-start gap-4">
@@ -388,15 +430,24 @@ export function ScanBottles() {
   );
 }
 
-/** A barcode nobody knows yet: find the wine, save the code on it, count the bottle. */
+/**
+ * A barcode nobody knows yet: find the wine, save the code on it, count the
+ * bottle. Also used after a label photo, with the likely wines on top.
+ */
 function LinkPanel({
   code,
+  title = 'New barcode',
+  intro,
+  suggestions = [],
   wines,
   busy,
   onPick,
   onSkip,
 }: {
-  code: string;
+  code?: string;
+  title?: string;
+  intro?: React.ReactNode;
+  suggestions?: ScanWine[];
   wines: ScanWine[];
   busy: boolean;
   onPick: (wineId: string) => void;
@@ -412,10 +463,26 @@ function LinkPanel({
     : [];
   return (
     <div className="card border-2 border-[var(--st-last)] p-4">
-      <h2 className="text-[length:var(--fs-emphasis)] font-semibold">New barcode</h2>
+      <h2 className="text-[length:var(--fs-emphasis)] font-semibold">{title}</h2>
       <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
-        <span className="font-mono">{code}</span> is not on any wine yet. Which wine is it? It is saved on that wine and this bottle is counted.
+        {intro ?? (
+          <>
+            <span className="font-mono">{code}</span> is not on any wine yet. Which wine is it? It is saved on that wine and this bottle is counted.
+          </>
+        )}
       </p>
+      {suggestions.length > 0 && !needle && (
+        <ul className="mt-3 grid gap-2">
+          {suggestions.map((w) => (
+            <li key={w.id}>
+              <button type="button" disabled={busy} onClick={() => onPick(w.id)} className="btn btn-quiet min-h-12 w-full justify-start px-4 text-left">
+                {wineHitLabel(w)}
+                {w.on_menu === false && <span className="ml-2 text-[length:var(--fs-label)] text-[var(--text-muted)]">off the menu</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <input
         type="search"
         value={query}

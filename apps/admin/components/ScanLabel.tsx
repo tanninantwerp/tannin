@@ -6,7 +6,7 @@ import { getDb } from '@/lib/supabase';
 import { MAX_IMAGE_CHARS, type LabelFields, type LabelSide } from '@/lib/labelScan';
 
 /** The photo as a JPEG data URL small enough for the server (labels read fine at ~1200px). */
-async function shrink(file: File): Promise<string> {
+export async function shrink(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file).catch(async () => {
     const url = URL.createObjectURL(file);
     try {
