@@ -1,7 +1,10 @@
 -- Bottle stock for more people than Sacha.
 --
 -- Sacha (2026-12-08): turn stock taking on for Tawat, and make it a tick in
--- People so it can be switched on or off for anyone else on the staff.
+-- People so it can be switched on or off for anyone else on the staff. Staff
+-- without the tick still see how many bottles there are (the number under a
+-- wine's dot and Running low); counting, selling, the history and Lightspeed
+-- stay with the tick.
 --
 -- So stock becomes an ordinary permission, `stock`, like `vouchers`.
 -- `is_inventory_user()` (0066) stays the one place every stock table and
@@ -33,3 +36,8 @@ as $$
 $$;
 
 grant execute on function is_inventory_user() to authenticated;
+
+-- 4. Every active staff login may read the counts. The history
+--    (stock_movements) and every change stay behind is_inventory_user().
+drop policy if exists wine_stock_read on wine_stock;
+create policy wine_stock_read on wine_stock for select to authenticated using (is_staff());

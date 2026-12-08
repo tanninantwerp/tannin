@@ -2053,6 +2053,28 @@ describe('bottle stock (0066)', () => {
     expect(await stock(id)).toBe(3);
   });
 
+  it('lets staff without the tick read the counts, not the history', async () => {
+    const id = await wine('Dom. Read', 'Rouge');
+    await asLogin('tawat@staff.ta-nnin.be', async () => {
+      await db.query(`select stock_count($1, 4)`, [id]);
+    });
+    await asLogin(
+      'bar3@staff.ta-nnin.be',
+      async () => {
+        await db.exec(`set role authenticated`);
+        try {
+          const s = await db.query<{ quantity: number }>(`select quantity from wine_stock where wine_id = $1`, [id]);
+          expect(s.rows).toEqual([{ quantity: 4 }]);
+          const m = await db.query(`select id from stock_movements where wine_id = $1`, [id]);
+          expect(m.rows).toEqual([]);
+        } finally {
+          await db.exec(`reset role`);
+        }
+      },
+      ['sold_out', 'bookings'],
+    );
+  });
+
   it('puts a wine on the order list, linking or making its catalogue row', async () => {
     const listed = await wine('Dom. Order', 'Listed');
     const fresh = await wine('Dom. Order', 'Fresh');

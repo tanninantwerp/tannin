@@ -346,7 +346,7 @@ export function V2Gate({
           )}
           <TileRow tiles={MAIN_TILES.filter((t) => allowed(t, ready))} big />
           <TileRow tiles={MENU_TILES.filter((t) => allowed(t, ready))} />
-          {ready.stock && <StockHome />}
+          <StockHome manage={ready.stock} />
           <a href="/settings" className="tile tile-small mt-3 w-full gap-3">
             <span aria-hidden="true">⚙️</span>
             <span className="flex-1">Settings</span>
