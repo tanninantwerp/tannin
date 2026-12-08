@@ -10,9 +10,31 @@
 /** The formats a bottle or a can carries; QR for a supplier's own SKU labels. */
 export const BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'] as const;
 
-/** Same cleaning as set_barcode() in 0067: spaces and dashes typed by hand go. */
+/** Longest code set_barcode() (0067) keeps. */
+export const MAX_CODE = 64;
+
+/**
+ * Same cleaning as set_barcode() in 0067: spaces and dashes typed by hand go.
+ *
+ * QR codes on wine labels (the EU e-label, a producer's page) are usually web
+ * addresses, often longer than the 64 characters a code may have. Those are
+ * kept as `qr:` plus a fixed 16-character fingerprint of the address, so the
+ * same QR code always gives the same short code (Sacha, 2026-12-08).
+ */
 export function cleanBarcode(raw: string): string {
-  return raw.replace(/[\s-]+/g, '');
+  const code = raw.replace(/[\s-]+/g, '');
+  return code.length > MAX_CODE ? `qr:${fingerprint(code)}` : code;
+}
+
+/** FNV-1a, 64-bit, as 16 hex characters: tiny, stable, no async crypto needed. */
+function fingerprint(text: string): string {
+  let h = 0xcbf29ce484222325n;
+  const bytes = new TextEncoder().encode(text);
+  for (const b of bytes) {
+    h ^= BigInt(b);
+    h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
+  }
+  return h.toString(16).padStart(16, '0');
 }
 
 /** UPC-A read as EAN-13 has a leading 0; treat both spellings as one code. */

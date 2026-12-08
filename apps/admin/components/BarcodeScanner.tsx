@@ -171,7 +171,7 @@ export function CameraView({
       )}
       <p className="absolute inset-x-0 bottom-0 bg-black/55 px-3 py-2 text-center text-[length:var(--fs-label)] text-white">
         {state === 'starting' && 'Opening the camera…'}
-        {state === 'live' && (paused ? 'Paused' : 'Hold the barcode inside the frame')}
+        {state === 'live' && (paused ? 'Paused' : 'Hold the barcode or QR code inside the frame')}
         {state === 'blocked' && 'The camera is blocked. On iPhone or iPad: Settings > Safari > Camera > Allow, then open this again.'}
         {state === 'none' && 'No camera here. Type the number below instead.'}
         {state === 'failed' && 'The camera could not start. Type the number below instead.'}
