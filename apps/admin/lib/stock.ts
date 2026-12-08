@@ -6,8 +6,8 @@ import { getDb } from '@/lib/supabase';
 /**
  * Bottle stock (migration 0066).
  *
- * Only the logins `is_inventory_user()` names see any of this - for now just
- * Sacha's. The database enforces it (row-level security and the two stock
+ * Only logins with the `stock` permission (0068, ticked in People) see any of this.
+ * The database enforces it (row-level security and the two stock
  * functions); the screens only hide what would not work anyway.
  */
 

@@ -145,7 +145,7 @@ export function WineV2() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [saved, flash] = useSaved();
 
-  /** Bottle stock: wine id -> count. Empty unless this login may see stock. */
+  /** Bottle stock: wine id -> count, readable by all staff (0068). Changing it needs the stock tick. */
   const inventory = useInventoryUser();
   const [stock, setStock] = useState<Map<string, number>>(new Map());
   const loadStock = useCallback(async () => {
@@ -153,8 +153,8 @@ export function WineV2() {
     setStock(new Map(((data ?? []) as { wine_id: string; quantity: number }[]).map((r) => [r.wine_id, r.quantity])));
   }, []);
   useEffect(() => {
-    if (inventory) void loadStock();
-  }, [inventory, loadStock]);
+    void loadStock();
+  }, [loadStock]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -576,7 +576,7 @@ export function WineV2() {
         <span className="flex items-center gap-1.5"><StatusDot status="last" /> Last bottle</span>
         <span className="flex items-center gap-1.5"><StatusDot status="sold" /> Sold out</span>
         <span className="flex items-center gap-1.5"><StatusDot status="off" /> Off the menu</span>
-        {inventory && stock.size > 0 && <span>Number under a dot: bottles in stock</span>}
+        {stock.size > 0 && <span>Number under a dot: bottles in stock</span>}
       </div>
 
       {editingSections && (() => {
@@ -793,7 +793,7 @@ export function WineV2() {
                     >
                       <span className="flex w-6 shrink-0 flex-col items-center gap-1">
                         <StatusDot status={status} />
-                        {inventory && stock.has(wine.id) && (
+                        {stock.has(wine.id) && (
                           <span
                             title="Bottles in stock"
                             aria-label={`${stock.get(wine.id)} in stock`}

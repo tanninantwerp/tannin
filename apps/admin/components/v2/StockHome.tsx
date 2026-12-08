@@ -10,7 +10,11 @@ import { LOW_STOCK, loadStockWines, stockError, wineLabel, type StockWine } from
  * 1, 2, 3 or more bottles of one wine off in one go, and the wines running
  * low, each with Add to order. Shown only to the inventory login (V2Gate).
  */
-export function StockHome() {
+/**
+ * Running low is for every staff login (0068: all staff read the counts).
+ * Sell bottles, Stock and Lightspeed only with the Bottle stock tick (`manage`).
+ */
+export function StockHome({ manage = false }: { manage?: boolean }) {
   const [wines, setWines] = useState<StockWine[]>([]);
   const [onOrder, setOnOrder] = useState<Map<string, number>>(new Map());
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +51,8 @@ export function StockHome() {
 
   return (
     <section className="mt-5" aria-label="Stock">
+      {manage && (
+      <>
       <div className="grid grid-cols-2 gap-3">
         <button type="button" onClick={() => setSelling(true)} className="tile tile-main">
           <span className="tile-icon" aria-hidden="true">🍾</span>
@@ -62,6 +68,8 @@ export function StockHome() {
         <span className="flex-1">Lightspeed</span>
         <span className="text-[var(--fs-label)] font-normal text-[var(--text-muted)]">Menu file, price check, sales import</span>
       </Link>
+      </>
+      )}
 
       {error && (
         <p role="alert" className="mt-3 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
@@ -79,7 +87,11 @@ export function StockHome() {
         <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
       ) : low.length === 0 ? (
         <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">
-          {counted === 0 ? 'No wine has been counted yet. Open Stock to enter what is in the cellar.' : 'Nothing is running low.'}
+          {counted === 0
+            ? manage
+              ? 'No wine has been counted yet. Open Stock to enter what is in the cellar.'
+              : 'No wine has been counted yet.'
+            : 'Nothing is running low.'}
         </p>
       ) : (
         <ul className="card mt-2 divide-y divide-[var(--surface-edge)] overflow-hidden">

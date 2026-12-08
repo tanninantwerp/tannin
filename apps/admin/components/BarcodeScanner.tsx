@@ -216,7 +216,19 @@ export function TypeCode({ onCode, label = 'Or type the number' }: { onCode: (co
 }
 
 /** One code, then closes: the Scan barcode button on a wine or a drink. */
-export function ScanBarcodeDialog({ title, subtitle, onCode, onClose }: { title: string; subtitle?: string; onCode: (code: string) => void; onClose: () => void }) {
+export function ScanBarcodeDialog({
+  title,
+  subtitle,
+  hint = 'It is saved as soon as the camera reads it.',
+  onCode,
+  onClose,
+}: {
+  title: string;
+  subtitle?: string;
+  hint?: string;
+  onCode: (code: string) => void;
+  onClose: () => void;
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -251,7 +263,7 @@ export function ScanBarcodeDialog({ title, subtitle, onCode, onClose }: { title:
         </div>
         <div className="grid content-start gap-4 overflow-y-auto px-4 py-4">
           <CameraView onCode={take} className="aspect-[4/3] w-full" />
-          <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">It is saved as soon as the camera reads it.</p>
+          <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">{hint}</p>
           <TypeCode onCode={take} />
         </div>
       </div>

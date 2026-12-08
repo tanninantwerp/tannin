@@ -10,7 +10,7 @@ import { HUB_KEY } from '@/lib/hub';
 import { ThemeSwitch } from './ThemeSwitch';
 import { StockHome } from './StockHome';
 
-export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers';
+export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers' | 'stock' | 'taste';
 
 type State =
   | { status: 'loading' }
@@ -36,6 +36,7 @@ const MAIN_TILES: Tile[] = [
   { href: '/bar', label: 'Bar', icon: '🥂', needs: ['drinks', 'sold_out'] },
   { href: '/food', label: 'Food', icon: '🍽', needs: ['menu', 'sold_out'] },
   { href: '/vouchers', label: 'Vouchers', icon: '🎁', needs: ['vouchers'] },
+  { href: '/taste', label: 'Taste', icon: '👃', needs: ['taste'] },
 ];
 
 const MENU_TILES: Tile[] = [
@@ -117,7 +118,7 @@ export function V2Gate({
       getDb()
         .rpc('is_log_viewer')
         .then(({ data: ok }) => ok === true, () => false),
-      // Bottle stock (migration 0066): only the logins is_inventory_user() names.
+      // Bottle stock (migration 0066): anyone with the `stock` tick (0068).
       // Before that migration runs the call fails, and stock simply stays hidden.
       getDb()
         .rpc('is_inventory_user')
@@ -346,7 +347,7 @@ export function V2Gate({
           )}
           <TileRow tiles={MAIN_TILES.filter((t) => allowed(t, ready))} big />
           <TileRow tiles={MENU_TILES.filter((t) => allowed(t, ready))} />
-          {ready.stock && <StockHome />}
+          <StockHome manage={ready.stock} />
           <a href="/settings" className="tile tile-small mt-3 w-full gap-3">
             <span aria-hidden="true">⚙️</span>
             <span className="flex-1">Settings</span>

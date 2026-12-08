@@ -1963,8 +1963,8 @@ describe('wine fields on drinks (0064)', () => {
 });
 
 describe('bottle stock (0066)', () => {
-  /** Like asStaff, but signed in as the one login that sees stock for now. */
-  async function asLogin<T>(email: string, fn: () => Promise<T>): Promise<T> {
+  /** Like asStaff, but a real login; stock needs the `stock` tick (0068). */
+  async function asLogin<T>(email: string, fn: () => Promise<T>, permissions = ['drinks', 'menu', 'stock']): Promise<T> {
     await db.exec(`alter table auth.users add column if not exists email text`);
     const { rows } = await db.query<{ id: string }>(
       `insert into auth.users (id, email) values (gen_random_uuid(), $1) returning id`,
@@ -1974,7 +1974,7 @@ describe('bottle stock (0066)', () => {
     await db.query(`insert into staff (user_id, email, full_name, permissions) values ($1, $2, 'Sacha', $3)`, [
       id,
       email,
-      ['drinks', 'menu'],
+      permissions,
     ]);
     await db.exec(`create or replace function auth.uid() returns uuid language sql stable as $$ select '${id}'::uuid $$;`);
     try {
@@ -2036,13 +2036,50 @@ describe('bottle stock (0066)', () => {
     expect(rows[0].created_by_name).toBe('Sacha');
   });
 
-  it('is only for the sacha login for now', async () => {
+  it('is only for logins with the stock tick', async () => {
     const id = await wine('Dom. Other', 'Blanc');
-    await asLogin('tawat@staff.ta-nnin.be', async () => {
-      await expect(db.query(`select stock_count($1, 3)`, [id])).rejects.toThrow(/Not allowed/);
-      await expect(db.query(`select stock_move($1, 3, 'delivery')`, [id])).rejects.toThrow(/Not allowed/);
-    });
+    await asLogin(
+      'bar@staff.ta-nnin.be',
+      async () => {
+        await expect(db.query(`select stock_count($1, 3)`, [id])).rejects.toThrow(/Not allowed/);
+        await expect(db.query(`select stock_move($1, 3, 'delivery')`, [id])).rejects.toThrow(/Not allowed/);
+      },
+      ['drinks', 'menu'],
+    );
     expect(await stock(id)).toBeNull();
+    await asLogin('tawat@staff.ta-nnin.be', async () => {
+      await db.query(`select stock_count($1, 3)`, [id]);
+    });
+    expect(await stock(id)).toBe(3);
+  });
+
+  it('ticks Taste for active staff and allows the permission', async () => {
+    await asLogin('taster@staff.ta-nnin.be', async () => undefined, ['sold_out']);
+    await db.exec(readFileSync(join(DIR, '0068_stock_and_taste_permissions.sql'), 'utf8'));
+    const { rows } = await db.query<{ permissions: string[] }>(`select permissions from staff where email = 'taster@staff.ta-nnin.be'`);
+    expect(rows[0].permissions).toEqual(['sold_out', 'taste']);
+  });
+
+  it('lets staff without the tick read the counts, not the history', async () => {
+    const id = await wine('Dom. Read', 'Rouge');
+    await asLogin('tawat@staff.ta-nnin.be', async () => {
+      await db.query(`select stock_count($1, 4)`, [id]);
+    });
+    await asLogin(
+      'bar3@staff.ta-nnin.be',
+      async () => {
+        await db.exec(`set role authenticated`);
+        try {
+          const s = await db.query<{ quantity: number }>(`select quantity from wine_stock where wine_id = $1`, [id]);
+          expect(s.rows).toEqual([{ quantity: 4 }]);
+          const m = await db.query(`select id from stock_movements where wine_id = $1`, [id]);
+          expect(m.rows).toEqual([]);
+        } finally {
+          await db.exec(`reset role`);
+        }
+      },
+      ['sold_out', 'bookings'],
+    );
   });
 
   it('puts a wine on the order list, linking or making its catalogue row', async () => {
@@ -2121,16 +2158,23 @@ describe('bottle stock (0066)', () => {
       { change: -1, source: 'lightspeed', external_ref: 'ls:R1:101#1' },
       { change: -2, source: 'lightspeed', external_ref: 'ls:R3:101' },
     ]);
-    await asLogin('tawat@staff.ta-nnin.be', async () => {
-      await expect(db.query(`select pos_import_sales('[]'::jsonb)`)).rejects.toThrow(/Not allowed/);
-      await expect(db.query(`select pos_link('101', null)`)).rejects.toThrow(/Not allowed/);
-    });
+    await asLogin(
+      'bar2@staff.ta-nnin.be',
+      async () => {
+        await expect(db.query(`select pos_import_sales('[]'::jsonb)`)).rejects.toThrow(/Not allowed/);
+        await expect(db.query(`select pos_link('101', null)`)).rejects.toThrow(/Not allowed/);
+      },
+      ['drinks', 'menu'],
+    );
   });
 
   it('can run again', async () => {
     const sql = readFileSync(join(DIR, '0066_wine_stock.sql'), 'utf8');
     await db.exec(sql);
     await db.exec(sql);
+    const perm = readFileSync(join(DIR, '0068_stock_and_taste_permissions.sql'), 'utf8');
+    await db.exec(perm);
+    await db.exec(perm);
   });
 });
 

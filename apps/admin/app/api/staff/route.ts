@@ -27,11 +27,11 @@ const ANON = SUPABASE_ANON_KEY;
 const SERVICE = SUPABASE_SERVICE_KEY;
 
 /**
- * The permissions somebody can hold. Same six as 0012's check constraint -
+ * The permissions somebody can hold. Same list as the check constraint (0068) -
  * anything outside this list is refused by the database too, so a typo here
  * fails loudly rather than granting a power no screen can take back.
  */
-const PERMISSIONS = ['sold_out', 'menu', 'drinks', 'bookings', 'tables', 'people', 'marketing', 'vouchers'] as const;
+const PERMISSIONS = ['sold_out', 'menu', 'drinks', 'bookings', 'tables', 'people', 'marketing', 'vouchers', 'stock', 'taste'] as const;
 type Permission = (typeof PERMISSIONS)[number];
 
 /** Drops anything unrecognised rather than rejecting the whole request. */

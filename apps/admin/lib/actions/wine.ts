@@ -58,3 +58,40 @@ export async function scanWineLabel(accessToken: string, image: string, side: La
   }
   return readLabel(String(image ?? ''), { ai }, side === 'back' ? 'back' : 'front');
 }
+
+/** True when the caller may use Taste (or edits the wine list anyway). */
+async function canTaste(accessToken: string): Promise<boolean> {
+  if (!accessToken) return false;
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', SUPABASE_ANON_KEY, {
+    auth: { persistSession: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+  const [taste, drinks] = await Promise.all([db.rpc('has_perm', { p: 'taste' }), db.rpc('has_perm', { p: 'drinks' })]);
+  return taste.data === true || drinks.data === true;
+}
+
+/**
+ * Taste (Sacha, 2026-12-08): an AI tasting note for a wine the list has no
+ * note for, only to read to a guest. Same search and model as "Suggest a
+ * tasting note", but nothing is ever saved: Taste never writes to the database.
+ */
+export async function tasteNote(accessToken: string, wine: WineForNote): Promise<NoteResult> {
+  if (!(await canTaste(accessToken))) return { ok: false, error: 'Not allowed: this needs the Taste tick in People.' };
+  let ai: { run(model: string, input: unknown): Promise<unknown> } | undefined;
+  try {
+    ai = (getCloudflareContext().env as { AI?: typeof ai }).AI;
+  } catch {
+    ai = undefined;
+  }
+  return suggestNote(
+    {
+      producer: String(wine.producer ?? '').slice(0, 200),
+      name: String(wine.name ?? '').slice(0, 200),
+      vintage: wine.vintage ? String(wine.vintage).slice(0, 10) : null,
+      colour: wine.colour ? String(wine.colour).slice(0, 20) : null,
+      country: wine.country ? String(wine.country).slice(0, 80) : null,
+      region: wine.region ? String(wine.region).slice(0, 80) : null,
+    },
+    { tavilyKey: process.env.TAVILY_API_KEY, ai },
+  );
+}
