@@ -19,6 +19,9 @@ type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
  * list has the same colour buckets as the cellar, bar one: there is no "sweet"
  * pour section, so a sweet wine has nowhere to land and the button stays hidden.
  */
+/** Bar glass names compared without case or extra spaces. */
+const barKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
 const COLOUR_TO_BAR: Record<Colour, DrinkCategory | null> = {
   sparkling: 'sparkling',
   white: 'white',
@@ -138,7 +141,7 @@ export function WineV2() {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState(BLANK);
   const [busy, setBusy] = useState(false);
-  /** Wines added to the bar list this session, so the button can confirm it worked. */
+  /** Wines already on the bar list (same 'Producer - Wine' name), so a bottle can't be added twice. */
   const [addedToBar, setAddedToBar] = useState<Set<string>>(new Set());
 
   /** One row open at a time, same reasoning as the password/rights boxes on People. */
@@ -155,6 +158,32 @@ export function WineV2() {
   useEffect(() => {
     void loadStock();
   }, [loadStock]);
+
+  // Glass names already on the bar list: '+ Add to bar list' then shows 'On the bar list ✓'.
+  // Wine by the glass is only added from here (Sacha, 2026-12-08), so every wine
+  // section of the bar list is offered, staff-made ones (Coravin...) included.
+  const [barNames, setBarNames] = useState<Set<string>>(new Set());
+  const [glassSections, setGlassSections] = useState<{ id: string; title: string }[]>([]);
+  /** Bar section picked per wine; defaults to the one matching its colour. */
+  const [glassPick, setGlassPick] = useState<Record<string, string>>({});
+  useEffect(() => {
+    void getDb()
+      .from('drinks')
+      .select('name')
+      .then(({ data }) => setBarNames(new Set(((data ?? []) as { name: string }[]).map((d) => barKey(d.name)))));
+    void getDb()
+      .from('drink_sections')
+      .select('id, title, is_wine')
+      .order('position')
+      .then(({ data }) => setGlassSections(((data ?? []) as { id: string; title: string; is_wine: boolean }[]).filter((x) => x.is_wine)));
+  }, []);
+  const glassSectionOf = (wine: Wine) => {
+    const picked = glassPick[wine.id];
+    if (picked && glassSections.some((x) => x.id === picked)) return picked;
+    const byColour = COLOUR_TO_BAR[wine.colour];
+    return byColour && glassSections.some((x) => x.id === byColour) ? byColour : (glassSections[0]?.id ?? byColour ?? '');
+  };
+  const onBar = (wine: Wine) => addedToBar.has(wine.id) || barNames.has(barKey(`${wine.producer} - ${wine.name}`));
 
   const load = useCallback(async () => {
     setError(null);
@@ -433,8 +462,8 @@ export function WineV2() {
    * other. The button only shows once a glass price is set.
    */
   async function addToBar(wine: Wine) {
-    const section = COLOUR_TO_BAR[wine.colour];
-    if (!section || wine.glass == null) return;
+    const section = glassSectionOf(wine);
+    if (!section || wine.glass == null || onBar(wine)) return;
     setError(null);
     try {
       await createDrink(getDb(), {
@@ -940,14 +969,25 @@ export function WineV2() {
                                 className="field min-h-11 tabular-nums"
                               />
                             </Field>
-                            {wine.glass != null && COLOUR_TO_BAR[wine.colour] && (
+                            {wine.glass != null && !onBar(wine) && glassSections.length > 0 && (
+                              <Field label="By the glass in" className="min-w-40">
+                                <select
+                                  value={glassSectionOf(wine)}
+                                  onChange={(e) => setGlassPick((p) => ({ ...p, [wine.id]: e.target.value }))}
+                                  className="field min-h-11"
+                                >
+                                  {glassSections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                                </select>
+                              </Field>
+                            )}
+                            {wine.glass != null && (glassSections.length > 0 || COLOUR_TO_BAR[wine.colour]) && (
                               <button
                                 onClick={() => addToBar(wine)}
-                                disabled={addedToBar.has(wine.id)}
+                                disabled={onBar(wine)}
                                 title={`Add to the bar list by the glass at ${euro(wine.glass)}`}
                                 className="btn btn-quiet min-h-11 px-4"
                               >
-                                {addedToBar.has(wine.id) ? 'On the bar list ✓' : '+ Add to bar list'}
+                                {onBar(wine) ? 'On the bar list ✓' : '+ Add to bar list'}
                               </button>
                             )}
                           </div>
