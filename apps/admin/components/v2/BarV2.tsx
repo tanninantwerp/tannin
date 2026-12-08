@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink, type DrinkWine } from '@tannin/supabase';
 import { sectionSlug, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
@@ -96,6 +97,13 @@ interface SectionRow {
   is_wine?: boolean;
   position: number;
 }
+
+/**
+ * Wine by the glass only comes from the wine list ('+ Add to bar list' on a
+ * bottle), never typed in here (Sacha, 2026-12-08): every glass then matches a
+ * bottle on the list and is not entered twice. Wine sections link there instead.
+ */
+const FROM_WINE_LIST = 'A glass of wine is added from the wine list: open the bottle in Wine and tap "+ Add to bar list".';
 
 const BLANK = { name: '', note: '', price: '', sectionId: '', tastingNote: '', newSection: '', barcodes: [] as string[] };
 
@@ -222,6 +230,7 @@ export function BarV2() {
     const price = Number(draft.price.replace(',', '.'));
     let target = draft.sectionId || sectionId;
     const wineMode = isWineTarget(target);
+    if (wineMode) return setError(FROM_WINE_LIST);
     const name = wineMode ? glassName(label) : draft.name.trim();
     if (!name) return setError(wineMode ? 'Give the producer or the wine.' : 'Give the drink a name.');
     if (!draft.price.trim() || Number.isNaN(price)) return setError('Give the price.');
@@ -444,7 +453,7 @@ export function BarV2() {
             <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
               The headings of the bar list, in the order the website shows them. To move a drink to another section,
               open the drink. A new section is a wine-by-the-glass section: it shows on the website&apos;s By the glass
-              tab, and adding to it offers Scan the label and a tasting note.
+              tab, and its glasses are added from the wine list (&quot;+ Add to bar list&quot; on a bottle).
             </p>
             <Field label="Section">
               <select value={pickedSection} onChange={(e) => setPickedSection(e.target.value)} className="field min-h-11">
@@ -512,8 +521,8 @@ export function BarV2() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Section" className="min-w-0">
                       <select value={target} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} className="field min-h-11">
-                        {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-                        {sectionsEditable && <option value={NEW_SECTION}>+ New section…</option>}
+                        {/* Only non-wine sections: glasses of wine come from the wine list, and new sections are wine sections. */}
+                        {sections.filter((x) => !x.is_wine).map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
                       </select>
                     </Field>
                     {draft.sectionId === NEW_SECTION && (
@@ -592,7 +601,11 @@ export function BarV2() {
           <section key={section.id} className="mt-8">
             <div className="flex items-end justify-between gap-3">
               <h2 className="block-title">{section.title}</h2>
-              {!needle && (
+              {!needle && section.is_wine ? (
+                <Link href="/wine" className="btn btn-quiet min-h-11 shrink-0 px-3" title={FROM_WINE_LIST}>
+                  + Add from the wine list
+                </Link>
+              ) : !needle && (
                 <button
                   onClick={() => openAdd(section.id, true)}
                   aria-label={`Add to ${section.title}`}
@@ -636,7 +649,8 @@ export function BarV2() {
                         <div className="flex items-end gap-3">
                           <Field label="Section (pick another to move it)" className="min-w-0 flex-1 sm:max-w-xs">
                             <select value={row.section_id} onChange={(e) => changeSection(row, e.target.value)} className="field min-h-11">
-                              {sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                              {/* A glass of wine moves between wine sections only, other drinks between the others. */}
+                              {sections.filter((x) => !!x.is_wine === !!section.is_wine).map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
                             </select>
                           </Field>
                           <span className="ml-auto pb-3"><SavedTick shown={saved} /></span>
@@ -763,7 +777,13 @@ export function BarV2() {
                 );
               })}
 
-              {!needle && (adding === section.id && !addTop ? (
+              {!needle && (section.is_wine ? (
+                <li className="p-3">
+                  <Link href="/wine" className="btn btn-quiet min-h-11 w-full" title={FROM_WINE_LIST}>
+                    + Add from the wine list
+                  </Link>
+                </li>
+              ) : adding === section.id && !addTop ? (
                 addForm
               ) : (
                 <li className="p-3">
