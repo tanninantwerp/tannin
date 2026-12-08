@@ -2053,6 +2053,13 @@ describe('bottle stock (0066)', () => {
     expect(await stock(id)).toBe(3);
   });
 
+  it('ticks Taste for active staff and allows the permission', async () => {
+    await asLogin('taster@staff.ta-nnin.be', async () => undefined, ['sold_out']);
+    await db.exec(readFileSync(join(DIR, '0068_stock_and_taste_permissions.sql'), 'utf8'));
+    const { rows } = await db.query<{ permissions: string[] }>(`select permissions from staff where email = 'taster@staff.ta-nnin.be'`);
+    expect(rows[0].permissions).toEqual(['sold_out', 'taste']);
+  });
+
   it('lets staff without the tick read the counts, not the history', async () => {
     const id = await wine('Dom. Read', 'Rouge');
     await asLogin('tawat@staff.ta-nnin.be', async () => {
@@ -2165,7 +2172,7 @@ describe('bottle stock (0066)', () => {
     const sql = readFileSync(join(DIR, '0066_wine_stock.sql'), 'utf8');
     await db.exec(sql);
     await db.exec(sql);
-    const perm = readFileSync(join(DIR, '0068_stock_permission.sql'), 'utf8');
+    const perm = readFileSync(join(DIR, '0068_stock_and_taste_permissions.sql'), 'utf8');
     await db.exec(perm);
     await db.exec(perm);
   });

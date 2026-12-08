@@ -31,7 +31,7 @@ const SERVICE = SUPABASE_SERVICE_KEY;
  * anything outside this list is refused by the database too, so a typo here
  * fails loudly rather than granting a power no screen can take back.
  */
-const PERMISSIONS = ['sold_out', 'menu', 'drinks', 'bookings', 'tables', 'people', 'marketing', 'vouchers', 'stock'] as const;
+const PERMISSIONS = ['sold_out', 'menu', 'drinks', 'bookings', 'tables', 'people', 'marketing', 'vouchers', 'stock', 'taste'] as const;
 type Permission = (typeof PERMISSIONS)[number];
 
 /** Drops anything unrecognised rather than rejecting the whole request. */

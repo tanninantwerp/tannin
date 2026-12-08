@@ -10,7 +10,7 @@ import { HUB_KEY } from '@/lib/hub';
 import { ThemeSwitch } from './ThemeSwitch';
 import { StockHome } from './StockHome';
 
-export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers' | 'stock';
+export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers' | 'stock' | 'taste';
 
 type State =
   | { status: 'loading' }
@@ -36,6 +36,7 @@ const MAIN_TILES: Tile[] = [
   { href: '/bar', label: 'Bar', icon: '🥂', needs: ['drinks', 'sold_out'] },
   { href: '/food', label: 'Food', icon: '🍽', needs: ['menu', 'sold_out'] },
   { href: '/vouchers', label: 'Vouchers', icon: '🎁', needs: ['vouchers'] },
+  { href: '/taste', label: 'Taste', icon: '👃', needs: ['taste'] },
 ];
 
 const MENU_TILES: Tile[] = [
