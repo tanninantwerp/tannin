@@ -12,7 +12,7 @@ import { BookingNotifier } from '@/components/BookingNotifier';
 import { PendingBadge } from '@/components/PendingBadge';
 import { NewEventsBadge } from '@/components/NewEventsBadge';
 
-type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers';
+type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers' | 'stock';
 
 type State =
   | { status: 'loading' }

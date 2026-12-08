@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getDb } from '@/lib/supabase';
 import { displayIdentity, MIN_PASSWORD } from '@/lib/identity';
 
-type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers';
+type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers' | 'stock';
 
 interface StaffRow {
   user_id: string;
@@ -29,6 +29,7 @@ const RIGHTS: { key: Permission; label: string; note: string }[] = [
   { key: 'people', label: 'People', note: 'Add and remove staff, set PINs, tick these boxes.' },
   { key: 'marketing', label: 'Events', note: "Add, reorder and remove what's-on events on the site." },
   { key: 'vouchers', label: 'Gift vouchers', note: 'Take a voucher at the till, sell a paper one, cancel a refunded one.' },
+  { key: 'stock', label: 'Bottle stock', note: 'Count bottles, scan deliveries, see what is running low.' },
 ];
 
 const BLANK = {

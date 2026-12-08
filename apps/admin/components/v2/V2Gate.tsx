@@ -10,7 +10,7 @@ import { HUB_KEY } from '@/lib/hub';
 import { ThemeSwitch } from './ThemeSwitch';
 import { StockHome } from './StockHome';
 
-export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers';
+export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers' | 'stock';
 
 type State =
   | { status: 'loading' }
@@ -117,7 +117,7 @@ export function V2Gate({
       getDb()
         .rpc('is_log_viewer')
         .then(({ data: ok }) => ok === true, () => false),
-      // Bottle stock (migration 0066): only the logins is_inventory_user() names.
+      // Bottle stock (migration 0066): anyone with the `stock` tick (0068).
       // Before that migration runs the call fails, and stock simply stays hidden.
       getDb()
         .rpc('is_inventory_user')
