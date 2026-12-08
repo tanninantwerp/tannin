@@ -1827,7 +1827,7 @@ describe('change log (0057)', () => {
   it('covers every public table but the log and the booking rate limiter', async () => {
     const { rows } = await db.query<{ t: string }>(`
       select tablename as t from pg_tables
-      where schemaname = 'public' and tablename not in ('audit_log', 'booking_throttle')
+      where schemaname = 'public' and tablename not in ('audit_log', 'booking_throttle', 'site_visits')
         and not exists (
           select 1 from pg_trigger g join pg_class c on c.oid = g.tgrelid
           where c.relname = pg_tables.tablename and g.tgname = 'audit_row'
@@ -2216,5 +2216,48 @@ describe('barcodes (0067)', () => {
     const sql = readFileSync(join(DIR, '0067_barcodes.sql'), 'utf8');
     await db.exec(sql);
     await db.exec(sql);
+  });
+});
+
+describe('website visitors (0069)', () => {
+  async function asLogin<T>(email: string, fn: () => Promise<T>): Promise<T> {
+    await db.exec(`alter table auth.users add column if not exists email text`);
+    const { rows } = await db.query<{ id: string }>(
+      `insert into auth.users (id, email) values (gen_random_uuid(), $1) returning id`,
+      [email],
+    );
+    const id = rows[0].id;
+    await db.query(`insert into staff (user_id, email, permissions) values ($1, $2, '{drinks}')`, [id, email]);
+    await db.exec(`create or replace function auth.uid() returns uuid language sql stable as $$ select '${id}'::uuid $$;`);
+    try {
+      return await fn();
+    } finally {
+      await db.exec(`create or replace function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;`);
+    }
+  }
+
+  it('counts each visitor once per period and forgets visits older than 35 days', async () => {
+    await db.exec(`
+      delete from site_visits;
+      insert into site_visits (day, visitor) values
+        ((now() at time zone 'Europe/Brussels')::date, 'a'),
+        ((now() at time zone 'Europe/Brussels')::date, 'b'),
+        ((now() at time zone 'Europe/Brussels')::date - 1, 'a'),
+        ((now() at time zone 'Europe/Brussels')::date - 10, 'c'),
+        ((now() at time zone 'Europe/Brussels')::date - 40, 'd');
+    `);
+    const r = await asLogin('sacha@staff.ta-nnin.be', () =>
+      db.query<{ c: { today: number; yesterday: number; week: number; month: number; days: unknown[] } }>(
+        'select visitor_counts() as c',
+      ),
+    );
+    expect(r.rows[0].c).toMatchObject({ today: 2, yesterday: 1, week: 2, month: 3 });
+    expect(r.rows[0].c.days).toHaveLength(3);
+    const left = await db.query<{ n: number }>(`select count(*)::int as n from site_visits where visitor = 'd'`);
+    expect(left.rows[0].n).toBe(0);
+  });
+
+  it('only shows the counts to the Logs logins', async () => {
+    await expect(asLogin('anna@staff.ta-nnin.be', () => db.query('select visitor_counts()'))).rejects.toThrow(/not allowed/);
   });
 });
