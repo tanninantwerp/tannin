@@ -6,6 +6,7 @@ import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type D
 import { getDb } from '@/lib/supabase';
 import { ScanLabel } from '@/components/ScanLabel';
 import { BarcodeField, saveBarcode } from '@/components/BarcodeField';
+import { glassKey } from '@/lib/glassName';
 import { hasBarcode } from '@/lib/barcode';
 import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
@@ -19,9 +20,6 @@ type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
  * list has the same colour buckets as the cellar, bar one: there is no "sweet"
  * pour section, so a sweet wine has nowhere to land and the button stays hidden.
  */
-/** Bar glass names compared without case or extra spaces. */
-const barKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
-
 const COLOUR_TO_BAR: Record<Colour, DrinkCategory | null> = {
   sparkling: 'sparkling',
   white: 'white',
@@ -141,7 +139,7 @@ export function WineV2() {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState(BLANK);
   const [busy, setBusy] = useState(false);
-  /** Wines already on the bar list (same 'Producer - Wine' name), so a bottle can't be added twice. */
+  /** Wines added to the bar list this session; with barNames this keeps a bottle from going on twice. */
   const [addedToBar, setAddedToBar] = useState<Set<string>>(new Set());
 
   /** One row open at a time, same reasoning as the password/rights boxes on People. */
@@ -170,7 +168,7 @@ export function WineV2() {
     void getDb()
       .from('drinks')
       .select('name')
-      .then(({ data }) => setBarNames(new Set(((data ?? []) as { name: string }[]).map((d) => barKey(d.name)))));
+      .then(({ data }) => setBarNames(new Set(((data ?? []) as { name: string }[]).map((d) => glassKey(d.name)))));
     void getDb()
       .from('drink_sections')
       .select('id, title, is_wine')
@@ -183,7 +181,7 @@ export function WineV2() {
     const byColour = COLOUR_TO_BAR[wine.colour];
     return byColour && glassSections.some((x) => x.id === byColour) ? byColour : (glassSections[0]?.id ?? byColour ?? '');
   };
-  const onBar = (wine: Wine) => addedToBar.has(wine.id) || barNames.has(barKey(`${wine.producer} - ${wine.name}`));
+  const onBar = (wine: Wine) => addedToBar.has(wine.id) || barNames.has(glassKey(`${wine.producer} - ${wine.name}`));
 
   const load = useCallback(async () => {
     setError(null);
