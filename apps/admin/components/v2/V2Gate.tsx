@@ -9,6 +9,7 @@ import { displayIdentity, resolveIdentity } from '@/lib/identity';
 import { HUB_KEY } from '@/lib/hub';
 import { ThemeSwitch } from './ThemeSwitch';
 import { StockHome } from './StockHome';
+import { VisitorsCard } from './VisitorsCard';
 
 export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers' | 'stock' | 'taste';
 
@@ -331,6 +332,7 @@ export function V2Gate({
 
       {variant === 'hub' ? (
         <main className="mx-auto max-w-[56rem] px-4 pb-12 pt-5">
+          {ready.logs && <VisitorsCard />}
           {(['sold_out', 'menu', 'drinks'] as Permission[]).some((p) => ready.permissions.includes(p)) && (
             <form action="/find" className="flex gap-2">
               <input
