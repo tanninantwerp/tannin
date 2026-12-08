@@ -10,6 +10,15 @@ describe('cleanBarcode', () => {
     expect(cleanBarcode(' 3 760-1234 56789 2 ')).toBe('37601234567892');
     expect(cleanBarcode('SKU-77')).toBe('SKU77');
   });
+
+  it('keeps a long QR address short and always the same', () => {
+    const url = 'https://e-label.example-wines.eu/products/domaine-de-la-tournelle-fleur-de-savagnin-2022?lang=en';
+    const code = cleanBarcode(url);
+    expect(code).toMatch(/^qr:[0-9a-f]{16}$/);
+    expect(cleanBarcode(url)).toBe(code);
+    expect(cleanBarcode(`${url}x`)).not.toBe(code);
+    expect(cleanBarcode('https://x.eu/w/12')).toBe('https://x.eu/w/12');
+  });
 });
 
 describe('sameBarcode', () => {

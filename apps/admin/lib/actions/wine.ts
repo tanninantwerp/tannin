@@ -59,15 +59,35 @@ export async function scanWineLabel(accessToken: string, image: string, side: La
   return readLabel(String(image ?? ''), { ai }, side === 'back' ? 'back' : 'front');
 }
 
-/** True when the caller may use Taste (or edits the wine list anyway). */
-async function canTaste(accessToken: string): Promise<boolean> {
+/** True when the caller holds at least one of these permissions. */
+async function hasAnyPerm(accessToken: string, perms: string[]): Promise<boolean> {
   if (!accessToken) return false;
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', SUPABASE_ANON_KEY, {
     auth: { persistSession: false },
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
   });
-  const [taste, drinks] = await Promise.all([db.rpc('has_perm', { p: 'taste' }), db.rpc('has_perm', { p: 'drinks' })]);
-  return taste.data === true || drinks.data === true;
+  const answers = await Promise.all(perms.map((p) => db.rpc('has_perm', { p })));
+  return answers.some((r) => r.data === true);
+}
+
+/** True when the caller may use Taste (or edits the wine list anyway). */
+function canTaste(accessToken: string): Promise<boolean> {
+  return hasAnyPerm(accessToken, ['taste', 'drinks']);
+}
+
+/**
+ * Producer, wine and year read off a label photo, to find a bottle with no
+ * barcode on the list (Scan bottles, Taste). Reads only; nothing is saved.
+ */
+export async function readLabelToFind(accessToken: string, image: string): Promise<LabelResult> {
+  if (!(await hasAnyPerm(accessToken, ['taste', 'drinks', 'stock']))) return { ok: false, error: 'Not allowed for this login.' };
+  let ai: { run(model: string, input: unknown): Promise<unknown> } | undefined;
+  try {
+    ai = (getCloudflareContext().env as { AI?: typeof ai }).AI;
+  } catch {
+    ai = undefined;
+  }
+  return readLabel(String(image ?? ''), { ai }, 'front');
 }
 
 /**
