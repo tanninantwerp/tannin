@@ -332,7 +332,6 @@ export function V2Gate({
 
       {variant === 'hub' ? (
         <main className="mx-auto max-w-[56rem] px-4 pb-12 pt-5">
-          {ready.logs && <VisitorsCard />}
           {(['sold_out', 'menu', 'drinks'] as Permission[]).some((p) => ready.permissions.includes(p)) && (
             <form action="/find" className="flex gap-2">
               <input
@@ -355,6 +354,7 @@ export function V2Gate({
             <span className="flex-1">Settings</span>
             <span className="text-[var(--fs-label)] font-normal text-[var(--text-muted)]">Website, people, my PIN</span>
           </a>
+          {ready.logs && <VisitorsCard />}
         </main>
       ) : variant === 'settings' ? (
         <>

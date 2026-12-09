@@ -6,7 +6,7 @@ import { getDb } from '@/lib/supabase';
 type Counts = { today: number; yesterday: number; week: number; month: number; days: { day: string; visitors: number }[] };
 
 /**
- * Unique visitors on ta-nnin.be (Sacha, 2026-12-08, same as 58 diamonds):
+ * Unique visitors on ta-nnin.be (Sacha, 2026-12-08, same as 58 diamonds; at the foot of the home since 2026-12-09):
  * different people, so someone who opens ten pages or comes back the same day
  * counts once. Written by the website's middleware (apps/web/lib/visitors.ts),
  * read through visitor_counts() (migration 0069), which only the Logs logins
@@ -36,7 +36,7 @@ export function VisitorsCard() {
   const max = Math.max(1, ...days.map((d) => d.visitors));
 
   return (
-    <section className="card mb-4 px-4 py-3" aria-label="Website visitors">
+    <section className="card mt-4 px-4 py-3" aria-label="Website visitors">
       <h2 className="block-title">Website visitors</h2>
       {failed ? (
         <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">The visitor counter is not set up yet.</p>
