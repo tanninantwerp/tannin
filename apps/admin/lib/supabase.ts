@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createTanninClient } from '@tannin/supabase';
 import { SUPABASE_ANON_KEY } from '@/lib/supabase-keys';
+import { revalidateHomepage } from '@/lib/actions/social';
 
 /**
  * One client for the whole admin, created on first use.
@@ -17,11 +18,61 @@ import { SUPABASE_ANON_KEY } from '@/lib/supabase-keys';
  */
 let client: SupabaseClient | null = null;
 
+/**
+ * Tables shown on the public website's wine list, bar list and food menu.
+ * A save to any of them tells the website to refresh, so the change shows at
+ * once instead of after the website's 3 minute list cache (Sacha asked
+ * 2026-12-10). Stock moves and counts go through database functions (rpc),
+ * not these tables, so selling or scanning bottles never triggers a refresh.
+ */
+const WEBSITE_TABLES = new Set([
+  'wines',
+  'wine_sections',
+  'drinks',
+  'drink_sections',
+  'menu_items',
+  'menu_sections',
+]);
+
+/** Wait this long after the last save, so a reorder or a burst of edits sends one refresh. */
+const REFRESH_DELAY_MS = 1500;
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleWebsiteRefresh(): void {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    void revalidateHomepage().catch(() => {});
+  }, REFRESH_DELAY_MS);
+}
+
+/** The table a PostgREST write goes to, or null for reads, rpc calls and other hosts. */
+export function websiteTableWritten(input: RequestInfo | URL, method: string): string | null {
+  if (method === 'GET' || method === 'HEAD') return null;
+  let path: string;
+  try {
+    const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    path = new URL(raw).pathname;
+  } catch {
+    return null;
+  }
+  const match = /^\/rest\/v1\/([a-z_]+)$/.exec(path);
+  return match && WEBSITE_TABLES.has(match[1]) ? match[1] : null;
+}
+
+const watchingFetch: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init);
+  const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+  if (res.ok && websiteTableWritten(input, method)) scheduleWebsiteRefresh();
+  return res;
+};
+
 export function getDb(): SupabaseClient {
   if (!client) {
     client = createTanninClient({
       url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
       anonKey: SUPABASE_ANON_KEY,
+      fetch: watchingFetch,
     });
   }
   return client;
