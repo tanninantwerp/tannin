@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-10 17:40 CET by Claude (cloud, Duet): new vouchers badge on the admin Vouchers tile (https://github.com/tanninantwerp/tannin/pull/103, draft, NOT merged). Auto deploy https://github.com/tanninantwerp/tannin/pull/101 is on main as 9857de1; whether both Workers are connected in Cloudflare is not confirmed here.
+**Updated:** 2026-12-10 17:40 CET by Claude (cloud, Duet): new vouchers badge on the admin Vouchers tile (https://github.com/tanninantwerp/tannin/pull/103, draft, NOT merged). Auto deploy https://github.com/tanninantwerp/tannin/pull/101 is ON: both Workers connected to GitHub in Cloudflare (17:25 CET).
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
