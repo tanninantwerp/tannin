@@ -117,6 +117,8 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
       .from('gift_vouchers')
       .select('*')
       .neq('status', 'pending')
+      // A checkout that was started and never paid gets no code and no date: it was never a voucher.
+      .not('code', 'is', null)
       .order('created_at', { ascending: false })
       .limit(500);
     if (e) setError(e.message);
@@ -508,8 +510,8 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
                     <p className="text-[var(--fs-label)] text-[var(--text-muted)]">No names</p>
                   )}
                   <p className="truncate text-[var(--fs-label)] text-[var(--text-muted)]">
-                    {v.source === 'online' ? 'online' : 'bar'} · until{' '}
-                    {voucherDateLabel(v.valid_until)}
+                    {v.source === 'online' ? 'online' : 'bar'}
+                    {v.valid_until && <> · until {voucherDateLabel(v.valid_until)}</>}
                     {v.status === 'void' && (
                       <span className="text-[var(--danger)]"> · {stateLabel(v, today).toLowerCase()}</span>
                     )}

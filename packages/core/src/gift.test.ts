@@ -94,6 +94,11 @@ describe('labels', () => {
   it('writes dates the Belgian way', () => {
     expect(voucherDateLabel('2027-10-28')).toBe('28/10/2027');
   });
+
+  it('gives an empty date instead of crashing when there is none', () => {
+    expect(voucherDateLabel(null)).toBe('');
+    expect(voucherDateLabel(undefined)).toBe('');
+  });
 });
 
 describe('parseEuroInput', () => {
