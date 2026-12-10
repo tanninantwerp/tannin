@@ -10,6 +10,7 @@ import { HUB_KEY } from '@/lib/hub';
 import { ThemeSwitch } from './ThemeSwitch';
 import { StockHome } from './StockHome';
 import { VisitorsCard } from './VisitorsCard';
+import { NewVouchersBadge } from './NewVouchersBadge';
 
 export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers' | 'stock' | 'taste';
 
@@ -409,6 +410,7 @@ function TileRow({ tiles, big = false }: { tiles: Tile[]; big?: boolean }) {
             {t.icon}
           </span>
           <span>{t.label}</span>
+          {t.href === '/vouchers' && <NewVouchersBadge />}
         </a>
       ))}
     </nav>
