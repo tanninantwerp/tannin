@@ -30,4 +30,37 @@ describe('voucherSalesEmail', () => {
     expect(mail.html).toContain('Marieke &lt;3');
     expect(mail.html).not.toContain('Marieke <3');
   });
+
+  it('keeps the old subject on days without refunds', () => {
+    expect(mail.subject).not.toContain('refunded');
+    expect(mail.text).not.toContain('Refunded on');
+  });
 });
+
+describe('voucherSalesEmail with refunds', () => {
+  it('lists refunds with number and amount next to the sales', () => {
+    const mail = voucherSalesEmail({
+      to: 'o@example.com',
+      date: '2026-12-11',
+      sales: [{ code: '10004', amountCents: 3000, activatedAt: '2026-12-11T10:00:00Z' }],
+      refunds: [{ code: '10001', amountCents: 2000, refundedAt: '2026-12-11T15:30:00Z', how: 'Refunded in the admin' }],
+    });
+    expect(mail.subject).toBe('Gift vouchers 2026-12-11: 1 sold for € 30, 1 refunded for € 20');
+    expect(mail.text).toContain('- 10001, € 20, 16:30, Refunded in the admin');
+    expect(mail.text).toContain('Refunded: 1 voucher, € 20');
+    expect(mail.html).toContain('10001');
+  });
+
+  it('still makes sense on a day with only refunds', () => {
+    const mail = voucherSalesEmail({
+      to: 'o@example.com',
+      date: '2026-12-12',
+      sales: [],
+      refunds: [{ code: '10002', amountCents: 2000, refundedAt: '2026-12-12T09:00:00Z', how: 'Refunded in Stripe' }],
+    });
+    expect(mail.subject).toBe('Gift vouchers 2026-12-12: 1 refunded for € 20');
+    expect(mail.text).toContain('No gift vouchers sold online on Saturday, 12 December 2026.');
+    expect(mail.text).toContain('- 10002, € 20, 10:00, Refunded in Stripe');
+  });
+});
+
