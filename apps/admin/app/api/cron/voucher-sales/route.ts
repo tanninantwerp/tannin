@@ -34,6 +34,7 @@ interface Row {
   status: string;
   activated_at: string | null;
   buyer_email: string | null;
+  from_name: string | null;
   recipient_name: string | null;
 }
 
@@ -63,7 +64,7 @@ export async function GET(req: Request) {
   const { from, to } = utcWindow(day);
   const { data, error } = await db
     .from('gift_vouchers')
-    .select('code, amount_cents, status, activated_at, buyer_email, recipient_name')
+    .select('code, amount_cents, status, activated_at, buyer_email, from_name, recipient_name')
     .eq('source', 'online')
     .not('activated_at', 'is', null)
     .gte('activated_at', from)
@@ -90,6 +91,7 @@ export async function GET(req: Request) {
       amountCents: r.amount_cents,
       activatedAt: r.activated_at as string,
       buyerEmail: r.buyer_email,
+      fromName: r.from_name,
       recipientName: r.recipient_name,
       cancelled: r.status === 'void',
     }));

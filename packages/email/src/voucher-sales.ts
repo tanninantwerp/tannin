@@ -17,6 +17,8 @@ export interface VoucherSale {
   /** ISO timestamp the payment was confirmed. */
   activatedAt: string;
   buyerEmail?: string | null;
+  /** The name the buyer typed in From, if any. */
+  fromName?: string | null;
   recipientName?: string | null;
   /** True when the voucher was refunded or cancelled after the sale. */
   cancelled?: boolean;
@@ -63,6 +65,18 @@ function headRow(labels: string[]): string {
   return `<tr>${labels.map((l) => `<td style="padding:8px 0;font-size:12px;color:${MUTED};">${l}</td>`).join('')}</tr>`;
 }
 
+/** "From Anna (anna@x.be) to Ben": the buyer and who the voucher is for. */
+function fromTo(s: VoucherSale): string {
+  const name = (s.fromName ?? '').trim();
+  const email = (s.buyerEmail ?? '').trim();
+  const to = (s.recipientName ?? '').trim();
+  const from = name && email ? `${name} (${email})` : name || email;
+  if (from && to) return `From ${from} to ${to}`;
+  if (from) return `From ${from}`;
+  if (to) return `To ${to}`;
+  return '';
+}
+
 export function voucherSalesEmail(r: VoucherSalesReport): Message {
   const refunds = r.refunds ?? [];
   const sold = r.sales.filter((s) => !s.cancelled);
@@ -86,8 +100,7 @@ export function voucherSalesEmail(r: VoucherSalesReport): Message {
       `${s.code}`,
       `€ ${voucherAmountLabel(s.amountCents)}`,
       antwerpTime(s.activatedAt),
-      s.buyerEmail ? `bought by ${s.buyerEmail}` : '',
-      s.recipientName ? `for ${s.recipientName}` : '',
+      fromTo(s),
       s.cancelled ? '(refunded or cancelled since)' : '',
     ].filter(Boolean),
   );
@@ -123,9 +136,7 @@ export function voucherSalesEmail(r: VoucherSalesReport): Message {
 
   const saleRows = r.sales
     .map((s) => {
-      const who = [s.buyerEmail ? `bought by ${s.buyerEmail}` : '', s.recipientName ? `for ${s.recipientName}` : '']
-        .filter(Boolean)
-        .join(', ');
+      const who = fromTo(s);
       return `<tr>
         <td style="${cell}font-family:'Courier New',monospace;font-size:16px;color:${INK};${s.cancelled ? 'text-decoration:line-through;' : ''}">${escape(s.code)}</td>
         <td style="${cell}color:${INK};">€ ${voucherAmountLabel(s.amountCents)}</td>

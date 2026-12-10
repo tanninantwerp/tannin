@@ -5,6 +5,7 @@ import { normaliseVoucherCode, parseEuroInput, voucherAmountLabel, voucherDateLa
 import { getDb } from '@/lib/supabase';
 import { isRefund, refundRefusal } from '@/lib/voucherRefund';
 import { markVouchersSeen } from '@/lib/vouchersSeen';
+import { voucherFrom, voucherFromTo } from '@/lib/voucherPeople';
 
 interface Voucher {
   id: string;
@@ -322,9 +323,11 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
             </span>
           </p>
           <p className="mt-2 text-[var(--fs-label)] text-[var(--text-muted)]">
-            {current.recipient_name ? `For ${current.recipient_name}` : 'No name'}
-            {current.from_name ? ` · from ${current.from_name}` : ''} · valid until{' '}
-            {voucherDateLabel(current.valid_until)} · {current.source === 'online' ? 'bought online' : 'sold at the bar'}
+            {voucherFromTo(current, true)}
+          </p>
+          <p className="mt-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+            Valid until {voucherDateLabel(current.valid_until)} ·{' '}
+            {current.source === 'online' ? 'bought online' : 'sold at the bar'}
           </p>
           {current.status === 'void' && current.void_reason && (
             <p className="mt-2 text-[var(--fs-label)] text-[var(--danger)]">
@@ -496,8 +499,16 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[0.9rem] font-medium tracking-[0.04em]">{v.code}</p>
+                  {voucherFrom(v) || v.recipient_name ? (
+                    <p className="break-words text-[var(--fs-label)] text-[var(--text)]">
+                      {voucherFrom(v) && <span className="block">From {voucherFrom(v)}</span>}
+                      {v.recipient_name && <span className="block">To {v.recipient_name}</span>}
+                    </p>
+                  ) : (
+                    <p className="text-[var(--fs-label)] text-[var(--text-muted)]">No names</p>
+                  )}
                   <p className="truncate text-[var(--fs-label)] text-[var(--text-muted)]">
-                    {v.recipient_name ?? 'No name'} · {v.source === 'online' ? 'online' : 'bar'} · until{' '}
+                    {v.source === 'online' ? 'online' : 'bar'} · until{' '}
                     {voucherDateLabel(v.valid_until)}
                     {v.status === 'void' && (
                       <span className="text-[var(--danger)]"> · {stateLabel(v, today).toLowerCase()}</span>
