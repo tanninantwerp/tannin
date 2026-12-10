@@ -219,6 +219,29 @@
   .v2 .tile-main {
     background: color-mix(in oklab, var(--color-green) 22%, var(--surface-raised));
   }
+  /* New vouchers since this login last opened Vouchers (NewVouchersBadge). */
+  .v2 .tile {
+    position: relative;
+  }
+  .v2 .tile-badge {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.6rem;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding: 0 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--danger);
+    /* Light text on the deep red by day, dark text on the softer red at night. */
+    color: var(--surface);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
 
   /* Sign-in. */
   .v2 .login-card {

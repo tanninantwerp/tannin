@@ -1827,7 +1827,7 @@ describe('change log (0057)', () => {
   it('covers every public table but the log and the booking rate limiter', async () => {
     const { rows } = await db.query<{ t: string }>(`
       select tablename as t from pg_tables
-      where schemaname = 'public' and tablename not in ('audit_log', 'booking_throttle', 'site_visits')
+      where schemaname = 'public' and tablename not in ('audit_log', 'booking_throttle', 'site_visits', 'staff_seen')
         and not exists (
           select 1 from pg_trigger g join pg_class c on c.oid = g.tgrelid
           where c.relname = pg_tables.tablename and g.tgname = 'audit_row'
@@ -2259,5 +2259,86 @@ describe('website visitors (0069)', () => {
 
   it('only shows the counts to the Logs logins', async () => {
     await expect(asLogin('anna@staff.ta-nnin.be', () => db.query('select visitor_counts()'))).rejects.toThrow(/not allowed/);
+  });
+});
+
+describe('new vouchers badge (0070)', () => {
+  beforeEach(async () => {
+    await db.exec(`delete from gift_vouchers; delete from staff_seen;`);
+  });
+
+  /** A login with these permissions; returns its id. */
+  async function login(permissions: string[]): Promise<string> {
+    const { rows } = await db.query<{ id: string }>(`insert into auth.users (id) values (gen_random_uuid()) returning id`);
+    await db.query(`insert into staff (user_id, email, permissions) values ($1, $2, $3)`, [
+      rows[0].id,
+      `${rows[0].id.slice(0, 8)}@staff.ta-nnin.be`,
+      permissions,
+    ]);
+    return rows[0].id;
+  }
+
+  async function as<T>(id: string, fn: () => Promise<T>): Promise<T> {
+    await db.exec(`create or replace function auth.uid() returns uuid language sql stable as $$ select '${id}'::uuid $$;`);
+    try {
+      return await fn();
+    } finally {
+      await db.exec(`create or replace function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;`);
+    }
+  }
+
+  const count = () => db.query<{ n: number }>('select new_voucher_count() as n').then((r) => r.rows[0].n);
+
+  /** A paid online voucher, activated `minutesAgo` minutes ago. */
+  async function sold(minutesAgo = 0, issuedBy: string | null = null) {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into gift_vouchers (amount_cents, balance_cents, source) values (2000, 2000, 'online') returning id`,
+    );
+    await db.query(`select activate_gift_voucher($1, 'pi_1')`, [rows[0].id]);
+    await db.query(`update gift_vouchers set activated_at = now() - make_interval(mins => $2), issued_by = $3 where id = $1`, [
+      rows[0].id,
+      minutesAgo,
+      issuedBy,
+    ]);
+  }
+
+  it('starts at nothing the first time, then counts what came in since', async () => {
+    const tawat = await login(['vouchers']);
+    await sold(60);
+    expect(await as(tawat, count)).toBe(0);
+    await db.query(`update staff_seen set seen_at = now() - interval '10 minutes'`);
+    await sold(5);
+    await sold(1);
+    expect(await as(tawat, count)).toBe(2);
+  });
+
+  it('clears only for the login that opened Vouchers', async () => {
+    const tawat = await login(['vouchers']);
+    const sacha = await login(['vouchers', 'people']);
+    await as(tawat, count);
+    await as(sacha, count);
+    await db.query(`update staff_seen set seen_at = now() - interval '10 minutes'`);
+    await sold(2);
+    await as(tawat, () => db.query('select mark_vouchers_seen()'));
+    expect(await as(tawat, count)).toBe(0);
+    expect(await as(sacha, count)).toBe(1);
+  });
+
+  it('leaves out unpaid vouchers and ones this login issued itself', async () => {
+    const tawat = await login(['vouchers']);
+    await as(tawat, count);
+    await db.query(`update staff_seen set seen_at = now() - interval '10 minutes'`);
+    await db.query(`insert into gift_vouchers (amount_cents, balance_cents, source) values (2000, 2000, 'online')`);
+    await sold(1, tawat);
+    expect(await as(tawat, count)).toBe(0);
+  });
+
+  it('gives nothing to a login without the vouchers permission', async () => {
+    const kitchen = await login(['menu']);
+    await sold(1);
+    expect(await as(kitchen, count)).toBe(0);
+    await as(kitchen, () => db.query('select mark_vouchers_seen()'));
+    const rows = await db.query<{ n: number }>('select count(*)::int as n from staff_seen');
+    expect(rows.rows[0].n).toBe(0);
   });
 });
