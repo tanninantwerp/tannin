@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { normaliseVoucherCode, parseEuroInput, voucherAmountLabel, voucherDateLabel } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { isRefund, refundRefusal } from '@/lib/voucherRefund';
+import { markVouchersSeen } from '@/lib/vouchersSeen';
 
 interface Voucher {
   id: string;
@@ -155,6 +156,15 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
     void load();
     if (initialCode) void open(initialCode);
   }, [load, open, initialCode]);
+
+  // Opening Vouchers clears this login's badge on the home tile. Again on the
+  // way out, so a voucher that came in while the list was open is not "new".
+  useEffect(() => {
+    void markVouchersSeen(getDb());
+    return () => {
+      void markVouchersSeen(getDb());
+    };
+  }, []);
 
   async function redeem() {
     if (!current) return;
