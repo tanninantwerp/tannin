@@ -13,8 +13,18 @@ Worker names are `tannin-web` (ta-nnin.be) and `tannin-admin` (admin.ta-nnin.be)
 ## Commands (run in `apps/web` or `apps/admin`)
 - `npm run cf:preview`: build and run locally in workerd.
 - `npm run cf:deploy`: build and deploy (needs `wrangler login` or CLOUDFLARE_API_TOKEN).
-- Workers Builds (Git): root `apps/<app>`, build `npx opennextjs-cloudflare build`,
-  deploy `npx opennextjs-cloudflare deploy`.
+- Workers Builds (Git, deploys every merge to `main`), per Worker under Settings > Build:
+  repo `tanninantwerp/tannin`, branch `main`, root directory `apps/<app>`,
+  build command `npm run cf:ci` (installs from the repo root, then builds),
+  deploy command `npx opennextjs-cloudflare deploy`, build variable
+  `SKIP_DEPENDENCY_INSTALL=1`, build watch paths include `apps/<app>/*`, `packages/*`,
+  `package.json`, `package-lock.json`. Non-production branch builds off.
+  Node comes from `apps/<app>/.node-version` (22).
+- Public build values (Supabase URL + publishable key, site URL, Stripe `pk_live_`) are
+  committed in `apps/<app>/.env.production`. They are public anyway (shipped to every
+  browser). Secrets never go there: they stay on the Worker (`wrangler secret put`) and
+  survive deploys. Shell or dashboard build variables override the file.
+- Manual deploy from the Mac still works the same way (`npm run cf:deploy`).
 
 The build prerenders pages from Supabase, so `NEXT_PUBLIC_SUPABASE_*` must be set as
 **build** variables as well as runtime variables.
