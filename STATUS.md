@@ -1,6 +1,6 @@
 # Tannin: status
 
-**Updated:** 2026-12-10 15:26 CET by Claude (Duet, cloud): voucher email + Refund button merged (https://github.com/tanninantwerp/tannin/pull/99, 996e402), admin deploy from the Mac still to do.
+**Updated:** 2026-12-10 17:15 CET by Claude (cloud): auto deploy prepared (https://github.com/tanninantwerp/tannin/pull/101), waiting on Sacha to merge it and connect both Workers in Cloudflare.
 
 ## Working preferences (Sacha)
 - Always give links as full clickable URLs (https://...), never a bare PR or issue number. Example: https://github.com/tanninantwerp/tannin/pull/17, not "PR #17".
@@ -69,7 +69,7 @@
 - Tested on Free: a real Stripe test purchase (voucher 10007, 150 EUR, 2026-11-25) was activated by the new webhook, so payment + confirmation work. **The voucher PDF download fails on Free**: 5 of 12 parallel downloads hit `exceededCpu` (503) on fresh isolates; warm ones work (about 0.5 s). Sacha's own download failed this way. Fixed by Workers Paid (bought 2026-11-25 on Sacha's card, monthly; swap to the owner's card in Billing > Payment info): 24 of 24 parallel downloads OK. Stripe webhook rejects unsigned calls (400); admin voucher PDF refuses without login (403). Instagram sync runs but says no Instagram account is connected in the database: that is true on Vercel too (no INSTAGRAM_APP_ID/SECRET anywhere), so it has not been syncing.
 
 ## Needs Sacha
-- Optional, offered 2026-12-10 so deploys stop needing the Mac: connect each Worker to this repo in Cloudflare (Workers & Pages > Worker > Settings > Builds > Connect, branch main). Root directory `apps/admin` (or `apps/web`); build command `cd ../.. && npm ci --include=dev && cd apps/admin && npx opennextjs-cloudflare build` (swap in apps/web); deploy command `npx opennextjs-cloudflare deploy`; build variables = the lines of `~/.config/tannin-cf/build-env.sh` plus NEXT_PUBLIC_SITE_URL; build watch paths `apps/admin/*` (or `apps/web/*`) and `packages/*`. Once connected, merging to main deploys that Worker.
+- **Auto deploy (2026-12-10, https://github.com/tanninantwerp/tannin/pull/101, NOT merged):** Sacha said yes. PR commits the public build values in `apps/<app>/.env.production` (Supabase URL + publishable key, site URL, Stripe pk_live: all already public in the browser, no secrets) and adds `npm run cf:ci`; both builds tested on the Mac from a fresh clone with an empty environment. To finish: merge PR 101, then per Worker (tannin-admin, tannin-web) in Cloudflare > Settings > Build > Connect: repo tanninantwerp/tannin, branch main, root `apps/<app>`, build `npm run cf:ci`, deploy `npx opennextjs-cloudflare deploy`, build variable `SKIP_DEPENDENCY_INSTALL=1`, watch paths `apps/<app>/*`, `packages/*`, `package.json`, `package-lock.json`, non-production branch builds off. After that, merging to main deploys; new secrets are still set once with `wrangler secret put`. If the first web build fails on the R2 cache step, give the Workers Builds API token R2 edit rights.
 - Supabase egress checked 2026-12-10 03:10 CET (Supabase logs, last 24 hours): 4,450 requests in total, of which the website Worker made 3,771 (was 17,690 a day on 2026-12-07, about 79% fewer). Home page photos: 163 requests, 28 MB, almost all served from Supabase's CDN cache (cached egress, its own 5 GB). Estimated uncached egress now about 50 MB a day (was about 380 MB). Logs keep one day only, so the exact figure is on the Usage page (cycle Nov 25 to Dec 25; free plan limit enforced again from 2027-01-02). Next lever if needed: raise page revalidate from 30 s.
 - Lightspeed: Tawat asks his Lightspeed account manager for API access (menu items + gift card redemption), the cost, and whether a move to K-Series is planned. Add an 'Online gift voucher' payment type at the till.
 - Login `sacha` done 2026-12-02 (Sacha ran SQL in the dashboard): the existing Gmail account was renamed to sacha@staff.ta-nnin.be, PIN set, all permissions. No real inbox on it any more.
@@ -84,7 +84,7 @@
 0. After PR #1 is live: fill the French texts that are missing (57, incl. the whole gift page, which shows raw keys on /fr/gift today) in Admin > Texts.
 1. Decide whether to connect Instagram (needs a Meta app ID/secret).
 2. (done) Admin login confirmed on the new database 2026-11-25.
-3. Connect this repo to Cloudflare Workers Builds (Git) so pushes deploy.
+3. Finish auto deploy: merge https://github.com/tanninantwerp/tannin/pull/101 and connect both Workers (see State).
 4. Keep Vercel as the demo; delete the disabled live webhook `tannin-web-vercel-live` when sure. Optional: Google Search Console for ta-nnin.be + submit sitemap.
 
 ## Watch out
