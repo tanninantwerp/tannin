@@ -28,7 +28,9 @@ Runtime secrets (`wrangler secret put` or dashboard > Settings > Variables):
 - Both: `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `BREVO_API_KEY`,
   `BOOKING_FROM_EMAIL`, `REVALIDATE_SECRET`.
 - Web: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `THROTTLE_SALT`, `ADMIN_URL`.
-- Admin: `CRON_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`.
+- Admin: `CRON_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `VOUCHER_REPORT_TO` (who gets the
+  daily voucher email, comma separated), `STRIPE_SECRET_KEY` (restricted key, Refunds write only, for the
+  Refund button on Vouchers).
 
 Email: with `BREVO_API_KEY` set, mail goes through Brevo's HTTP API; the SMTP_* variables
 are then not needed.

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { normaliseVoucherCode, parseEuroInput, voucherAmountLabel, voucherDateLabel } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
+import { isRefund, refundRefusal } from '@/lib/voucherRefund';
 
 interface Voucher {
   id: string;
@@ -18,6 +19,7 @@ interface Voucher {
   valid_until: string;
   created_at: string;
   void_reason: string | null;
+  stripe_payment_intent: string | null;
 }
 
 interface Redemption {
@@ -67,6 +69,15 @@ const STATE_LABEL: Record<Exclude<Filter, 'all'>, string> = {
   expired: 'Expired',
   void: 'Cancelled',
 };
+
+/** What a voucher's state reads as on screen: a refund says so, any other cancel is "Cancelled". */
+function stateLabel(v: Voucher, today: string): string {
+  const s = stateOf(v, today);
+  return s === 'void' && isRefund(v.void_reason) ? 'Refunded' : STATE_LABEL[s];
+}
+
+/** Only an unused voucher bought online can go back through Stripe from here. */
+const canRefund = (v: Voucher) => refundRefusal(v) === null;
 
 const shortDate = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Brussels' }).format(new Date(iso));
@@ -199,6 +210,32 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
     if (current?.id === v.id) await open(v.code);
   }
 
+  async function refund(v: Voucher) {
+    setError(null);
+    setNotice(null);
+    const ok = window.confirm(
+      `Refund ${euro(v.amount_cents)} for voucher ${v.code}?\n\nThe full payment goes back to the buyer's card through Stripe, and the voucher can no longer be spent. This cannot be undone.`,
+    );
+    if (!ok) return;
+    const { data } = await getDb().auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return setError('Signed out - sign in again.');
+    setBusy(true);
+    const res = await fetch('/api/vouchers/refund', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: v.id }),
+    }).catch(() => null);
+    setBusy(false);
+    const body = (await res?.json().catch(() => ({}))) as { error?: string; status?: string; cancelled?: boolean };
+    if (!res?.ok) return setError(body?.error ?? 'Could not refund. Nothing was changed.');
+    const pending = body.status === 'pending' ? ' Stripe is still processing it.' : '';
+    const later = body.cancelled === false ? ' The voucher will show as refunded in a minute.' : '';
+    setNotice(`Refunded ${euro(v.amount_cents)} for ${v.code}.${pending}${later}`);
+    await load();
+    if (current?.id === v.id) await open(v.code);
+  }
+
   async function downloadPdf(v: Voucher) {
     setError(null);
     const { data } = await getDb().auth.getSession();
@@ -265,7 +302,7 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[0.95rem] font-semibold tracking-[0.06em]">{current.code}</p>
             <p className="text-[var(--fs-label)] uppercase tracking-[0.1em] text-[var(--text-muted)]">
-              {STATE_LABEL[currentState]}
+              {stateLabel(current, today)}
             </p>
           </div>
           <p className="mt-3 text-3xl font-semibold tabular-nums">
@@ -280,7 +317,9 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
             {voucherDateLabel(current.valid_until)} · {current.source === 'online' ? 'bought online' : 'sold at the bar'}
           </p>
           {current.status === 'void' && current.void_reason && (
-            <p className="mt-2 text-[var(--fs-label)] text-[var(--danger)]">Cancelled: {current.void_reason}</p>
+            <p className="mt-2 text-[var(--fs-label)] text-[var(--danger)]">
+              {isRefund(current.void_reason) ? current.void_reason : `Cancelled: ${current.void_reason}`}
+            </p>
           )}
 
           {currentState === 'open' && (
@@ -336,6 +375,11 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
             <button type="button" onClick={() => void downloadPdf(current)} className="btn btn-quiet min-h-11">
               Print card (PDF)
             </button>
+            {canRefund(current) && (
+              <button type="button" disabled={busy} onClick={() => void refund(current)} className="btn btn-quiet min-h-11">
+                Refund {euro(current.amount_cents)}
+              </button>
+            )}
             {current.status === 'active' && (
               <button type="button" disabled={busy} onClick={() => void cancel(current)} className="btn btn-quiet min-h-11">
                 Cancel voucher
@@ -431,20 +475,23 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
       ) : (
         <ul className="mt-4 flex flex-col gap-2">
           {shown.map((v) => (
-            <li key={v.id}>
+            <li key={v.id} className="flex items-stretch gap-2">
               <button
                 type="button"
                 onClick={() => {
                   void open(v.code);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="card flex w-full items-center gap-3 p-3 text-left"
+                className="card flex min-w-0 flex-1 items-center gap-3 p-3 text-left"
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[0.9rem] font-medium tracking-[0.04em]">{v.code}</p>
                   <p className="truncate text-[var(--fs-label)] text-[var(--text-muted)]">
                     {v.recipient_name ?? 'No name'} · {v.source === 'online' ? 'online' : 'bar'} · until{' '}
                     {voucherDateLabel(v.valid_until)}
+                    {v.status === 'void' && (
+                      <span className="text-[var(--danger)]"> · {stateLabel(v, today).toLowerCase()}</span>
+                    )}
                   </p>
                 </div>
                 <p className="text-right text-[0.9rem] tabular-nums">
@@ -452,6 +499,17 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
                   <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">of {euro(v.amount_cents)}</span>
                 </p>
               </button>
+              {canRefund(v) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void refund(v)}
+                  aria-label={`Refund voucher ${v.code}`}
+                  className="btn btn-quiet min-h-11 shrink-0 px-3"
+                >
+                  Refund
+                </button>
+              )}
             </li>
           ))}
         </ul>

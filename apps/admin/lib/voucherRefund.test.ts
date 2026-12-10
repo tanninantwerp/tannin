@@ -1,0 +1,71 @@
+import { describe, expect, it, vi } from 'vitest';
+import { isRefund, refundPayment, refundRefusal, REFUND_REASON, type RefundableVoucher } from './voucherRefund';
+
+const voucher: RefundableVoucher = {
+  code: '10001',
+  amount_cents: 2000,
+  balance_cents: 2000,
+  status: 'active',
+  source: 'online',
+  stripe_payment_intent: 'pi_test_123',
+};
+
+function fakeFetch(status: number, body: unknown) {
+  return vi.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+}
+
+describe('refundRefusal', () => {
+  it('lets an unused online voucher be refunded', () => {
+    expect(refundRefusal(voucher)).toBeNull();
+  });
+
+  it('refuses bar vouchers, cancelled ones, ones without a payment and part-spent ones', () => {
+    expect(refundRefusal({ ...voucher, source: 'bar' })).toMatch(/bar voucher/);
+    expect(refundRefusal({ ...voucher, status: 'void' })).toMatch(/already/);
+    expect(refundRefusal({ ...voucher, stripe_payment_intent: null })).toMatch(/no Stripe payment/);
+    expect(refundRefusal({ ...voucher, balance_cents: 500 })).toMatch(/already spent/);
+  });
+});
+
+describe('refundPayment', () => {
+  it('asks Stripe for a full refund of that payment, once per voucher', async () => {
+    const f = fakeFetch(200, { id: 're_1', status: 'succeeded' });
+    const out = await refundPayment('sk_test_x', 'pi_test_123', 'uuid-1', '10001', f);
+    expect(out).toEqual({ ok: true, refundId: 're_1', status: 'succeeded', alreadyRefunded: false });
+    const [url, init] = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.stripe.com/v1/refunds');
+    const headers = init.headers as Record<string, string>;
+    expect(headers['Idempotency-Key']).toBe('voucher-refund-uuid-1');
+    expect(headers.Authorization).toBe('Bearer sk_test_x');
+    const body = init.body as URLSearchParams;
+    expect(body.get('payment_intent')).toBe('pi_test_123');
+    expect(body.has('amount')).toBe(false);
+  });
+
+  it('treats a payment refunded earlier in the Stripe dashboard as done', async () => {
+    const f = fakeFetch(400, { error: { code: 'charge_already_refunded', message: 'already' } });
+    const out = await refundPayment('sk_test_x', 'pi', 'id', '10001', f);
+    expect(out).toMatchObject({ ok: true, alreadyRefunded: true });
+  });
+
+  it('keeps the voucher open when Stripe refuses or cannot be reached', async () => {
+    const no = await refundPayment('k', 'pi', 'id', 'c', fakeFetch(402, { error: { message: 'Insufficient balance' } }));
+    expect(no).toEqual({ ok: false, message: 'Stripe said no: Insufficient balance. The voucher stays open.' });
+    const failed = await refundPayment('k', 'pi', 'id', 'c', fakeFetch(200, { id: 're', status: 'failed' }));
+    expect(failed.ok).toBe(false);
+    const down = vi.fn(async () => {
+      throw new Error('offline');
+    }) as unknown as typeof fetch;
+    expect((await refundPayment('k', 'pi', 'id', 'c', down)).ok).toBe(false);
+  });
+});
+
+describe('isRefund', () => {
+  it('knows refunds from here and from the Stripe dashboard, not other cancels', () => {
+    expect(isRefund(REFUND_REASON)).toBe(true);
+    expect(isRefund('Refunded in Stripe')).toBe(true);
+    expect(isRefund('Not paid')).toBe(false);
+    expect(isRefund('lost')).toBe(false);
+    expect(isRefund(null)).toBe(false);
+  });
+});
