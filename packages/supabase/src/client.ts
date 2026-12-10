@@ -18,6 +18,8 @@ export interface SupabaseConfig {
   };
   /** False on the server, where there is no URL to parse a session out of. */
   detectSessionInUrl?: boolean;
+  /** Optional fetch wrapper, so a caller can react to its own writes. */
+  fetch?: typeof fetch;
 }
 
 export function createTanninClient({
@@ -25,6 +27,7 @@ export function createTanninClient({
   anonKey,
   storage,
   detectSessionInUrl = true,
+  fetch: customFetch,
 }: SupabaseConfig): SupabaseClient {
   if (!url || !anonKey) {
     throw new Error(
@@ -39,5 +42,6 @@ export function createTanninClient({
       detectSessionInUrl,
       ...(storage ? { storage: storage as never } : {}),
     },
+    ...(customFetch ? { global: { fetch: customFetch } } : {}),
   });
 }
