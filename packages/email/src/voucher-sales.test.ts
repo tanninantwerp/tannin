@@ -33,10 +33,32 @@ describe('voucherSalesEmail', () => {
     expect(mail.html).toContain('From Anna (anna@example.com) to Ben');
   });
 
+  it('shows the recipient email and whether the voucher went to them or only to the buyer', () => {
+    expect(mail.text).toContain('- 10004, € 25, 13:00, From Anna (anna@example.com) to Ben, Only sent to buyer');
+    const direct = voucherSalesEmail({
+      to: 'owner@example.com',
+      date: '2026-12-09',
+      sales: [
+        {
+          code: '10005',
+          amountCents: 5000,
+          activatedAt: '2026-12-09T12:00:00Z',
+          buyerEmail: 'anna@example.com',
+          fromName: 'Anna',
+          recipientName: 'Ben',
+          recipientEmail: 'ben@example.com',
+          sentToRecipient: true,
+        },
+      ],
+    });
+    expect(direct.text).toContain('From Anna (anna@example.com) to Ben (ben@example.com), Sent to recipient');
+    expect(direct.html).toContain('to Ben (ben@example.com)<br>Sent to recipient');
+  });
+
   it('leaves refunded vouchers out of the total but still shows them', () => {
     expect(mail.subject).toBe('Gift vouchers sold 2026-12-09: 3 for € 65');
     expect(mail.text).toContain('Total: 3 vouchers, € 65');
-    expect(mail.text).toContain('10003, € 50, 23:00, (refunded or cancelled since)');
+    expect(mail.text).toContain('10003, € 50, 23:00, Only sent to buyer, (refunded or cancelled since)');
   });
 
   it('escapes what buyers typed', () => {
