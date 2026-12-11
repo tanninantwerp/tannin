@@ -1,7 +1,15 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY } from '@/lib/supabase-keys';
-import { REFUND_REASON, refundPayment, refundRefusal, type RefundableVoucher } from '@/lib/voucherRefund';
+import {
+  antwerpDay,
+  attemptId,
+  availableFor,
+  REFUND_REASON,
+  refundPayment,
+  refundRefusal,
+  type RefundableVoucher,
+} from '@/lib/voucherRefund';
 
 /**
  * Refund a gift voucher bought online, for mistakes: the whole payment back
@@ -37,7 +45,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { id } = (await req.json().catch(() => ({}))) as { id?: string };
+  const { id, attempt } = (await req.json().catch(() => ({}))) as { id?: string; attempt?: string };
   if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'No such voucher.' }, { status: 404 });
 
   const asCaller = createClient(URL_, ANON, {
@@ -56,8 +64,19 @@ export async function POST(req: Request) {
   const refusal = refundRefusal(v);
   if (refusal) return NextResponse.json({ error: refusal }, { status: 409 });
 
-  const refund = await refundPayment(key, v.stripe_payment_intent as string, id, v.code);
-  if (!refund.ok) return NextResponse.json({ error: refund.message }, { status: 502 });
+  const refund = await refundPayment(key, v.stripe_payment_intent as string, id, v.code, attemptId(attempt));
+  if (!refund.ok) {
+    // In the Worker's logs (Cloudflare observability), with Stripe's own words.
+    console.error(
+      `voucher refund ${v.code} refused: ${refund.reason} (${refund.stripeCode ?? '-'}) ${refund.stripeMessage ?? ''}`,
+    );
+    let message = refund.message;
+    if (refund.reason === 'low_balance') {
+      const when = await availableFor(key, v.amount_cents);
+      if (when) message += ` Stripe expects enough money to be available from ${antwerpDay(when)}.`;
+    }
+    return NextResponse.json({ error: message, reason: refund.reason }, { status: 502 });
+  }
 
   const { error } = await asCaller.rpc('void_gift_voucher', { in_id: id, in_reason: REFUND_REASON });
   if (error) {
