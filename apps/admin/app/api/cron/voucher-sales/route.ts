@@ -36,6 +36,8 @@ interface Row {
   buyer_email: string | null;
   from_name: string | null;
   recipient_name: string | null;
+  recipient_email: string | null;
+  recipient_emailed_at: string | null;
 }
 
 interface VoidRow {
@@ -64,7 +66,7 @@ export async function GET(req: Request) {
   const { from, to } = utcWindow(day);
   const { data, error } = await db
     .from('gift_vouchers')
-    .select('code, amount_cents, status, activated_at, buyer_email, from_name, recipient_name')
+    .select('code, amount_cents, status, activated_at, buyer_email, from_name, recipient_name, recipient_email, recipient_emailed_at')
     .eq('source', 'online')
     .not('activated_at', 'is', null)
     .gte('activated_at', from)
@@ -93,6 +95,8 @@ export async function GET(req: Request) {
       buyerEmail: r.buyer_email,
       fromName: r.from_name,
       recipientName: r.recipient_name,
+      recipientEmail: r.recipient_email,
+      sentToRecipient: !!r.recipient_emailed_at,
       cancelled: r.status === 'void',
     }));
 
