@@ -128,8 +128,9 @@ export function voucherAmountLabel(cents: number): string {
   return rest === 0 ? String(euros) : `${euros},${String(rest).padStart(2, '0')}`;
 }
 
-/** `2027-10-28` -> `28/10/2027`, the way dates are written in Belgium. */
-export function voucherDateLabel(iso: string): string {
+/** `2027-10-28` -> `28/10/2027`, the way dates are written in Belgium. Empty when there is no date. */
+export function voucherDateLabel(iso: string | null | undefined): string {
+  if (!iso) return '';
   const [y, m, d] = iso.slice(0, 10).split('-');
   return `${d}/${m}/${y}`;
 }

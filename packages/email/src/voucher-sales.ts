@@ -17,7 +17,13 @@ export interface VoucherSale {
   /** ISO timestamp the payment was confirmed. */
   activatedAt: string;
   buyerEmail?: string | null;
+  /** The name the buyer typed in From, if any. */
+  fromName?: string | null;
   recipientName?: string | null;
+  /** Only set when the buyer asked for the voucher to go straight to the recipient. */
+  recipientEmail?: string | null;
+  /** True once the voucher was emailed to recipientEmail; otherwise only the buyer got it. */
+  sentToRecipient?: boolean;
   /** True when the voucher was refunded or cancelled after the sale. */
   cancelled?: boolean;
 }
@@ -63,6 +69,29 @@ function headRow(labels: string[]): string {
   return `<tr>${labels.map((l) => `<td style="padding:8px 0;font-size:12px;color:${MUTED};">${l}</td>`).join('')}</tr>`;
 }
 
+/** "Anna (anna@x.be)", "Anna" or "anna@x.be". */
+function nameEmail(name: string | null | undefined, email: string | null | undefined): string {
+  const n = (name ?? '').trim();
+  const e = (email ?? '').trim();
+  return n && e ? `${n} (${e})` : n || e;
+}
+
+/** "From Anna (anna@x.be) to Ben (ben@x.be)": the buyer and who the voucher is for. */
+function fromTo(s: VoucherSale): string {
+  const from = nameEmail(s.fromName, s.buyerEmail);
+  const to = nameEmail(s.recipientName, s.recipientEmail);
+  if (from && to) return `From ${from} to ${to}`;
+  if (from) return `From ${from}`;
+  if (to) return `To ${to}`;
+  return '';
+}
+
+/** Whether the voucher went to the recipient's inbox or only to the buyer. */
+function sentLine(s: VoucherSale): string {
+  if ((s.recipientEmail ?? '').trim()) return s.sentToRecipient ? 'Sent to recipient' : 'Not sent to recipient yet';
+  return 'Only sent to buyer';
+}
+
 export function voucherSalesEmail(r: VoucherSalesReport): Message {
   const refunds = r.refunds ?? [];
   const sold = r.sales.filter((s) => !s.cancelled);
@@ -86,8 +115,8 @@ export function voucherSalesEmail(r: VoucherSalesReport): Message {
       `${s.code}`,
       `€ ${voucherAmountLabel(s.amountCents)}`,
       antwerpTime(s.activatedAt),
-      s.buyerEmail ? `bought by ${s.buyerEmail}` : '',
-      s.recipientName ? `for ${s.recipientName}` : '',
+      fromTo(s),
+      sentLine(s),
       s.cancelled ? '(refunded or cancelled since)' : '',
     ].filter(Boolean),
   );
@@ -123,13 +152,11 @@ export function voucherSalesEmail(r: VoucherSalesReport): Message {
 
   const saleRows = r.sales
     .map((s) => {
-      const who = [s.buyerEmail ? `bought by ${s.buyerEmail}` : '', s.recipientName ? `for ${s.recipientName}` : '']
-        .filter(Boolean)
-        .join(', ');
+      const who = fromTo(s);
       return `<tr>
         <td style="${cell}font-family:'Courier New',monospace;font-size:16px;color:${INK};${s.cancelled ? 'text-decoration:line-through;' : ''}">${escape(s.code)}</td>
         <td style="${cell}color:${INK};">€ ${voucherAmountLabel(s.amountCents)}</td>
-        <td style="${cell}color:${MUTED};font-size:13px;">${antwerpTime(s.activatedAt)}${who ? `<br>${escape(who)}` : ''}${s.cancelled ? '<br>Refunded or cancelled since' : ''}</td>
+        <td style="${cell}color:${MUTED};font-size:13px;">${antwerpTime(s.activatedAt)}${who ? `<br>${escape(who)}` : ''}<br>${escape(sentLine(s))}${s.cancelled ? '<br>Refunded or cancelled since' : ''}</td>
       </tr>`;
     })
     .join('');

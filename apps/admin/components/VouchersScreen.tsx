@@ -5,6 +5,7 @@ import { normaliseVoucherCode, parseEuroInput, voucherAmountLabel, voucherDateLa
 import { getDb } from '@/lib/supabase';
 import { isRefund, refundRefusal } from '@/lib/voucherRefund';
 import { markVouchersSeen } from '@/lib/vouchersSeen';
+import { voucherFrom, voucherFromTo, voucherSentLine } from '@/lib/voucherPeople';
 
 interface Voucher {
   id: string;
@@ -17,6 +18,9 @@ interface Voucher {
   from_name: string | null;
   note: string | null;
   buyer_email: string | null;
+  recipient_email: string | null;
+  emailed_at: string | null;
+  recipient_emailed_at: string | null;
   valid_until: string;
   created_at: string;
   void_reason: string | null;
@@ -116,6 +120,8 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
       .from('gift_vouchers')
       .select('*')
       .neq('status', 'pending')
+      // A checkout that was started and never paid gets no code and no date: it was never a voucher.
+      .not('code', 'is', null)
       .order('created_at', { ascending: false })
       .limit(500);
     if (e) setError(e.message);
@@ -322,9 +328,14 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
             </span>
           </p>
           <p className="mt-2 text-[var(--fs-label)] text-[var(--text-muted)]">
-            {current.recipient_name ? `For ${current.recipient_name}` : 'No name'}
-            {current.from_name ? ` · from ${current.from_name}` : ''} · valid until{' '}
-            {voucherDateLabel(current.valid_until)} · {current.source === 'online' ? 'bought online' : 'sold at the bar'}
+            {voucherFromTo(current, true)}
+          </p>
+          {voucherSentLine(current, true) && (
+            <p className="mt-1 text-[var(--fs-label)] text-[var(--text-muted)]">{voucherSentLine(current, true)}</p>
+          )}
+          <p className="mt-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+            Valid until {voucherDateLabel(current.valid_until)} ·{' '}
+            {current.source === 'online' ? 'bought online' : 'sold at the bar'}
           </p>
           {current.status === 'void' && current.void_reason && (
             <p className="mt-2 text-[var(--fs-label)] text-[var(--danger)]">
@@ -496,9 +507,25 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[0.9rem] font-medium tracking-[0.04em]">{v.code}</p>
+                  {voucherFrom(v) || v.recipient_name || v.recipient_email ? (
+                    <p className="break-words text-[var(--fs-label)] text-[var(--text)]">
+                      {voucherFrom(v) && <span className="block">From {voucherFrom(v)}</span>}
+                      {(v.recipient_name || v.recipient_email) && (
+                        <span className="block">To {v.recipient_name?.trim() || v.recipient_email}</span>
+                      )}
+                      {v.recipient_name?.trim() && v.recipient_email && (
+                        <span className="block break-all">{v.recipient_email}</span>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="text-[var(--fs-label)] text-[var(--text-muted)]">No names</p>
+                  )}
+                  {voucherSentLine(v) && (
+                    <p className="text-[var(--fs-label)] text-[var(--text-muted)]">{voucherSentLine(v)}</p>
+                  )}
                   <p className="truncate text-[var(--fs-label)] text-[var(--text-muted)]">
-                    {v.recipient_name ?? 'No name'} · {v.source === 'online' ? 'online' : 'bar'} · until{' '}
-                    {voucherDateLabel(v.valid_until)}
+                    {v.source === 'online' ? 'online' : 'bar'}
+                    {v.valid_until && <> · until {voucherDateLabel(v.valid_until)}</>}
                     {v.status === 'void' && (
                       <span className="text-[var(--danger)]"> · {stateLabel(v, today).toLowerCase()}</span>
                     )}
