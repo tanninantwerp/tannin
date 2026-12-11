@@ -36,17 +36,64 @@ export function refundRefusal(v: RefundableVoucher): string | null {
 
 export type StripeRefundResult =
   | { ok: true; refundId: string | null; status: string; alreadyRefunded: boolean }
-  | { ok: false; message: string };
+  | { ok: false; message: string; reason: RefundFailure; stripeCode: string | null; stripeMessage: string | null };
+
+/** What kind of no Stripe gave, so the admin can say it plainly and decide whether a retry later can work. */
+export type RefundFailure = 'low_balance' | 'no_permission' | 'bad_key' | 'unreachable' | 'refund_failed' | 'other';
+
+interface StripeError {
+  code?: string;
+  type?: string;
+  message?: string;
+}
 
 /**
- * A full refund of one payment. The idempotency key is the voucher's id, so
- * a double tap, or a retry after a dropped connection, never refunds twice.
+ * Stripe's refusal in plain words. Refunds are paid from the money that is
+ * already *available* in Stripe, not from payments that are still pending:
+ * a card refund then waits as pending, but Bancontact and other non-card
+ * refunds are refused straight away.
+ */
+export function explainRefundError(httpStatus: number, err: StripeError | undefined): { reason: RefundFailure; message: string } {
+  const code = err?.code ?? '';
+  const text = err?.message ?? '';
+  if (code === 'balance_insufficient' || code === 'insufficient_funds' || /insufficient/i.test(text)) {
+    return {
+      reason: 'low_balance',
+      message:
+        'Not enough money is available in Stripe yet. Stripe pays refunds only from money that has cleared, not from recent payments that are still pending, and a Bancontact refund cannot wait in line the way a card refund does. Nothing was refunded and the voucher stays open. Press Refund again once the money is available.',
+    };
+  }
+  if (httpStatus === 401) {
+    return {
+      reason: 'bad_key',
+      message:
+        'Stripe did not accept the admin\'s Stripe key (it may have been deleted or rolled). Nothing was refunded and the voucher stays open. Put a new key in STRIPE_SECRET_KEY on the admin, or refund in the Stripe dashboard.',
+    };
+  }
+  if (httpStatus === 403 || /permission/i.test(text)) {
+    return {
+      reason: 'no_permission',
+      message:
+        'The admin\'s Stripe key is not allowed to make refunds. Nothing was refunded and the voucher stays open. Give the key Refunds: Write in Stripe, or refund in the Stripe dashboard.',
+    };
+  }
+  const said = text ? `Stripe said: ${text}` : `Stripe answered with error ${httpStatus}.`;
+  return { reason: 'other', message: `Stripe did not refund it. ${said} Nothing was refunded and the voucher stays open.` };
+}
+
+/**
+ * A full refund of one payment. The idempotency key is the voucher's id plus
+ * one refund attempt (one press of Refund and OK), so a double tap or a retry
+ * after a dropped connection never refunds twice, while pressing Refund again
+ * later really asks Stripe again: Stripe keeps the answer to a key for 24
+ * hours, a refusal included.
  */
 export async function refundPayment(
   key: string,
   paymentIntent: string,
   voucherId: string,
   code: string,
+  attempt: string,
   doFetch: typeof fetch = fetch,
 ): Promise<StripeRefundResult> {
   const body = new URLSearchParams({
@@ -62,28 +109,91 @@ export async function refundPayment(
       headers: {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/x-www-form-urlencoded',
-        'Idempotency-Key': `voucher-refund-${voucherId}`,
+        'Idempotency-Key': `voucher-refund-${voucherId}-${attempt}`,
       },
       body,
     });
   } catch {
-    return { ok: false, message: 'Could not reach Stripe. Nothing was refunded; try again.' };
+    return {
+      ok: false,
+      reason: 'unreachable',
+      message: 'Could not reach Stripe. Nothing was refunded and the voucher stays open; try again.',
+      stripeCode: null,
+      stripeMessage: null,
+    };
   }
 
   const json = (await res.json().catch(() => ({}))) as {
     id?: string;
     status?: string;
-    error?: { code?: string; message?: string };
+    failure_reason?: string;
+    error?: StripeError;
   };
 
   if (res.ok) {
     if (json.status === 'failed' || json.status === 'canceled') {
-      return { ok: false, message: `Stripe could not refund it (${json.status}). The voucher stays open.` };
+      const low = json.failure_reason === 'insufficient_funds';
+      return {
+        ok: false,
+        reason: low ? 'low_balance' : 'refund_failed',
+        message: low
+          ? explainRefundError(402, { code: 'insufficient_funds' }).message
+          : `Stripe could not refund it (${json.failure_reason ?? json.status}). Nothing was refunded and the voucher stays open.`,
+        stripeCode: json.failure_reason ?? json.status,
+        stripeMessage: null,
+      };
     }
     return { ok: true, refundId: json.id ?? null, status: json.status ?? 'pending', alreadyRefunded: false };
   }
   if (json.error?.code === 'charge_already_refunded') {
     return { ok: true, refundId: null, status: 'succeeded', alreadyRefunded: true };
   }
-  return { ok: false, message: `Stripe said no: ${json.error?.message ?? `error ${res.status}`}. The voucher stays open.` };
+  const plain = explainRefundError(res.status, json.error);
+  return { ok: false, ...plain, stripeCode: json.error?.code ?? null, stripeMessage: json.error?.message ?? null };
+}
+
+/** A refund attempt id from the browser: letters, digits and dashes only, or a fresh one. */
+export function attemptId(raw: unknown): string {
+  return typeof raw === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(raw) ? raw : crypto.randomUUID();
+}
+
+/**
+ * When enough money will be available in Stripe for a refund of `cents`, as a
+ * Unix time, from the current available balance and the pending payments'
+ * available_on dates. Null when it cannot tell (the key may not read the
+ * balance; that is fine, the message then gives no date).
+ */
+export async function availableFor(key: string, cents: number, doFetch: typeof fetch = fetch): Promise<number | null> {
+  try {
+    const headers = { Authorization: `Bearer ${key}` };
+    const [balRes, txRes] = await Promise.all([
+      doFetch('https://api.stripe.com/v1/balance', { headers }),
+      doFetch('https://api.stripe.com/v1/balance_transactions?limit=100', { headers }),
+    ]);
+    if (!balRes.ok || !txRes.ok) return null;
+    const bal = (await balRes.json()) as { available?: { amount: number; currency: string }[] };
+    const tx = (await txRes.json()) as { data?: { net: number; currency: string; status: string; available_on: number }[] };
+    let have = (bal.available ?? []).filter((a) => a.currency === 'eur').reduce((s, a) => s + a.amount, 0);
+    if (have >= cents) return null;
+    const pending = (tx.data ?? [])
+      .filter((t) => t.status === 'pending' && t.currency === 'eur')
+      .sort((a, b) => a.available_on - b.available_on);
+    for (const t of pending) {
+      have += t.net;
+      if (have >= cents) return t.available_on;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** "Tuesday 15 December", in Antwerp time. */
+export function antwerpDay(unix: number): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Europe/Brussels',
+  }).format(new Date(unix * 1000));
 }

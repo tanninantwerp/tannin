@@ -100,6 +100,9 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
   const [rows, setRows] = useState<Voucher[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // A refund Stripe said no to, shown right where Refund was pressed (the
+  // page-top error line is out of sight on a phone when the list is scrolled).
+  const [refundProblem, setRefundProblem] = useState<{ id: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<Filter>('open');
   const today = todayBrussels();
@@ -229,25 +232,38 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
   async function refund(v: Voucher) {
     setError(null);
     setNotice(null);
+    setRefundProblem(null);
     const ok = window.confirm(
-      `Refund ${euro(v.amount_cents)} for voucher ${v.code}?\n\nThe full payment goes back to the buyer's card through Stripe, and the voucher can no longer be spent. This cannot be undone.`,
+      `Refund ${euro(v.amount_cents)} for voucher ${v.code}?\n\nThe full payment goes back through Stripe to the card or Bancontact the buyer paid with, and the voucher can no longer be spent. This cannot be undone.`,
     );
     if (!ok) return;
     const { data } = await getDb().auth.getSession();
     const token = data.session?.access_token;
     if (!token) return setError('Signed out - sign in again.');
     setBusy(true);
+    // One id per press of OK: a double tap is one refund, a later press asks Stripe again.
+    const attempt = crypto.randomUUID();
     const res = await fetch('/api/vouchers/refund', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: v.id }),
+      body: JSON.stringify({ id: v.id, attempt }),
     }).catch(() => null);
     setBusy(false);
     const body = (await res?.json().catch(() => ({}))) as { error?: string; status?: string; cancelled?: boolean };
-    if (!res?.ok) return setError(body?.error ?? 'Could not refund. Nothing was changed.');
-    const pending = body.status === 'pending' ? ' Stripe is still processing it.' : '';
+    if (!res?.ok) {
+      const message =
+        body?.error ?? 'Could not refund: no answer from the admin. Nothing was refunded and the voucher stays open.';
+      setRefundProblem({ id: v.id, message });
+      // Said out loud as well, so it can't go unseen.
+      window.alert(`Voucher ${v.code} was not refunded.\n\n${message}`);
+      return;
+    }
     const later = body.cancelled === false ? ' The voucher will show as refunded in a minute.' : '';
-    setNotice(`Refunded ${euro(v.amount_cents)} for ${v.code}.${pending}${later}`);
+    setNotice(
+      body.status === 'pending'
+        ? `Refund of ${euro(v.amount_cents)} for ${v.code} is waiting at Stripe: it goes through by itself once there is enough money available in Stripe. The voucher can no longer be spent.${later}`
+        : `Refunded ${euro(v.amount_cents)} for ${v.code}.${later}`,
+    );
     await load();
     if (current?.id === v.id) await open(v.code);
   }
@@ -392,6 +408,8 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
             </ul>
           )}
 
+          {refundProblem?.id === current.id && <RefundProblem message={refundProblem.message} />}
+
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={() => void downloadPdf(current)} className="btn btn-quiet min-h-11">
               Print card (PDF)
@@ -496,7 +514,7 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
       ) : (
         <ul className="mt-4 flex flex-col gap-2">
           {shown.map((v) => (
-            <li key={v.id} className="flex items-stretch gap-2">
+            <li key={v.id} className="flex flex-wrap items-stretch gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -547,10 +565,29 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
                   Refund
                 </button>
               )}
+              {refundProblem?.id === v.id && current?.id !== v.id && (
+                <div className="basis-full">
+                  <RefundProblem message={refundProblem.message} />
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
     </main>
+  );
+}
+
+/** Why a refund did not go through, in Stripe's reason, beside the voucher. */
+function RefundProblem({ message }: { message: string }) {
+  return (
+    <div
+      role="alert"
+      className="mt-3 rounded-[6px] border border-[var(--danger)] p-3 text-[var(--fs-label)]"
+      style={{ background: 'color-mix(in oklab, var(--danger) 10%, transparent)' }}
+    >
+      <p className="font-semibold text-[var(--danger)]">Not refunded</p>
+      <p className="mt-1 text-[var(--text)]">{message}</p>
+    </div>
   );
 }
