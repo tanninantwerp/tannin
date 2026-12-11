@@ -13,9 +13,15 @@
 
 // ── CSV ─────────────────────────────────────────────────────────────────────
 
-/** Splits a CSV file into rows. Quotes, "" inside quotes, CRLF, and a ; file from Excel in Belgium all work. */
+/**
+ * Splits a CSV file into rows. Quotes, "" inside quotes, CRLF, and a ; file from Excel in Belgium all work.
+ *
+ * Invisible control characters are dropped: Lightspeed's Products export
+ * (2026-12-08) had NUL bytes inside two product names, and the database
+ * refuses those, so the whole file was turned down.
+ */
 export function parseCsv(text: string): string[][] {
-  const src = text.replace(/^﻿/, '');
+  const src = text.replace(/^﻿/, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
   const firstLine = src.slice(0, src.search(/\r?\n|$/));
   const sep = firstLine.split(';').length > firstLine.split(',').length ? ';' : ',';
   const rows: string[][] = [];
@@ -104,6 +110,12 @@ export function fileKind(text: string): FileKind {
 export function readProducts(text: string): PosProductRow[] {
   const r = records(text);
   return r.rows
+    // Discounts ("Reduction ...") are products in Lightspeed too, and "LINE" is a
+    // blank separator on the till screen: neither sells anything to link.
+    .filter((row) => {
+      const type = r.get(row, 'Product Type');
+      return !type.toLowerCase().startsWith('reduction') && r.get(row, 'Name', 'Product Name', 'Item Name').toUpperCase() !== 'LINE';
+    })
     .map((row) => ({
       product_id: r.get(row, 'Product ID'),
       name: r.get(row, 'Name', 'Product Name', 'Item Name'),
