@@ -54,7 +54,8 @@ export interface Wine {
   country: string;
   region?: string;
   grapes?: readonly string[];
-  vintage?: number;
+  /** A year like '2021', or letters like 'NV' (text since migration 0071). */
+  vintage?: string;
   /** Euros per glass, when it is on the by-the-glass list. */
   glass?: number;
   /** Euros per bottle. */

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink, type DrinkWine } from '@tannin/supabase';
-import { sectionSlug, type DrinkCategory } from '@tannin/core';
+import { VINTAGE_HINT, cleanVintage, sectionSlug, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { ScanLabel } from '@/components/ScanLabel';
 import { BarcodeField, saveBarcode } from '@/components/BarcodeField';
@@ -30,7 +30,7 @@ interface Row {
   country?: string | null;
   region?: string | null;
   grapes?: string[] | null;
-  vintage?: number | null;
+  vintage?: string | null;
   /** Barcodes on the bottle or can (migration 0067). */
   barcodes?: string[] | null;
   position: number;
@@ -61,7 +61,6 @@ function rowWine(r: Row): WineEdit {
 }
 
 function toDrinkWine(w: WineEdit): DrinkWine {
-  const year = parseInt(w.vintage, 10);
   return {
     producer: w.producer.trim(),
     wineName: w.name.trim(),
@@ -69,7 +68,8 @@ function toDrinkWine(w: WineEdit): DrinkWine {
     country: w.country.trim() || null,
     region: w.region.trim() || null,
     grapes: grapeList(w.grapes),
-    vintage: Number.isNaN(year) ? null : year,
+    // A year or letters like NV; anything else is left out (saveWine refuses it first).
+    vintage: cleanVintage(w.vintage) ?? null,
   };
 }
 
@@ -281,6 +281,17 @@ export function BarV2() {
 
   /** Saves one changed fact of a glass wine, and rebuilds the name and note the website shows. */
   function saveWine(row: Row, change: Partial<WineEdit>) {
+    if (change.vintage !== undefined) {
+      const v = cleanVintage(change.vintage);
+      if (v === undefined) {
+        // A pop-up too: the page's own error line can be out of sight on a phone.
+        const msg = `Year of ${row.name} not saved. ${VINTAGE_HINT}.`;
+        setError(msg);
+        window.alert(msg);
+        return;
+      }
+      change = { ...change, vintage: v ?? '' };
+    }
     const before = rowWine(row);
     const next = { ...before, ...change };
     if (JSON.stringify(next) === JSON.stringify(before)) return;
@@ -561,7 +572,7 @@ export function BarV2() {
                       </Field>
                       <div className="grid grid-cols-2 gap-3">
                         <Field label="Year">
-                          <input value={label.vintage} onChange={(e) => setW({ vintage: e.target.value })} inputMode="numeric" placeholder="optional" className="field min-h-11" />
+                          <input value={label.vintage} onChange={(e) => setW({ vintage: e.target.value })} autoCapitalize="characters" placeholder="2021 or NV" className="field min-h-11" />
                         </Field>
                         <Field label="Glass €">
                           <input inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} placeholder="0,00" className="field min-h-11" />
@@ -687,7 +698,7 @@ export function BarV2() {
                               </div>
                               {text('grapes', 'Grapes', { placeholder: 'e.g. Chardonnay, Savagnin' })}
                               <div className="grid grid-cols-2 gap-3">
-                                {text('vintage', 'Year', { inputMode: 'numeric' })}
+                                {text('vintage', 'Year', { placeholder: '2021 or NV' })}
                                 <Field label="Glass €">
                                   <input
                                     key={k + 'p' + row.price}

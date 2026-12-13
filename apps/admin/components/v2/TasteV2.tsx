@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { cleanVintage } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { tasteNote } from '@/lib/actions/wine';
 import { ScanBarcodeDialog } from '@/components/BarcodeScanner';
@@ -24,7 +25,7 @@ interface TasteWine {
   kind: 'bottle' | 'glass' | 'label';
   producer: string;
   name: string;
-  vintage: number | null;
+  vintage: string | null;
   colour: string | null;
   country: string | null;
   region: string | null;
@@ -71,7 +72,7 @@ export function TasteV2() {
           kind: 'bottle',
           producer: String(r.producer ?? ''),
           name: String(r.name ?? ''),
-          vintage: (r.vintage as number | null) ?? null,
+          vintage: r.vintage == null ? null : String(r.vintage),
           colour: (r.colour as string | null) ?? null,
           country: (r.country as string | null) ?? null,
           region: (r.region as string | null) ?? null,
@@ -89,7 +90,7 @@ export function TasteV2() {
           // Glass wines added before 0064 have only a name ('Producer - Wine').
           producer: String(r.producer || r.name || ''),
           name: r.producer ? String(r.wine_name ?? '') : '',
-          vintage: (r.vintage as number | null) ?? null,
+          vintage: r.vintage == null ? null : String(r.vintage),
           colour: (r.colour as string | null) ?? null,
           country: (r.country as string | null) ?? null,
           region: (r.region as string | null) ?? null,
@@ -207,7 +208,7 @@ export function TasteV2() {
                 kind: 'label',
                 producer: photo.read.producer || photo.read.name || '',
                 name: photo.read.producer ? (photo.read.name ?? '') : '',
-                vintage: photo.read.vintage ? Number(photo.read.vintage) || null : null,
+                vintage: cleanVintage(photo.read.vintage) ?? null,
                 colour: photo.read.colour ?? null,
                 country: photo.read.country ?? null,
                 region: photo.read.region ?? null,

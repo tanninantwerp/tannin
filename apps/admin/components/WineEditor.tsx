@@ -5,7 +5,7 @@ import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
-import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type DrinkCategory } from '@tannin/core';
+import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, VINTAGE_HINT, cleanVintage, suggestWineSection, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
@@ -31,7 +31,7 @@ interface Wine {
   colour: Colour;
   country: string;
   region: string | null;
-  vintage: number | null;
+  vintage: string | null;
   glass: number | null;
   bottle: number;
   tasting_note: string | null;
@@ -197,7 +197,7 @@ export function WineEditor() {
       colour: draft.colour,
       country: draft.country.trim(),
       region: draft.region.trim() || null,
-      vintage: draft.vintage ? Number(draft.vintage) : null,
+      vintage: cleanVintage(draft.vintage) ?? null,
       glass: draft.glass ? Number(draft.glass) : null,
       bottle,
       ...(draft.tastingNote.trim() ? { tasting_note: draft.tastingNote.trim() } : {}),
@@ -542,7 +542,7 @@ export function WineEditor() {
           </select>
           <input required value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value })} placeholder="Country" className="field min-h-11" />
           <input value={draft.region} onChange={(e) => setDraft({ ...draft, region: e.target.value })} placeholder="Region (optional)" className="field min-h-11" />
-          <input value={draft.vintage} onChange={(e) => setDraft({ ...draft, vintage: e.target.value })} placeholder="Vintage (optional)" inputMode="numeric" className="field min-h-11" />
+          <input value={draft.vintage} onChange={(e) => setDraft({ ...draft, vintage: e.target.value })} placeholder="Year or NV (optional)" autoCapitalize="characters" className="field min-h-11" />
           <input value={draft.glass} onChange={(e) => setDraft({ ...draft, glass: e.target.value })} placeholder="By the glass €" inputMode="decimal" className="field min-h-11" />
           <input required value={draft.bottle} onChange={(e) => setDraft({ ...draft, bottle: e.target.value })} placeholder="Bottle €" inputMode="decimal" className="field min-h-11" />
           <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} placeholder="Tasting note (optional) - how it tastes" rows={2} className="field sm:col-span-3" />
@@ -660,9 +660,14 @@ export function WineEditor() {
                     />
                     <input
                       value={wine.vintage ?? ''}
-                      inputMode="numeric"
-                      onChange={(e) => setWines((p) => p.map((w) => (w.id === wine.id ? { ...w, vintage: e.target.value ? Number(e.target.value) : null } : w)))}
-                      onBlur={(e) => patch(wine.id, { vintage: e.target.value ? Number(e.target.value) : null })}
+                      autoCapitalize="characters"
+                      onChange={(e) => setWines((p) => p.map((w) => (w.id === wine.id ? { ...w, vintage: e.target.value || null } : w)))}
+                      onBlur={(e) => {
+                        const v = cleanVintage(e.target.value);
+                        if (v === undefined) return alert(`Year not saved. ${VINTAGE_HINT}.`);
+                        setWines((p) => p.map((w) => (w.id === wine.id ? { ...w, vintage: v } : w)));
+                        patch(wine.id, { vintage: v });
+                      }}
                       placeholder="Year"
                       aria-label={`Vintage of ${wine.producer} ${wine.name}`}
                       className="field min-h-11 w-20"

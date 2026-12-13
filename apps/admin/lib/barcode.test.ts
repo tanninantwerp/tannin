@@ -32,8 +32,8 @@ describe('sameBarcode', () => {
 
 describe('findBarcode', () => {
   const wines = [
-    { id: 'a', producer: 'Dom. A', name: 'Rouge', vintage: 2021, barcodes: ['3760123456789'] },
-    { id: 'b', producer: 'Dom. A', name: 'Rouge', vintage: 2022, barcodes: ['3760123456789'] },
+    { id: 'a', producer: 'Dom. A', name: 'Rouge', vintage: '2021', barcodes: ['3760123456789'] },
+    { id: 'b', producer: 'Dom. A', name: 'Rouge', vintage: '2022', barcodes: ['3760123456789'] },
     { id: 'c', producer: 'Dom. C', name: 'Dom. C', vintage: null, barcodes: [] },
   ];
   const drinks = [{ id: 'd', name: 'Tonic', barcodes: ['5449000000996'] }];

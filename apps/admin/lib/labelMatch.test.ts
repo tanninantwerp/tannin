@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { labelScore, matchLabel } from './labelMatch';
 
 const LIST = [
-  { id: 'a', producer: 'Domaine de la Tournelle', name: 'Fleur de Savagnin', vintage: 2022 },
-  { id: 'b', producer: 'Domaine de la Tournelle', name: 'Uva Arbosiana', vintage: 2021 },
-  { id: 'c', producer: 'Antinori', name: 'Tignanello', vintage: 2021 },
-  { id: 'd', producer: 'Château Branas Grand Poujeaux', name: 'Moulis', vintage: 2016 },
+  { id: 'a', producer: 'Domaine de la Tournelle', name: 'Fleur de Savagnin', vintage: '2022' },
+  { id: 'b', producer: 'Domaine de la Tournelle', name: 'Uva Arbosiana', vintage: '2021' },
+  { id: 'c', producer: 'Antinori', name: 'Tignanello', vintage: '2021' },
+  { id: 'd', producer: 'Château Branas Grand Poujeaux', name: 'Moulis', vintage: '2016' },
 ];
 
 describe('matchLabel', () => {
