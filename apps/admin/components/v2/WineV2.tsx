@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
-import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, suggestWineSection, type DrinkCategory } from '@tannin/core';
+import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, VINTAGE_HINT, cleanVintage, suggestWineSection, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { ScanLabel } from '@/components/ScanLabel';
 import { BarcodeField, saveBarcode } from '@/components/BarcodeField';
@@ -37,7 +37,8 @@ interface Wine {
   country: string;
   region: string | null;
   grapes?: string[] | null;
-  vintage: number | null;
+  /** A year like '2021', or letters like 'NV' (text since 0071). */
+  vintage: string | null;
   glass: number | null;
   bottle: number;
   tasting_note: string | null;
@@ -128,6 +129,8 @@ export function WineV2() {
   const [wines, setWines] = useState<Wine[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** The opened bottle whose Year box held something that is not a year or letters. */
+  const [badYear, setBadYear] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [listFilter, setListFilter] = useState<'on' | 'off' | 'all'>('on');
   const [sectionFilter, setSectionFilter] = useState<string>('all');
@@ -296,6 +299,11 @@ export function WineV2() {
       setBusy(false);
       return setError('Bottles in is a whole number, 0 or more.');
     }
+    const vintage = cleanVintage(draft.vintage);
+    if (vintage === undefined) {
+      setBusy(false);
+      return setError(`Year: ${VINTAGE_HINT}.`);
+    }
 
     // Last in its section, so a new bottle lands at the foot of its own section
     // rather than at the top of the whole list.
@@ -312,7 +320,7 @@ export function WineV2() {
       country: draft.country.trim(),
       region: draft.region.trim() || null,
       grapes: grapeList(draft.grapes),
-      vintage: draft.vintage ? Number(draft.vintage) : null,
+      vintage,
       glass: draft.glass ? Number(draft.glass) : null,
       bottle,
       ...(draft.tastingNote.trim() ? { tasting_note: draft.tastingNote.trim() } : {}),
@@ -756,7 +764,7 @@ export function WineV2() {
               </div>
               <Field label="Grapes (optional)"><input value={draft.grapes} onChange={(e) => setDraft({ ...draft, grapes: e.target.value })} placeholder="e.g. Chardonnay, Savagnin" className="field min-h-11" /></Field>
               <div className="grid grid-cols-3 gap-3">
-                <Field label="Year"><input value={draft.vintage} onChange={(e) => setDraft({ ...draft, vintage: e.target.value })} inputMode="numeric" placeholder="optional" className="field min-h-11" /></Field>
+                <Field label="Year"><input value={draft.vintage} onChange={(e) => setDraft({ ...draft, vintage: e.target.value })} autoCapitalize="characters" autoCorrect="off" placeholder="2021 or NV" maxLength={20} className="field min-h-11" /></Field>
                 <Field label="Glass €"><input value={draft.glass} onChange={(e) => setDraft({ ...draft, glass: e.target.value })} inputMode="decimal" placeholder="optional" className="field min-h-11" /></Field>
                 <Field label="Bottle €"><input required value={draft.bottle} onChange={(e) => setDraft({ ...draft, bottle: e.target.value })} inputMode="decimal" className="field min-h-11" /></Field>
               </div>
@@ -891,13 +899,26 @@ export function WineV2() {
                               <input
                                 key={k + 'y'}
                                 defaultValue={wine.vintage ?? ''}
-                                inputMode="numeric"
+                                autoCapitalize="characters"
+                                autoCorrect="off"
+                                placeholder="2021 or NV"
+                                maxLength={20}
                                 onBlur={(e) => {
-                                  const v = e.target.value.trim() ? Number(e.target.value) : null;
-                                  if (v !== wine.vintage && (v === null || Number.isInteger(v))) patch(wine.id, { vintage: v });
+                                  const v = cleanVintage(e.target.value);
+                                  if (v === undefined) {
+                                    setBadYear(wine.id);
+                                    e.target.value = wine.vintage ?? '';
+                                    return;
+                                  }
+                                  setBadYear(null);
+                                  if (v !== (wine.vintage ?? null)) {
+                                    e.target.value = v ?? '';
+                                    patch(wine.id, { vintage: v });
+                                  }
                                 }}
                                 className="field min-h-11"
                               />
+                              {badYear === wine.id && <span role="alert" className="mt-1 block text-[length:var(--fs-label)] font-semibold text-[var(--danger)]">Not saved. {VINTAGE_HINT}.</span>}
                             </Field>
                             <Field label="Grapes" className="col-span-2 sm:col-span-4">
                               <input

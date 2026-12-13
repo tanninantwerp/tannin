@@ -21,6 +21,12 @@ describe('label scan', () => {
     });
   });
 
+  it('reads NV on a non-vintage label', () => {
+    expect(parseLabel('{"producer":"Chartogne-Taillet","name":"Sainte Anne","vintage":"N.V.","colour":"sparkling"}')?.vintage).toBe('NV');
+    expect(parseLabel('{"producer":"X","name":"Y","vintage":"Non vintage"}')?.vintage).toBe('NV');
+    expect(parseLabel('{"producer":"X","name":"Y","vintage":"unknown"}')?.vintage).toBeUndefined();
+  });
+
   it('leaves out what it could not read', () => {
     expect(parseLabel('{"producer":"Foo","name":"","vintage":"","colour":"unknown","country":"","region":""}')).toEqual({ producer: 'Foo' });
     expect(parseLabel('{"error":"not a label"}')).toBeNull();

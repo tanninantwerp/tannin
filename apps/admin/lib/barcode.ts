@@ -59,7 +59,7 @@ interface WineLike {
   id: string;
   producer: string;
   name: string;
-  vintage?: number | null;
+  vintage?: string | null;
   barcodes?: string[] | null;
 }
 

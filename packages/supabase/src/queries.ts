@@ -87,7 +87,7 @@ export async function fetchWines(db: SupabaseClient): Promise<Wine[]> {
     country: repairEncoding(w.country),
     ...(w.region ? { region: repairEncoding(w.region) } : {}),
     ...(w.grapes?.length ? { grapes: w.grapes } : {}),
-    ...(w.vintage ? { vintage: w.vintage } : {}),
+    ...(w.vintage ? { vintage: String(w.vintage) } : {}),
     ...(w.glass ? { glass: Number(w.glass) } : {}),
     bottle: Number(w.bottle),
     ...(w.tasting_note ? { tastingNote: repairEncoding(w.tasting_note as string) } : {}),

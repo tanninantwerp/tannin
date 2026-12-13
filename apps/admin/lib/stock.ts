@@ -18,7 +18,7 @@ export interface StockWine {
   id: string;
   producer: string;
   name: string;
-  vintage: number | null;
+  vintage: string | null;
   country: string | null;
   region: string | null;
   available: boolean;

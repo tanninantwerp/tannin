@@ -65,7 +65,7 @@ describe('the Lightspeed exports', () => {
 
 const MENU: MenuData = {
   wines: [
-    { id: 'w1', producer: 'Weingut Riesling', name: 'Trocken', colour: 'white', country: 'Germany', region: 'Mosel', vintage: 2022, glass: 9, bottle: 52, available: true, last_bottle: false, on_menu: true, section_id: null, position: 1 },
+    { id: 'w1', producer: 'Weingut Riesling', name: 'Trocken', colour: 'white', country: 'Germany', region: 'Mosel', vintage: '2022', glass: 9, bottle: 52, available: true, last_bottle: false, on_menu: true, section_id: null, position: 1 },
     { id: 'w2', producer: 'Dom. Gone', name: 'Rouge', colour: 'red', country: 'France', region: null, vintage: null, glass: null, bottle: 40, available: false, last_bottle: false, on_menu: true, section_id: null, position: 2 },
   ],
   wineSections: [],

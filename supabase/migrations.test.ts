@@ -1953,8 +1953,8 @@ describe('wine fields on drinks (0064)', () => {
       `select name, producer, wine_name, colour, country, region, grapes, vintage from drinks order by price desc`,
     );
     expect(rows).toEqual([
-      { name: 'Dom. Machard - Pinot Noir', producer: 'Dom. Machard', wine_name: 'Pinot Noir', colour: 'red', country: 'France', region: 'Burgundy', grapes: ['Pinot Noir', 'Gamay'], vintage: 2021 },
-      { name: '2024 Dom. A - Rosso', producer: 'Dom. A', wine_name: 'Rosso', colour: 'red', country: 'Italy', region: 'Etna', grapes: [], vintage: 2024 },
+      { name: 'Dom. Machard - Pinot Noir', producer: 'Dom. Machard', wine_name: 'Pinot Noir', colour: 'red', country: 'France', region: 'Burgundy', grapes: ['Pinot Noir', 'Gamay'], vintage: '2021' },
+      { name: '2024 Dom. A - Rosso', producer: 'Dom. A', wine_name: 'Rosso', colour: 'red', country: 'Italy', region: 'Etna', grapes: [], vintage: '2024' },
       { name: 'House red', producer: '', wine_name: 'House red', colour: 'red', country: 'Sicily', region: null, grapes: [], vintage: null },
       { name: 'Duvel - Blond', producer: null, wine_name: null, colour: null, country: null, region: null, grapes: [], vintage: null },
     ]);
@@ -2340,5 +2340,37 @@ describe('new vouchers badge (0070)', () => {
     await as(kitchen, () => db.query('select mark_vouchers_seen()'));
     const rows = await db.query<{ n: number }>('select count(*)::int as n from staff_seen');
     expect(rows.rows[0].n).toBe(0);
+  });
+});
+
+describe('year as text, so NV fits (0071)', () => {
+  const add = (vintage: string | number | null) =>
+    db.query<{ vintage: string | null }>(
+      `insert into wines (producer, name, colour, country, bottle, vintage) values ('Dom. NV', 'Brut', 'sparkling', 'France', 60, $1) returning vintage`,
+      [vintage],
+    );
+
+  it('keeps years as they were and takes NV', async () => {
+    expect((await add(2021)).rows[0].vintage).toBe('2021');
+    expect((await add('NV')).rows[0].vintage).toBe('NV');
+    expect((await add(null)).rows[0].vintage).toBeNull();
+    await db.exec(`insert into drink_sections (id, title, position) values ('nv-test', 'Sparkling', 0) on conflict do nothing`);
+    const { rows } = await db.query<{ vintage: string }>(
+      `insert into drinks (section_id, name, price, vintage) values ('nv-test', 'Dom. NV - Glass', 9, 'NV') returning vintage`,
+    );
+    expect(rows[0].vintage).toBe('NV');
+    await db.exec(`delete from drinks where section_id = 'nv-test'; delete from drink_sections where id = 'nv-test';`);
+  });
+
+  it('refuses what is plainly not a year', async () => {
+    await expect(add('21')).rejects.toThrow(/wines_vintage_format/);
+    await expect(add('')).rejects.toThrow(/wines_vintage_format/);
+    await expect(add('Non vintage cuvée')).rejects.toThrow(/wines_vintage_format/);
+  });
+
+  it('can run again', async () => {
+    const sql = readFileSync(join(DIR, '0071_vintage_text.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
   });
 });
