@@ -43,7 +43,7 @@ export function buildLabelMessages(image: string, side: LabelSide = 'front') {
         'You read wine labels for the wine list of a wine bar. Reply with one JSON object only, no other text, with these keys: ' +
         '"producer" (the winery or domaine, e.g. "Domaine de la Tournelle"), ' +
         '"name" (the cuvée or wine name; if there is none, the appellation or grape as printed), ' +
-        '"vintage" (the 4-digit year, or ""), ' +
+        '"vintage" (the 4-digit year; "NV" only when the label itself says NV or non-vintage; otherwise ""), ' +
         '"colour" (one of sparkling, white, orange, rose, red, sweet; guess from the label and appellation, or ""), ' +
         '"country" (in English, e.g. France, Italy, Spain, Portugal, Germany, Austria, Greece; may be inferred from the appellation), ' +
         '"region" (the wine region in its usual English or local spelling, e.g. Jura, Loire, Burgundy, Rioja, Mosel, or ""), ' +
@@ -103,7 +103,8 @@ export function parseLabel(raw: string): LabelFields | null {
     return null;
   }
   if (j.error) return null;
-  const year = String(j.vintage ?? '').match(/\b(19|20)\d{2}\b/)?.[0];
+  const said = String(j.vintage ?? '');
+  const year = said.match(/\b(19|20)\d{2}\b/)?.[0] ?? (/^\s*(n\.?\s*v\.?|non[\s-]*vintage)\s*$/i.test(said) ? 'NV' : undefined);
   const f: LabelFields = {
     producer: tidy(j.producer) || undefined,
     name: tidy(j.name) || undefined,

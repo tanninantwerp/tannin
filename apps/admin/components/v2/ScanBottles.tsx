@@ -16,7 +16,7 @@ interface ScanWine {
   id: string;
   producer: string;
   name: string;
-  vintage: number | null;
+  vintage: string | null;
   on_menu?: boolean;
   barcodes: string[] | null;
 }

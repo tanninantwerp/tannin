@@ -180,7 +180,7 @@ interface WineRow {
   colour: string;
   country: string | null;
   region: string | null;
-  vintage: number | null;
+  vintage: string | null;
   glass: number | null;
   bottle: number;
   available: boolean;

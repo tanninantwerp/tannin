@@ -37,7 +37,7 @@ export interface DrinkWine {
   country: string | null;
   region: string | null;
   grapes: string[];
-  vintage: number | null;
+  vintage: string | null;
 }
 
 function wineColumns(w: DrinkWine) {
