@@ -34,6 +34,12 @@ const WEBSITE_TABLES = new Set([
   'menu_sections',
 ]);
 
+/**
+ * Database functions that change what the website shows, and the table they
+ * change. reorder_wines (0072) saves the wine list order in one go.
+ */
+const WEBSITE_RPCS = new Map([['reorder_wines', 'wines']]);
+
 /** Wait this long after the last save, so a reorder or a burst of edits sends one refresh. */
 const REFRESH_DELAY_MS = 1500;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -46,7 +52,7 @@ function scheduleWebsiteRefresh(): void {
   }, REFRESH_DELAY_MS);
 }
 
-/** The table a PostgREST write goes to, or null for reads, rpc calls and other hosts. */
+/** The table a PostgREST write goes to (or a website function changes), or null for reads, other rpc calls and other hosts. */
 export function websiteTableWritten(input: RequestInfo | URL, method: string): string | null {
   if (method === 'GET' || method === 'HEAD') return null;
   let path: string;
@@ -56,6 +62,8 @@ export function websiteTableWritten(input: RequestInfo | URL, method: string): s
   } catch {
     return null;
   }
+  const rpc = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(path);
+  if (rpc) return WEBSITE_RPCS.get(rpc[1]) ?? null;
   const match = /^\/rest\/v1\/([a-z_]+)$/.exec(path);
   return match && WEBSITE_TABLES.has(match[1]) ? match[1] : null;
 }

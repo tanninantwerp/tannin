@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
 import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, VINTAGE_HINT, cleanVintage, suggestWineSection, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
@@ -10,6 +10,7 @@ import { glassKey } from '@/lib/glassName';
 import { hasBarcode } from '@/lib/barcode';
 import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
+import { dropIndex, dropVisible, moveVisible, orderOf, renumber } from '@/lib/wineOrder';
 import { LOW_STOCK, REASON_LABEL, stockError, useInventoryUser, when, type Movement } from '@/lib/stock';
 import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
 
@@ -345,39 +346,183 @@ export function WineV2() {
   }
 
   /**
-   * Swaps a wine with its neighbour in the same colour section.
+   * The wine list order, saved one section at a time.
    *
-   * Within the colour, not within whatever `shown` currently is - a search or
-   * a filter narrows what's visible, and reordering has to mean the same thing
-   * whether or not a filter happens to be active. `position` only has to be
-   * consistent within a colour to begin with: the public list groups by
-   * colour first and reads position as the order inside that group.
+   * Every move (Move up, Move down, drag) works out the section's whole new
+   * order and saves it as positions 1, 2, 3... in one database call
+   * (reorder_wines, 0072). Saves run one after the other, never side by side,
+   * and once the last one is done the positions are read back, so a second
+   * phone or a quick run of taps can no longer leave two wines on the same
+   * number. Before 2026-12-14 each tap sent two swaps at once, the replies
+   * could land out of order, and after a few taps nothing moved until a
+   * refresh.
    */
-  async function move(wine: Wine, direction: -1 | 1) {
-    const group = wines.filter((w) => ownSection(w) === ownSection(wine)).sort((a, b) => a.position - b.position);
-    const idx = group.findIndex((w) => w.id === wine.id);
-    const other = group[idx + direction];
-    if (!other) return;
+  const winesRef = useRef(wines);
+  winesRef.current = wines;
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const saving = useRef(0);
 
-    const [a, b] = [wine.position, other.position];
-    // Re-sorted, not just re-valued: a position swap that doesn't also move
-    // the row in this array is invisible until the next load() re-fetches in
-    // order - which reads as "did that even work" rather than a reorder.
-    setWines((prev) => {
-      const updated = prev.map((w) =>
-        w.id === wine.id ? { ...w, position: b } : w.id === other.id ? { ...w, position: a } : w,
-      );
-      return updated.sort((x, y) => x.position - y.position);
-    });
+  /** Reads every wine's position again (and its section), keeping all else as it is on screen. */
+  const refreshOrder = useCallback(async () => {
+    const { data, error: err } = await getDb().from('wines').select('id, position, section_id');
+    if (err || !data || saving.current) return;
+    const fresh = new Map((data as { id: string; position: number; section_id: string | null }[]).map((r) => [r.id, r]));
+    setWines((prev) =>
+      prev
+        .map((w) => {
+          const f = fresh.get(w.id);
+          return f && (f.position !== w.position || f.section_id !== w.section_id) ? { ...w, position: f.position, section_id: f.section_id } : w;
+        })
+        .sort((a, b) => a.position - b.position),
+    );
+  }, []);
 
-    const [r1, r2] = await Promise.all([
-      getDb().from('wines').update({ position: b }).eq('id', wine.id),
-      getDb().from('wines').update({ position: a }).eq('id', other.id),
-    ]);
-    if (r1.error || r2.error) {
-      setError((r1.error ?? r2.error)!.message);
-      load();
-    }
+  // Back on the page (another tab, the phone woke up): someone may have
+  // reordered from another device in the meantime.
+  useEffect(() => {
+    const onBack = () => document.visibilityState === 'visible' && void refreshOrder();
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('focus', onBack);
+    return () => {
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('focus', onBack);
+    };
+  }, [refreshOrder]);
+
+  /** All wines of a section, hidden ones included, in their current order. */
+  const sectionOrder = (sectionId: string) => orderOf(winesRef.current.filter((w) => ownSection(w) === sectionId));
+
+  /** Shows the new order at once, then saves it after any save still running. */
+  function saveOrder(order: string[]) {
+    const current = new Map(winesRef.current.map((w) => [w.id, w.position]));
+    const changed = renumber(order, current);
+    if (!changed.size) return;
+    setError(null);
+    setWines((prev) => prev.map((w) => (changed.has(w.id) ? { ...w, position: changed.get(w.id)! } : w)).sort((a, b) => a.position - b.position));
+
+    saving.current += 1;
+    saveQueue.current = saveQueue.current
+      .then(async () => {
+        const { error: err } = await getDb().rpc('reorder_wines', { p_ids: order });
+        if (!err) return;
+        // Until 0072 has run there is no reorder_wines: write the changed rows instead.
+        if (err.code !== 'PGRST202' && !/reorder_wines/.test(err.message)) throw err;
+        const results = await Promise.all([...changed].map(([id, position]) => getDb().from('wines').update({ position }).eq('id', id)));
+        const failed = results.find((r) => r.error);
+        if (failed?.error) throw failed.error;
+      })
+      .then(
+        () => flash(),
+        (e: unknown) => setError(e instanceof Error || (e && typeof e === 'object' && 'message' in e) ? `The new order was not saved: ${(e as { message: string }).message}` : 'The new order was not saved.'),
+      )
+      .finally(() => {
+        saving.current -= 1;
+        if (!saving.current) void refreshOrder();
+      });
+  }
+
+  /** Move up (-1) or Move down (+1), past the nearest wine on screen in the same section. */
+  function move(wine: Wine, direction: -1 | 1, visible: ReadonlySet<string>) {
+    const order = moveVisible(sectionOrder(ownSection(wine)), visible, wine.id, direction);
+    if (order) saveOrder(order);
+  }
+
+  /**
+   * Drag to reorder, by the grip at the right of each row. Pointer events, so
+   * the same code works with a finger on a phone or iPad and with a mouse. The
+   * row follows the finger, the others make room, and the page scrolls when
+   * the finger gets near the top or bottom. Only within the wine's own
+   * section: the website lists each section on its own.
+   */
+  const rowRefs = useRef(new Map<string, HTMLLIElement>());
+  const [drag, setDrag] = useState<{ id: string; ids: string[]; from: number; to: number; dy: number; height: number } | null>(null);
+  const dragRef = useRef<{
+    id: string;
+    section: string;
+    ids: string[];
+    from: number;
+    tops: number[];
+    heights: number[];
+    startY: number;
+    startScroll: number;
+    lastY: number;
+    to: number;
+    frame: number;
+  } | null>(null);
+
+  function dragUpdate() {
+    const d = dragRef.current;
+    if (!d) return;
+    const dy = d.lastY - d.startY + (window.scrollY - d.startScroll);
+    const centre = d.tops[d.from] + dy + d.heights[d.from] / 2;
+    const middles = d.tops.map((t, i) => t + d.heights[i] / 2).filter((_, i) => i !== d.from);
+    d.to = dropIndex(centre, middles);
+    setDrag({ id: d.id, ids: d.ids, from: d.from, to: d.to, dy, height: d.heights[d.from] });
+  }
+
+  function dragStart(e: React.PointerEvent<HTMLButtonElement>, wine: Wine, visibleIds: string[]) {
+    if (e.button !== 0 || visibleIds.length < 2) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rects = visibleIds.map((id) => rowRefs.current.get(id)?.getBoundingClientRect());
+    if (rects.some((r) => !r)) return;
+    const d = {
+      id: wine.id,
+      section: ownSection(wine),
+      ids: visibleIds,
+      from: visibleIds.indexOf(wine.id),
+      tops: rects.map((r) => r!.top + window.scrollY),
+      heights: rects.map((r) => r!.height),
+      startY: e.clientY,
+      startScroll: window.scrollY,
+      lastY: e.clientY,
+      to: visibleIds.indexOf(wine.id),
+      frame: 0,
+    };
+    dragRef.current = d;
+    // Near the top or bottom edge the page scrolls, faster the closer the finger gets.
+    const tick = () => {
+      const cur = dragRef.current;
+      if (!cur) return;
+      const edge = 90;
+      const speed = cur.lastY < edge ? -(edge - cur.lastY) / 4 : cur.lastY > window.innerHeight - edge ? (cur.lastY - (window.innerHeight - edge)) / 4 : 0;
+      if (speed) {
+        window.scrollBy(0, speed);
+        dragUpdate();
+      }
+      cur.frame = requestAnimationFrame(tick);
+    };
+    d.frame = requestAnimationFrame(tick);
+    dragUpdate();
+  }
+
+  function dragMove(e: React.PointerEvent<HTMLButtonElement>) {
+    if (!dragRef.current) return;
+    dragRef.current.lastY = e.clientY;
+    dragUpdate();
+  }
+
+  function dragEnd(commit: boolean) {
+    const d = dragRef.current;
+    if (!d) return;
+    cancelAnimationFrame(d.frame);
+    dragRef.current = null;
+    setDrag(null);
+    if (!commit || d.to === d.from) return;
+    const visibleAfter = d.ids.filter((id) => id !== d.id);
+    visibleAfter.splice(d.to, 0, d.id);
+    saveOrder(dropVisible(sectionOrder(d.section), visibleAfter, d.id));
+  }
+
+  /** How far a row is pushed while another is being dragged over it. */
+  function dragShift(id: string): number {
+    if (!drag) return 0;
+    if (id === drag.id) return drag.dy;
+    const j = drag.ids.indexOf(id);
+    if (j < 0) return 0;
+    if (drag.from < drag.to && j > drag.from && j <= drag.to) return -drag.height;
+    if (drag.to < drag.from && j >= drag.to && j < drag.from) return drag.height;
+    return 0;
   }
 
   async function remove(wine: Wine) {
@@ -517,6 +662,13 @@ export function WineV2() {
         (sectionRank.get(ownSection(a)) ?? 9999) - (sectionRank.get(ownSection(b)) ?? 9999) ||
         a.position - b.position,
     );
+  /** Per section, the wines on screen right now, in order: what Move up, Move down and drag move past. */
+  const visibleBySection = new Map<string, string[]>();
+  for (const w of shown) {
+    const list = visibleBySection.get(ownSection(w)) ?? [];
+    list.push(w.id);
+    visibleBySection.set(ownSection(w), list);
+  }
   const sectionTitle = (id: string) => sections.find((x) => x.id === id)?.title ?? id;
   const placeable = sections.filter((x) => x.id !== LAST_BOTTLES_SECTION);
 
@@ -799,8 +951,10 @@ export function WineV2() {
               const isOpen = expanded === wine.id;
               const sectionStarts = i === 0 || ownSection(shown[i - 1]) !== ownSection(wine);
               const meta = [wine.country, wine.region, wine.vintage].filter(Boolean).join(' · ');
-              const group = wines.filter((w) => ownSection(w) === ownSection(wine)).sort((a, b) => a.position - b.position);
-              const groupIdx = group.findIndex((w) => w.id === wine.id);
+              const group = visibleBySection.get(ownSection(wine)) ?? [wine.id];
+              const groupIdx = group.indexOf(wine.id);
+              const shift = dragShift(wine.id);
+              const dragging = drag?.id === wine.id;
               const status = statusOf(wine);
               const k = `${wine.id}-${wine.position}`;
 
@@ -819,12 +973,29 @@ export function WineV2() {
                       </button>
                     </li>
                   )}
-                  <li className={isOpen ? 'bg-[color-mix(in_oklab,var(--text)_3%,transparent)]' : ''}>
+                  <li
+                    ref={(el) => {
+                      if (el) rowRefs.current.set(wine.id, el);
+                      else rowRefs.current.delete(wine.id);
+                    }}
+                    style={
+                      drag && drag.ids.includes(wine.id)
+                        ? {
+                            transform: shift ? `translateY(${shift}px)` : undefined,
+                            transition: dragging ? 'none' : 'transform 150ms ease',
+                            position: 'relative',
+                            zIndex: dragging ? 10 : undefined,
+                          }
+                        : undefined
+                    }
+                    className={`${isOpen || dragging ? 'bg-[color-mix(in_oklab,var(--text)_3%,transparent)]' : ''} ${dragging ? 'bg-[var(--surface)] shadow-lg ring-1 ring-[var(--surface-edge)]' : ''}`}
+                  >
+                    <div className="flex items-stretch">
                     <button
                       type="button"
                       onClick={() => setExpanded(isOpen ? null : wine.id)}
                       aria-expanded={isOpen}
-                      className={`flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left ${status === 'off' || status === 'sold' ? 'opacity-70' : ''}`}
+                      className={`flex min-h-14 min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-1 text-left ${status === 'off' || status === 'sold' ? 'opacity-70' : ''}`}
                     >
                       <span className="flex w-6 shrink-0 flex-col items-center gap-1">
                         <StatusDot status={status} />
@@ -854,6 +1025,28 @@ export function WineV2() {
                       </span>
                       <span aria-hidden="true" className="text-[var(--text-muted)]">{isOpen ? '▴' : '▾'}</span>
                     </button>
+                    <button
+                      type="button"
+                      aria-label={`Drag ${wine.producer} - ${wine.name} to reorder ${sectionTitle(ownSection(wine))}`}
+                      title="Drag to reorder"
+                      disabled={group.length < 2}
+                      onPointerDown={(e) => dragStart(e, wine, group)}
+                      onPointerMove={dragMove}
+                      onPointerUp={() => dragEnd(true)}
+                      onPointerCancel={() => dragEnd(false)}
+                      onLostPointerCapture={() => dragEnd(true)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          move(wine, e.key === 'ArrowUp' ? -1 : 1, new Set(group));
+                        }
+                      }}
+                      style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}
+                      className={`flex w-12 shrink-0 select-none items-center justify-center text-[1.35rem] leading-none text-[var(--text-muted)] disabled:opacity-30 ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                    >
+                      <span aria-hidden="true">⠿</span>
+                    </button>
+                    </div>
 
                     {isOpen && (
                       <div className="grid gap-5 border-t border-[var(--surface-edge)] px-4 pb-5 pt-4">
@@ -1030,10 +1223,10 @@ export function WineV2() {
                             >
                               {wine.page_break_before ? '✓ New page before' : 'New page before'}
                             </button>
-                            <button onClick={() => move(wine, -1)} disabled={groupIdx <= 0} className="btn btn-quiet min-h-11 px-4">
+                            <button onClick={() => move(wine, -1, new Set(group))} disabled={groupIdx <= 0} className="btn btn-quiet min-h-11 px-4">
                               ↑ Move up
                             </button>
-                            <button onClick={() => move(wine, 1)} disabled={groupIdx >= group.length - 1} className="btn btn-quiet min-h-11 px-4">
+                            <button onClick={() => move(wine, 1, new Set(group))} disabled={groupIdx >= group.length - 1} className="btn btn-quiet min-h-11 px-4">
                               ↓ Move down
                             </button>
                           </div>

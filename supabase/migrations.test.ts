@@ -2374,3 +2374,51 @@ describe('year as text, so NV fits (0071)', () => {
     await db.exec(sql);
   });
 });
+
+describe('wine list order saved in one go (0072)', () => {
+  const add = async (name: string, position: number) =>
+    (
+      await db.query<{ id: string }>(
+        `insert into wines (producer, name, colour, country, bottle, position) values ('Reorder test', $1, 'white', 'Germany', 40, $2) returning id`,
+        [name, position],
+      )
+    ).rows[0].id;
+  const order = async () =>
+    (
+      await db.query<{ name: string; position: number }>(
+        `select name, position from wines where producer = 'Reorder test' order by position, name`,
+      )
+    ).rows;
+
+  afterEach(async () => {
+    await db.exec(`delete from wines where producer = 'Reorder test'`);
+  });
+
+  it('numbers the wines 1, 2, 3 in the order given, doubles included', async () => {
+    const a = await add('A', 6);
+    const b = await add('B', 6);
+    const c = await add('C', 913);
+    const { rows } = await db.query<{ n: number }>('select reorder_wines($1::uuid[]) as n', [[c, a, b]]);
+    expect(rows[0].n).toBe(3);
+    expect(await order()).toEqual([
+      { name: 'C', position: 1 },
+      { name: 'A', position: 2 },
+      { name: 'B', position: 3 },
+    ]);
+    // Same order again changes nothing.
+    const again = await db.query<{ n: number }>('select reorder_wines($1::uuid[]) as n', [[c, a, b]]);
+    expect(again.rows[0].n).toBe(0);
+  });
+
+  it('takes an empty list and refuses the same wine twice', async () => {
+    expect((await db.query<{ n: number }>(`select reorder_wines('{}'::uuid[]) as n`)).rows[0].n).toBe(0);
+    const a = await add('A', 1);
+    await expect(db.query('select reorder_wines($1::uuid[])', [[a, a]])).rejects.toThrow(/listed twice/);
+  });
+
+  it('can run again', async () => {
+    const sql = readFileSync(join(DIR, '0072_reorder_wines.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+  });
+});
