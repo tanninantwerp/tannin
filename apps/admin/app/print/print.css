@@ -60,7 +60,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink);
-  margin: 10px 0 6px;
+  margin: 16px 0 6px;
 }
 
 .sec-head + .sec-sub {
