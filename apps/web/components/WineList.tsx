@@ -491,10 +491,10 @@ export function WineList({
                 {grouped.map(({ section, parts }) => (
                   <section key={section.id} className="mb-10 last:mb-0">
                     <h2 className="menu-heading text-[0.7rem] mb-2">{wineSectionTitle(section, locale)}</h2>
-                    {parts.map((part) => (
-                      <div key={part.section?.id ?? 'all'} className={part.section ? 'mt-5 first:mt-3' : undefined}>
+                    {parts.map((part, i) => (
+                      <div key={part.section?.id ?? 'all'} className={part.section ? (i === 0 ? 'mt-5' : 'mt-11') : undefined}>
                         {part.section && (
-                          <h3 className="text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                          <h3 className="mb-1 text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                             {wineSectionTitle(part.section, locale)}
                           </h3>
                         )}
