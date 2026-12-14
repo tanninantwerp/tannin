@@ -10,6 +10,7 @@ const MM = 3.7795275591; // CSS px per mm
 const PADDING_MM = 14;
 const BLOCK_GAP_MM = 6; // space above a section that starts mid-page
 const PAGE_BUDGET = (297 - 2 * PADDING_MM) * MM; // usable height per A4 page, in px
+const SUB_MARGINS_PX = 18 + 7; // .sec-sub margin above + below, in print.css
 
 function price(n: number): string {
   return n > 0 ? n.toFixed(2).replace('.', ',') : 'On request';
@@ -112,8 +113,8 @@ export default function WinePrint() {
         let block: Block | null = null;
         // The category line in force, repeated when its bottles run onto a new page.
         let sub: Line | null = null;
-        // offsetHeight leaves out the line's margins (10px above, 6px below).
-        const subH = ((rowH.get('sub') ?? 12) + 16) * 1.1;
+        // offsetHeight leaves out the line's margins (SUB_MARGINS_PX).
+        const subH = ((rowH.get('sub') ?? 12) + SUB_MARGINS_PX) * 1.1;
         g.rows.forEach((row, i) => {
           if (row.kind === 'sub') sub = row;
           // Pad measured heights so a row that renders a hair taller never spills.
