@@ -52,6 +52,21 @@
   margin-bottom: 12px;
 }
 
+/* A category line inside Last bottles: the wine list section the bottles
+   come from, smaller than the section head, no rule. */
+.sec-sub {
+  font-size: 7.5pt;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 10px 0 6px;
+}
+
+.sec-head + .sec-sub {
+  margin-top: 0;
+}
+
 .dish {
   break-inside: avoid;
   margin-bottom: 11px;

@@ -33,7 +33,13 @@ function WineRow({ wine }: { wine: Wine }) {
   );
 }
 
-type Block = { title: string; rows: Wine[] };
+/** A line on the printed list: a bottle, or a category line inside Last bottles. */
+type Line = { kind: 'wine'; id: string; wine: Wine } | { kind: 'sub'; id: string; title: string };
+type Block = { title: string; rows: Line[] };
+
+function SubHead({ title }: { title: string }) {
+  return <div className="sec-sub">{title}</div>;
+}
 type Page = Block[];
 
 export default function WinePrint() {
@@ -53,11 +59,17 @@ export default function WinePrint() {
   }, []);
 
   // Same sections, in the same order, as the website (`wine_sections`).
+  // Last bottles carry a category line per wine list section, in list order.
   const groups = wines
     ? groupWinesBySection(wines, sections).map((g) => ({
         title: g.section.title,
         newPage: g.section.newPage !== false,
-        rows: g.wines,
+        rows: (g.parts
+          ? g.parts.flatMap((p): Line[] => [
+              { kind: 'sub', id: `sub:${p.section.id}`, title: p.section.title },
+              ...p.wines.map((w): Line => ({ kind: 'wine', id: w.id, wine: w })),
+            ])
+          : g.wines.map((w): Line => ({ kind: 'wine', id: w.id, wine: w }))),
       }))
     : [];
 
@@ -98,12 +110,23 @@ export default function WinePrint() {
         // starts on a fresh sheet; the others follow on the current one.
         if (g.newPage && page.length > 0) newPage();
         let block: Block | null = null;
-        for (const row of g.rows) {
+        // The category line in force, repeated when its bottles run onto a new page.
+        let sub: Line | null = null;
+        // offsetHeight leaves out the line's margins (10px above, 6px below).
+        const subH = ((rowH.get('sub') ?? 12) + 16) * 1.1;
+        g.rows.forEach((row, i) => {
+          if (row.kind === 'sub') sub = row;
           // Pad measured heights so a row that renders a hair taller never spills.
-          const h = (rowH.get(row.id) ?? 40) * 1.1;
+          // A category line counts with the bottle under it, so it never ends a page.
+          const next = g.rows[i + 1];
+          const h =
+            row.kind === 'sub'
+              ? subH + (next ? (rowH.get(next.id) ?? 40) * 1.1 : 0)
+              : (rowH.get(row.id) ?? 40) * 1.1;
           const need = block ? h : headerH + h;
           // A break set on this bottle in the admin, or the page is full.
-          const forced = row.pageBreakBefore === true && (page.length > 0 || block !== null);
+          const forced =
+            row.kind === 'wine' && row.wine.pageBreakBefore === true && (page.length > 0 || block !== null);
           if (forced || (budget - need < 0 && (page.length > 0 || block))) {
             newPage();
             block = null;
@@ -112,10 +135,14 @@ export default function WinePrint() {
             block = { title: g.title, rows: [] };
             page.push(block);
             budget -= headerH;
+            if (row.kind === 'wine' && sub) {
+              block.rows.push(sub);
+              budget -= subH;
+            }
           }
           block.rows.push(row);
-          budget -= h;
-        }
+          budget -= row.kind === 'sub' ? subH : h;
+        });
       }
       newPage();
       if (!cancelled) setPages(result);
@@ -154,12 +181,17 @@ export default function WinePrint() {
           <h2 className="sec-head" data-m="header">
             {groups[0]?.title ?? 'Red'}
           </h2>
+          <div data-row="sub">
+            <SubHead title="French Red Wines" />
+          </div>
           {groups.flatMap((g) =>
-            g.rows.map((w) => (
-              <div key={w.id} data-row={w.id}>
-                <WineRow wine={w} />
-              </div>
-            )),
+            g.rows
+              .filter((r) => r.kind === 'wine')
+              .map((r) => (
+                <div key={r.id} data-row={r.id}>
+                  {r.kind === 'wine' && <WineRow wine={r.wine} />}
+                </div>
+              )),
           )}
         </div>
       ) : (
@@ -175,9 +207,9 @@ export default function WinePrint() {
             {p.map((b, j) => (
               <div key={j} style={j > 0 ? { marginTop: `${BLOCK_GAP_MM}mm` } : undefined}>
                 <h2 className="sec-head">{b.title}</h2>
-                {b.rows.map((w) => (
-                  <WineRow key={w.id} wine={w} />
-                ))}
+                {b.rows.map((r) =>
+                  r.kind === 'sub' ? <SubHead key={r.id} title={r.title} /> : <WineRow key={r.id} wine={r.wine} />,
+                )}
               </div>
             ))}
           </div>

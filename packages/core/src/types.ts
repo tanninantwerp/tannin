@@ -138,38 +138,64 @@ export function wineSectionOf(wine: Pick<Wine, 'sectionId' | 'lastBottle' | 'col
   return wine.sectionId ?? suggestWineSection(wine.colour, wine.country);
 }
 
+/** The section a wine belongs to on the list, ignoring the Last bottle flag. */
+export function ownWineSection(wine: Pick<Wine, 'sectionId' | 'colour' | 'country'>): string {
+  return wine.sectionId ?? suggestWineSection(wine.colour, wine.country);
+}
+
+/** One section's wines, in list order. */
+export interface WineSectionGroup<W extends Wine> {
+  section: WineSection;
+  wines: W[];
+  /**
+   * Last bottles only: the same wines split by the section each one belongs
+   * to, in the wine list's section order, so the Last bottles list reads in
+   * the same order as the list above it (Sacha, 2026-12-14).
+   */
+  parts?: { section: WineSection; wines: W[] }[];
+}
+
 /**
  * Wines grouped under their sections, in section order then position order.
  * Empty sections are left out. A wine pointing at a section that is not in the
  * list (should not happen) lands at the end under its colour title rather than
- * vanishing.
+ * vanishing. Last bottles are ordered by their own section (wine list order),
+ * then position, and carry `parts`: one per section with its title.
  */
 export function groupWinesBySection<W extends Wine>(
   wines: readonly W[],
   sections: readonly WineSection[],
-): { section: WineSection; wines: W[] }[] {
+): WineSectionGroup<W>[] {
   const ordered = [...sections].sort((a, b) => a.position - b.position);
   const known = new Set(ordered.map((s) => s.id));
-  const byId = new Map<string, W[]>();
-  for (const w of wines) {
-    // A section that is not in the list (e.g. before migration 0059 has run)
-    // falls back to the colour section.
-    let id = wineSectionOf(w);
-    if (!known.has(id)) id = w.colour;
-    const list = byId.get(id);
-    if (list) list.push(w);
-    else byId.set(id, [w]);
-  }
-  const out: { section: WineSection; wines: W[] }[] = [];
-  const sortRows = (rows: W[]) => rows.sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-  for (const s of ordered) {
-    const rows = byId.get(s.id);
-    if (rows?.length) out.push({ section: s, wines: sortRows(rows) });
-  }
-  for (const [id, rows] of byId) {
-    if (!known.has(id)) out.push({ section: { id, title: id, position: 9999 }, wines: sortRows(rows) });
-  }
-  return out;
+  // A section that is not in the list (e.g. before migration 0059 has run)
+  // falls back to the colour section.
+  const placed = (id: string, w: W) => (known.has(id) ? id : w.colour);
+  const bucket = (pick: (w: W) => string, list: readonly W[]) => {
+    const byId = new Map<string, W[]>();
+    for (const w of list) {
+      const id = placed(pick(w), w);
+      const rows = byId.get(id);
+      if (rows) rows.push(w);
+      else byId.set(id, [w]);
+    }
+    const out: { section: WineSection; wines: W[] }[] = [];
+    const sortRows = (rows: W[]) => rows.sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    for (const s of ordered) {
+      const rows = byId.get(s.id);
+      if (rows?.length) out.push({ section: s, wines: sortRows(rows) });
+    }
+    for (const [id, rows] of byId) {
+      if (!known.has(id)) out.push({ section: { id, title: id, position: 9999 }, wines: sortRows(rows) });
+    }
+    return out;
+  };
+
+  return bucket(wineSectionOf, wines).map((g) => {
+    if (g.section.id !== LAST_BOTTLES_SECTION) return g;
+    const parts = bucket(ownWineSection, g.wines);
+    return { ...g, wines: parts.flatMap((p) => p.wines), parts };
+  });
 }
 
 // ── Bookings ─────────────────────────────────────────────────────────────────

@@ -305,7 +305,15 @@ export function WineList({
     return groupWinesBySection(
       matches.map((m) => m.wine),
       sections,
-    ).map(({ section, wines: list }) => [section, list.map((w) => byId.get(w.id)!)] as const);
+    ).map(({ section, wines: list, parts }) => ({
+      section,
+      // Last bottles come split by the section each bottle belongs to, in the
+      // wine list's order; every other section is one part with no sub-heading.
+      parts: (parts ?? [{ section: undefined, wines: list }]).map((p) => ({
+        section: p.section,
+        rows: p.wines.map((w) => byId.get(w.id)!),
+      })),
+    }));
   }, [matches, sections]);
 
   const filtered =
@@ -480,18 +488,27 @@ export function WineList({
               </div>
             ) : (
               <div className="card-stock rounded-sm px-6 py-8 sm:px-10">
-                {grouped.map(([section, list]) => (
+                {grouped.map(({ section, parts }) => (
                   <section key={section.id} className="mb-10 last:mb-0">
                     <h2 className="menu-heading text-[0.7rem] mb-2">{wineSectionTitle(section, locale)}</h2>
-                    <ul>
-                      {list.map(({ wine, region: r, country: c }) => (
-                        <Row
-                          key={wine.id}
-                          wine={wine}
-                          origin={[r, c].filter(Boolean).join(', ')}
-                        />
-                      ))}
-                    </ul>
+                    {parts.map((part) => (
+                      <div key={part.section?.id ?? 'all'} className={part.section ? 'mt-5 first:mt-3' : undefined}>
+                        {part.section && (
+                          <h3 className="text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                            {wineSectionTitle(part.section, locale)}
+                          </h3>
+                        )}
+                        <ul>
+                          {part.rows.map(({ wine, region: r, country: c }) => (
+                            <Row
+                              key={wine.id}
+                              wine={wine}
+                              origin={[r, c].filter(Boolean).join(', ')}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
                   </section>
                 ))}
               </div>
