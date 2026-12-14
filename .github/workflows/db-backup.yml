@@ -23,6 +23,9 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+          # Without a token the action asks GitHub for the latest CLI release
+          # as a stranger and can be turned away (rate limit), as on 2026-12-14.
+          github-token: ${{ github.token }}
       - name: Dump
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
