@@ -51,4 +51,31 @@ describe('wine sections', () => {
       ['last-bottles', ['lb']],
     ]);
   });
+
+  it('orders last bottles by the wine list sections and splits them into parts', () => {
+    const sections = [
+      { id: 'light-reds', title: 'Light reds', position: 45 },
+      ...DEFAULT_WINE_SECTIONS,
+    ];
+    const groups = groupWinesBySection(
+      [
+        w('red-late', { sectionId: 'red', position: 1, lastBottle: true }),
+        w('sp', { colour: 'sparkling', position: 30, lastBottle: true }),
+        w('lr2', { sectionId: 'light-reds', position: 9, lastBottle: true }),
+        w('lr1', { sectionId: 'light-reds', position: 3, lastBottle: true }),
+        w('lost', { colour: 'white', sectionId: 'gone', position: 2, lastBottle: true }),
+        w('on', { sectionId: 'red', position: 5 }),
+      ],
+      sections,
+    );
+    const last = groups.find((g) => g.section.id === 'last-bottles')!;
+    expect(last.wines.map((x) => x.id)).toEqual(['sp', 'lr1', 'lr2', 'lost', 'red-late']);
+    expect(last.parts?.map((p) => [p.section.id, p.wines.map((x) => x.id)])).toEqual([
+      ['sparkling', ['sp']],
+      ['light-reds', ['lr1', 'lr2']],
+      ['white', ['lost']],
+      ['red', ['red-late']],
+    ]);
+    expect(groups.find((g) => g.section.id === 'red')?.parts).toBeUndefined();
+  });
 });
