@@ -53,14 +53,16 @@
 }
 
 /* A category line inside Last bottles: the wine list section the bottles
-   come from, smaller than the section head, no rule. */
+   come from, smaller than the section head, no rule. The space above keeps
+   it clear of the last bottle of the category before it on paper. If these
+   margins change, change SUB_MARGINS_PX in print/wine/page.tsx too. */
 .sec-sub {
   font-size: 7.5pt;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink);
-  margin: 10px 0 6px;
+  margin: 18px 0 7px;
 }
 
 .sec-head + .sec-sub {
