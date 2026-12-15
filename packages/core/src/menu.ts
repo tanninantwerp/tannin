@@ -125,19 +125,43 @@ export function sectionsFor(service: MenuService): readonly MenuSection[] {
 }
 
 /**
- * Which card is being served at `at`, in Europe/Brussels.
- *
- * The web app and the native apps both call this, so the site can never claim
- * the kitchen is open while the app says it is closed.
+ * When the afterhours card hands back to the kitchen card. Ta-nnin closes at
+ * midnight or 00:30 at the latest, so anyone reading the menu in the small
+ * hours is reading it after last call, not before tomorrow's kitchen.
  */
-export function serviceAt(at: Date = new Date()): MenuService {
-  const hhmm = new Intl.DateTimeFormat('en-GB', {
+export const AFTERHOURS_UNTIL = '06:00';
+
+function minutesOf(hhmm: string): number {
+  const [h, m] = hhmm.split(':');
+  return Number(h) * 60 + Number(m);
+}
+
+/** Minutes since midnight in Europe/Brussels, whatever zone the device is in. */
+export function brusselsMinutes(at: Date): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Brussels',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
-  }).format(at);
-  return hhmm >= LAST_CALL_KITCHEN ? 'afterhours' : 'kitchen';
+    hourCycle: 'h23',
+  }).formatToParts(at);
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  // Some engines still write midnight as 24 even with h23.
+  return (part('hour') % 24) * 60 + part('minute');
+}
+
+/**
+ * Which card is being served at `at`, in Europe/Brussels: the afterhours card
+ * from last call (21:30) through the night until `AFTERHOURS_UNTIL`, the
+ * kitchen card the rest of the day.
+ *
+ * Comparing "HH:MM" strings with "21:30" alone put 00:00 to 21:29 on the
+ * kitchen side, so the card flipped back to the kitchen at midnight.
+ */
+export function serviceAt(at: Date = new Date()): MenuService {
+  const now = brusselsMinutes(at);
+  const from = minutesOf(LAST_CALL_KITCHEN);
+  const until = minutesOf(AFTERHOURS_UNTIL);
+  return now >= from || now < until ? 'afterhours' : 'kitchen';
 }
 
 /** `5.5` → `"5,5"`, matching the printed card and Belgian convention. */

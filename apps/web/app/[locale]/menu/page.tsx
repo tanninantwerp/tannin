@@ -4,6 +4,7 @@ import { SiteNav } from '@/components/SiteNav';
 import { MenuBoard } from '@/components/MenuBoard';
 import { SiteFooter } from '@/components/SiteFooter';
 import { alternatesFor } from '@/lib/metadata';
+import { serviceAt } from '@tannin/core';
 import { menu } from '@/lib/public-data';
 import { routing, type Locale } from '@/i18n/routing';
 
@@ -46,7 +47,7 @@ export default async function MenuPage({ params }: { params: Promise<{ locale: s
     <>
       <SiteNav />
       <main>
-        <MenuBoard sections={sections} />
+        <MenuBoard sections={sections} initialService={serviceAt()} />
       </main>
       <SiteFooter />
     </>
