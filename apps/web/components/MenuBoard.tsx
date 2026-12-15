@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   AFTERHOURS_STRAPLINE,
@@ -51,11 +51,26 @@ function Section({ section }: { section: MenuSection }) {
   );
 }
 
-export function MenuBoard({ sections: allSections }: { sections: readonly MenuSection[] }) {
+// useLayoutEffect on the client (runs before the first paint), useEffect on the server.
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+export function MenuBoard({
+  sections: allSections,
+  initialService = 'kitchen',
+}: {
+  sections: readonly MenuSection[];
+  /** The card the server rendered. The page is cached, so this can be old. */
+  initialService?: MenuService;
+}) {
   const t = useTranslations('menu');
 
-  // Opens on whichever card the kitchen is actually serving right now.
-  const [service, setService] = useState<MenuService>(() => serviceAt());
+  /*
+   * Starts on the card the server rendered, so the browser's first render
+   * matches the HTML it was sent. The page sits in a shared cache, so that
+   * HTML can be from before 21:30; the effect below then puts the card that
+   * is being served right now, by this device's clock, before the first paint.
+   */
+  const [service, setService] = useState<MenuService>(initialService);
 
   /*
    * Once somebody has picked a tab themselves, the clock stops choosing for
@@ -67,15 +82,25 @@ export function MenuBoard({ sections: allSections }: { sections: readonly MenuSe
    */
   const chosenManually = useRef(false);
 
+  useBeforePaint(() => {
+    setService(serviceAt());
+  }, []);
+
   useEffect(() => {
     const recheck = () => {
       if (!chosenManually.current) setService(serviceAt());
     };
     const id = window.setInterval(recheck, 60_000);
     document.addEventListener('visibilitychange', recheck);
+    // iPhone Safari can bring a page back from its back/forward cache, or
+    // from a tab left in the background, without a visibilitychange.
+    window.addEventListener('pageshow', recheck);
+    window.addEventListener('focus', recheck);
     return () => {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('pageshow', recheck);
+      window.removeEventListener('focus', recheck);
     };
   }, []);
 
