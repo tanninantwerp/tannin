@@ -121,6 +121,16 @@ export function normaliseVoucherCode(input: string): string | null {
   return /^\d{5}$/.test(s) ? s : null;
 }
 
+/**
+ * The voucher number from what a camera read off a voucher's QR. New vouchers
+ * carry just the number (Sacha, 2026-12-17); the ones printed or emailed before
+ * carry the admin address with `?code=` on the end, which still works.
+ */
+export function voucherCodeFromScan(text: string): string | null {
+  const fromLink = /[?&]code=([^&#\s]+)/i.exec(text);
+  return normaliseVoucherCode(fromLink ? decodeURIComponent(fromLink[1]!) : text);
+}
+
 /** `5000` -> `50`, `5050` -> `50,50`. The euro sign is printed on the card already. */
 export function voucherAmountLabel(cents: number): string {
   const euros = Math.floor(cents / 100);

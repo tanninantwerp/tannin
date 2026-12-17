@@ -92,14 +92,23 @@ export function GiftForm({ publishableKey }: { publishableKey: string }) {
           <p className="mt-5 leading-relaxed text-[var(--text-muted)]">
             {t('body', { bar: VENUE.name, shop: SHOP.name })}
           </p>
-          <Image
-            src="/gift/voucher.webp"
-            alt={t('previewAlt')}
-            width={840}
-            height={1188}
-            className="mx-auto mt-10 w-full max-w-sm border border-[var(--surface-edge)] shadow-sm"
-            priority
-          />
+          {/*
+            A fixed picture of a voucher, not a preview of this one: the caption
+            says so, so nobody waits for their own names to appear on it.
+          */}
+          <figure className="mx-auto mt-10 w-full max-w-sm">
+            <Image
+              src="/gift/voucher.webp"
+              alt={t('previewAlt')}
+              width={840}
+              height={1188}
+              className="w-full border border-[var(--surface-edge)] shadow-sm"
+              priority
+            />
+            <figcaption className="mt-2 text-center text-[0.68rem] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+              {t('previewCaption')}
+            </figcaption>
+          </figure>
           <ul className="mt-6 flex flex-col gap-1.5 text-[0.85rem] leading-relaxed text-[var(--text-muted)]">
             <li>{t('factValid')}</li>
             <li>{t('factSplit')}</li>

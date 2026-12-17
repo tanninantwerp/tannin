@@ -198,7 +198,7 @@
   "visit": {
     "eyebrow": "Find us",
     "maps": "Open in Maps",
-    "walkIn": "Walk in and we will find you a spot if we have one. For a table on a Friday or Saturday, or for anything above eight people, message us first.",
+    "walkIn": "Walk in and we will find you a spot if we have one.",
     "shopBody": "The bottle shop, just across the road at {street}. Anything you drink here you can take home from there.",
     "hoursHeading": "Opening hours",
     "exceptionsHeading": "Exceptional hours",
@@ -381,6 +381,7 @@
     "heading": "Give someone a glass, or a few",
     "body": "Any amount from 20 euros, with their name and your message on it. We email it to you as a PDF to print, forward or simply show on a phone. Good at {bar} and at {shop} across the road.",
     "previewAlt": "The Ta-nnin x CE-LLAR gift voucher",
+    "previewCaption": "Example",
     "factValid": "Valid for 12 months from the day you buy it.",
     "factSplit": "Spend it in one go or over several visits; what is left stays on the card.",
     "factBoth": "Redeem it at {bar} or at {shop}.",

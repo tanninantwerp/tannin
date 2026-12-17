@@ -56,16 +56,6 @@ export interface GiftVoucherRow {
   emailed_at: string | null;
 }
 
-/**
- * Where the QR on the back of the card points: the admin's redeem screen with
- * the code filled in. `ADMIN_URL` is the admin's origin; without it the card
- * still carries the code, just no QR.
- */
-export function redeemUrlFor(code: string): string | null {
-  const admin = process.env.ADMIN_URL?.trim().replace(/\/$/, '');
-  return admin ? `${admin}/vouchers?code=${encodeURIComponent(code)}` : null;
-}
-
 /** The A4 voucher made for the website, readable on a phone as well as printed. */
 export function voucherPdf(v: GiftVoucherRow): Promise<Uint8Array> {
   return renderOnlineVoucherPdf({
@@ -75,7 +65,6 @@ export function voucherPdf(v: GiftVoucherRow): Promise<Uint8Array> {
     recipientName: v.recipient_name,
     fromName: v.from_name,
     note: v.note,
-    redeemUrl: redeemUrlFor(v.code!),
     locale: v.locale,
   });
 }

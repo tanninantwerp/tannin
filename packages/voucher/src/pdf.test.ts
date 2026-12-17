@@ -17,7 +17,6 @@ describe('renderVoucherPdf', () => {
       recipientName: 'Marieke',
       fromName: 'Jan',
       note: 'Happy birthday - drink something orange on me.',
-      redeemUrl: 'https://admin.ta-nnin.be/vouchers?code=TN-7KQ4-M9XD',
     });
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(2);

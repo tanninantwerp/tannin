@@ -22,12 +22,6 @@ export interface VoucherPdfInput {
   recipientName?: string | null;
   fromName?: string | null;
   note?: string | null;
-  /**
-   * Where the QR code on the back points: the admin's redeem screen with this
-   * code filled in, so staff scan it with the bar phone. Left off, the back
-   * carries only the code.
-   */
-  redeemUrl?: string | null;
 }
 
 /**
@@ -107,13 +101,15 @@ export async function renderVoucherPdf(input: VoucherPdfInput): Promise<Uint8Arr
   const qrSize = 46;
   const qrX = box.x + box.width - qrSize - 18;
   const qrY = box.y + 26;
-  if (input.redeemUrl) drawQr(back, input.redeemUrl, qrX, qrY, qrSize);
+  // The QR holds only the voucher number (Sacha, 2026-12-17), so any phone
+  // camera shows the number and the admin's Scan button reads it straight in.
+  drawQr(back, input.code, qrX, qrY, qrSize);
   const label = input.code;
   const labelSize = 6.5;
   const labelWidth = regular.widthOfTextAtSize(label, labelSize);
   back.drawText(label, {
     x: qrX + qrSize / 2 - labelWidth / 2,
-    y: input.redeemUrl ? qrY - 12 : qrY,
+    y: qrY - 12,
     size: labelSize,
     font: regular,
     color: INK,
