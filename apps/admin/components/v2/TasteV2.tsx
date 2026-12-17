@@ -8,6 +8,7 @@ import { ScanBarcodeDialog } from '@/components/BarcodeScanner';
 import { LabelPhoto, labelTitle } from '@/components/LabelPhoto';
 import { matchLabel } from '@/lib/labelMatch';
 import type { LabelFields } from '@/lib/labelScan';
+import { noteLines } from '@/lib/tastingNote';
 import { euro, glassNote, PageHead } from './ui';
 
 /**
@@ -36,6 +37,7 @@ interface TasteWine {
 }
 
 type Note = { from: 'list' | 'ai'; text: string } | { from: 'error'; text: string };
+
 
 function fold(s: string): string {
   return s
@@ -290,6 +292,7 @@ function TasteCard({ wine, onBack }: { wine: TasteWine; onBack: () => void }) {
       colour: wine.colour,
       country: wine.country,
       region: wine.region,
+      grapes: wine.grapes,
     }).catch(() => ({ ok: false as const, error: 'The AI note failed. Try again.' }));
     setBusy(false);
     setNote(r.ok ? { from: 'ai', text: r.note } : { from: 'error', text: r.error });
@@ -317,7 +320,12 @@ function TasteCard({ wine, onBack }: { wine: TasteWine; onBack: () => void }) {
       {note && note.from !== 'error' && (
         <section className="card mt-5 p-4">
           <h2 className="block-title">{note.from === 'list' ? 'Tasting note from our wine list' : 'AI tasting note, found on the web'}</h2>
-          <p className="mt-2 text-[var(--fs-emphasis)] leading-relaxed">{note.text}</p>
+          {/* Bullet points, quicker to read out than a paragraph (Sacha, 2026-12-17). */}
+          <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[var(--fs-emphasis)] leading-relaxed">
+            {noteLines(note.text).map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
           {note.from === 'ai' && (
             <p className="mt-3 text-[var(--fs-label)] text-[var(--text-muted)]">Only to help a guest. It may be wrong: trust your own taste first.</p>
           )}
