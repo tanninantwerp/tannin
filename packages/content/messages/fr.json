@@ -392,6 +392,6 @@
     "bottlesBody": "Vous l'avez bu au bar ? Voici celles que vous pouvez emporter."
   },
   "gift": {
-    "previewCaption": "Exemple"
+    "previewCaption": "Aperçu. Le numéro du bon et le code QR sont ajoutés après le paiement."
   }
 }

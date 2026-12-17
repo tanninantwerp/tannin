@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   GIFT_FIELD_LIMITS,
@@ -14,6 +13,7 @@ import {
   type GiftDraft,
 } from '@tannin/core';
 import { GiftPayment } from './GiftPayment';
+import { VoucherPreview } from './VoucherPreview';
 
 /**
  * Buying a gift voucher.
@@ -92,23 +92,16 @@ export function GiftForm({ publishableKey }: { publishableKey: string }) {
           <p className="mt-5 leading-relaxed text-[var(--text-muted)]">
             {t('body', { bar: VENUE.name, shop: SHOP.name })}
           </p>
-          {/*
-            A fixed picture of a voucher, not a preview of this one: the caption
-            says so, so nobody waits for their own names to appear on it.
-          */}
-          <figure className="mx-auto mt-10 w-full max-w-sm">
-            <Image
-              src="/gift/voucher.webp"
-              alt={t('previewAlt')}
-              width={840}
-              height={1188}
-              className="w-full border border-[var(--surface-edge)] shadow-sm"
-              priority
-            />
-            <figcaption className="mt-2 text-center text-[0.68rem] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-              {t('previewCaption')}
-            </figcaption>
-          </figure>
+          {/* Their own voucher, filling in as they type; empty lines until then. */}
+          <VoucherPreview
+            locale={locale}
+            recipientName={recipientName}
+            fromName={fromName}
+            note={note}
+            amountEuros={amountEuros}
+            alt={t('previewAlt')}
+            caption={t('previewCaption')}
+          />
           <ul className="mt-6 flex flex-col gap-1.5 text-[0.85rem] leading-relaxed text-[var(--text-muted)]">
             <li>{t('factValid')}</li>
             <li>{t('factSplit')}</li>
