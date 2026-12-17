@@ -216,7 +216,7 @@
   "visit": {
     "eyebrow": "Waar we zitten",
     "maps": "Bekijk op de kaart",
-    "walkIn": "Kom gerust binnen, we vinden wel een plekje als er een vrij is. Voor een tafel op vrijdag of zaterdag, of met meer dan acht, stuur je ons beter eerst een berichtje.",
+    "walkIn": "Kom gerust binnen, we vinden wel een plekje als er een vrij is. Reserveer online, of stuur ons een berichtje voor groepen van meer dan acht.",
     "shopBody": "De flessenwinkel, net aan de overkant op {street}. Alles wat je hier drinkt, kan je daar meenemen.",
     "hoursHeading": "Openingsuren",
     "exceptionsHeading": "Uitzonderlijke uren",
@@ -399,6 +399,7 @@
     "heading": "Trakteer iemand op een glas, of een paar",
     "body": "Elk bedrag vanaf 20 euro, met hun naam en jouw boodschap erop. We mailen hem als pdf om af te drukken, door te sturen of gewoon op je gsm te tonen. Geldig bij {bar} en bij {shop} aan de overkant.",
     "previewAlt": "De cadeaubon van Ta-nnin x CE-LLAR",
+    "previewCaption": "Voorbeeld",
     "factValid": "12 maanden geldig vanaf de dag van aankoop.",
     "factSplit": "In één keer of over meerdere bezoeken te gebruiken; wat overblijft, blijft op de bon.",
     "factBoth": "In te wisselen bij {bar} of bij {shop}.",

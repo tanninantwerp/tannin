@@ -54,7 +54,8 @@ export function Accolades() {
             href={url}
             target="_blank"
             rel="noreferrer"
-            className="mt-4 inline-block border-b border-[var(--surface-edge)] pb-0.5 text-[0.78rem] text-[var(--text-muted)] hover:border-[var(--accent)]"
+            // The ::before box makes the tap area about 45px tall without moving the line.
+            className="relative mt-4 inline-block border-b border-[var(--surface-edge)] pb-0.5 text-[0.78rem] text-[var(--text-muted)] before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:border-[var(--accent)]"
           >
             {t('readOn', { guide: name })}
           </a>

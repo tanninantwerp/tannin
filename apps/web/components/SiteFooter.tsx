@@ -4,7 +4,7 @@ import { SHOP, VENUE } from '@tannin/core';
 import { Link } from '@/i18n/navigation';
 import { HomeLink } from './home-link';
 import { LanguageSwitcher } from './LanguageSwitcher';
-import { FooterPages } from './FooterPages';
+import { FOOTER_LINK, FooterPages } from './FooterPages';
 
 /** Fixed bottom line credit. */
 function ForgedBy() {
@@ -63,12 +63,12 @@ export function SiteFooter() {
           <ForgedBy />
         </div>
 
-        <div className="order-2 flex flex-col gap-2 text-[0.75rem] text-[var(--color-paper)]/60 sm:order-3 sm:text-right">
+        <div className="order-2 flex flex-col gap-0 text-[0.75rem] text-[var(--color-paper)]/60 sm:order-3 sm:gap-2 sm:text-right">
           <a
             href={`https://instagram.com/${VENUE.instagram.replace('@', '')}`}
             target="_blank"
             rel="noreferrer"
-            className="hover:text-[var(--color-green-pale)]"
+            className={FOOTER_LINK}
           >
             {t('bar', { handle: VENUE.instagram })}
           </a>
@@ -76,11 +76,11 @@ export function SiteFooter() {
             href={`https://instagram.com/${SHOP.instagram.replace('@', '')}`}
             target="_blank"
             rel="noreferrer"
-            className="hover:text-[var(--color-green-pale)]"
+            className={FOOTER_LINK}
           >
             {t('shop', { handle: SHOP.instagram })}
           </a>
-          <Link href="/gift" className="hover:text-[var(--color-green-pale)]">
+          <Link href="/gift" className={FOOTER_LINK}>
             {t('gift')}
           </Link>
           <FooterPages />

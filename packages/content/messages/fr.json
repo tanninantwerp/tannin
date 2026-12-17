@@ -214,7 +214,7 @@
   "visit": {
     "eyebrow": "Nous trouver",
     "maps": "Ouvrir dans Maps",
-    "walkIn": "Passez sans réserver, nous vous trouverons une place s'il y en a une. Pour une table le vendredi ou le samedi, ou à plus de huit, envoyez-nous d'abord un message.",
+    "walkIn": "Passez sans réserver, nous vous trouverons une place s'il y en a une. Réservez en ligne, ou envoyez-nous un message pour les groupes de plus de huit.",
     "shopBody": "La cave à vin, juste en face au {street}. Tout ce que vous buvez ici, vous pouvez l'emporter de là-bas.",
     "hoursHeading": "Horaires d'ouverture",
     "exceptionsHeading": "Horaires exceptionnels",
@@ -390,5 +390,8 @@
     "bottlesEyebrow": "En rayon",
     "bottlesHeading": "En cave en ce moment",
     "bottlesBody": "Vous l'avez bu au bar ? Voici celles que vous pouvez emporter."
+  },
+  "gift": {
+    "previewCaption": "Exemple"
   }
 }
