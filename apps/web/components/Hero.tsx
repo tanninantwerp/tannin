@@ -97,11 +97,10 @@ export function Hero({
             desktop it is lifted out of the flow to the top-left, over the dark
             ceiling of the photo and clear of the seated guests (see globals).
           */}
-          <span
-            role="img"
-            aria-label={`${VENUE.name} - ${VENUE.strapline}`}
-            className={`neon-logo block ${NEON_TONE_CLASS[neon]}`}
-          />
+          <h1 className="sr-only">
+            {VENUE.name} - {VENUE.strapline}, {VENUE.city}
+          </h1>
+          <span aria-hidden="true" className={`neon-logo block ${NEON_TONE_CLASS[neon]}`} />
 
           <p className="max-w-xs text-[0.95rem] leading-relaxed text-[var(--color-paper)]/80">
             {t('hero.intro')}

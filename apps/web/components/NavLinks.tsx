@@ -44,8 +44,8 @@ export function NavLinks({
             aria-current={current ? 'page' : undefined}
             className={
               current
-                ? 'relative border-b border-transparent pb-1'
-                : 'relative border-b border-transparent pb-1 hover:border-[var(--color-green-pale)]'
+                ? 'relative border-b border-transparent pb-1 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[""]'
+                : 'relative border-b border-transparent pb-1 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[""] hover:border-[var(--color-green-pale)]'
             }
           >
             {key === 'cellar' ? <span className="neon-text">{t(`nav.${key}`)}</span> : t(`nav.${key}`)}

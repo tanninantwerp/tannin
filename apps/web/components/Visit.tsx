@@ -35,9 +35,9 @@ export function Visit({
           <p className="text-[0.7rem] uppercase tracking-[0.26em] text-[var(--text-muted)]">
             {t('eyebrow')}
           </p>
-          <h2 className="mt-2 font-[family-name:var(--font-voces)] text-[length:var(--text-section)] leading-tight text-balance">
+          <h1 className="mt-2 font-[family-name:var(--font-voces)] text-[length:var(--text-section)] leading-tight text-balance">
             {VENUE.street}
-          </h2>
+          </h1>
 
           <address className="mt-6 not-italic leading-relaxed text-[var(--text-muted)]">
             {VENUE.street}
@@ -83,11 +83,11 @@ export function Visit({
             <p className="text-[0.68rem] uppercase tracking-[0.22em] text-[var(--accent)]">
               {SHOP.tagline}
             </p>
-            <h3 className="mt-1 font-[family-name:var(--font-voces)] text-xl">
+            <h2 className="mt-1 font-[family-name:var(--font-voces)] text-xl">
               <Link href="/cellar" className="hover:text-[var(--accent)]">
                 {SHOP.name} →
               </Link>
-            </h3>
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
               {t('shopBody', { street: SHOP.street })}
             </p>
@@ -103,7 +103,7 @@ export function Visit({
         </div>
 
         <div className="card-stock rounded-sm px-7 py-9">
-          <h3 className="menu-heading text-[0.72rem]">{t('hoursHeading')}</h3>
+          <h2 className="menu-heading text-[0.72rem]">{t('hoursHeading')}</h2>
           <dl className="mt-5">
             {week.map((day) => {
               const window = open.get(day);
@@ -124,7 +124,7 @@ export function Visit({
           </dl>
           {exceptions.length > 0 && (
             <div className="mt-6 border-t border-[var(--surface-edge)] pt-4">
-              <h4 className="menu-heading text-[0.66rem]">{t('exceptionsHeading')}</h4>
+              <h3 className="menu-heading text-[0.66rem]">{t('exceptionsHeading')}</h3>
               <dl className="mt-3">
                 {exceptions.map((ex) => (
                   <div
