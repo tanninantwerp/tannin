@@ -80,6 +80,7 @@ export function Events({ events = [] }: { events?: readonly EventItem[] }) {
           <p className="mt-12 text-[var(--text-muted)]">{t('empty')}</p>
         ) : (
           <>
+            {upcoming.length === 0 && <p className="mt-12 text-[var(--text-muted)]">{t('empty')}</p>}
             {upcoming.length > 0 && (
               <div className="mt-12">
                 <h2 className="menu-heading text-[0.72rem]">{t('upcoming')}</h2>

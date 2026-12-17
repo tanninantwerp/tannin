@@ -45,6 +45,7 @@ export default async function DrinksPage({ params }: { params: Promise<{ locale:
   setRequestLocale(locale);
 
   const t = await getTranslations('drinksPage');
+  const nav = await getTranslations('nav');
   const [sections, updatedAt] = await Promise.all([barList(), barListUpdatedAt()]);
   const listUpdated = updatedAt
     ? new Intl.DateTimeFormat(LOCALE_TAG[locale], {
@@ -63,6 +64,7 @@ export default async function DrinksPage({ params }: { params: Promise<{ locale:
           there. */}
       <SiteNav />
 
+      <h1 className="sr-only">{nav('drinks')}</h1>
       <DrinksMenu sections={sections} />
 
       <footer className="mx-auto max-w-2xl px-4 pb-14 text-[0.72rem] text-[var(--text-muted)]">

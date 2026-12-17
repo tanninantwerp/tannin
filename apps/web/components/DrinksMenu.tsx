@@ -74,7 +74,7 @@ export function DrinksMenu({ sections: barList }: { sections: readonly DrinkSect
         visible at once instead of hidden behind a scrollbar or a dropdown.
       */}
       {!query && (
-        <nav className="mx-auto flex max-w-2xl flex-wrap gap-2 px-4 pt-4">
+        <nav aria-label={t('sectionsLabel')} className="mx-auto flex max-w-2xl flex-wrap gap-2 px-4 pt-4">
           {barList.map((section) => (
             <a
               key={section.id}

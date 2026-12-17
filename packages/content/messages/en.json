@@ -25,6 +25,7 @@
   },
   "language": {
     "label": "Language",
+    "footerLabel": "Language (footer)",
     "en": "EN",
     "nl": "NL",
     "fr": "FR",
@@ -219,6 +220,7 @@
     "gift": "Gift vouchers"
   },
   "drinksPage": {
+    "sectionsLabel": "Sections of the drinks list",
     "lastCall": "Kitchen takes its last order at {time}. The bar keeps going.",
     "updated": "List last updated {date}. Ask us what has just been opened.",
     "searchPlaceholder": "Search a grape, a producer, a country…",
