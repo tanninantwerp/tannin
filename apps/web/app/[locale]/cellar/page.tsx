@@ -6,14 +6,15 @@ import { Cellar } from '@/components/Cellar';
 import { SiteFooter } from '@/components/SiteFooter';
 import { alternatesFor } from '@/lib/metadata';
 import { publishedEvents, wines as wineList } from '@/lib/public-data';
+import { shopOpeningHours, upcomingShopExceptions } from '@/lib/hours';
 import { routing, type Locale } from '@/i18n/routing';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-// Events and the shop's bottles are edited in admin; catch up within the shift,
-// same as the wine list.
+// Events, the shop's bottles and its hours are edited in admin; catch up within
+// the shift, same as the wine list.
 export const revalidate = 30;
 
 export async function generateMetadata({
@@ -41,9 +42,11 @@ export default async function CellarPage({ params }: { params: Promise<{ locale:
   setRequestLocale(locale);
 
   // Either list failing leaves its section out; the shop's own facts still render.
-  const [events, wines] = await Promise.all([
+  const [events, wines, hours, exceptions] = await Promise.all([
     publishedEvents().catch(() => []),
     wineList().catch(() => []),
+    shopOpeningHours(),
+    upcomingShopExceptions(),
   ]);
 
   const jsonLd = {
@@ -59,7 +62,7 @@ export default async function CellarPage({ params }: { params: Promise<{ locale:
     },
     email: SHOP.eventsEmail,
     sameAs: [`https://instagram.com/${SHOP.instagram.replace('@', '')}`],
-    openingHoursSpecification: SHOP.hours.map((h) => ({
+    openingHoursSpecification: hours.map((h) => ({
       '@type': 'OpeningHoursSpecification',
       dayOfWeek: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][h.weekday],
       opens: h.opens,
@@ -71,7 +74,7 @@ export default async function CellarPage({ params }: { params: Promise<{ locale:
     <>
       <SiteNav />
       <main>
-        <Cellar events={events} wines={wines} />
+        <Cellar events={events} wines={wines} hours={hours} exceptions={exceptions} />
       </main>
       <SiteFooter />
       <script

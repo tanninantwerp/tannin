@@ -214,7 +214,9 @@ export async function renderOnlineVoucherPdf(input: OnlineVoucherPdfInput): Prom
   page.drawText(code.text, { x: RIGHT_X, y: T(top + 124), size: code.size, font: medium, color: INK });
   field(page, t.validUntil, RIGHT_X, top + 152, textW, medium, bottom);
   page.drawText(voucherDateLabel(input.validUntil), { x: RIGHT_X, y: T(top + 192), size: 15, font: medium, color: INK });
-  if (input.redeemUrl) drawQr(page, input.redeemUrl, qrX, T(bottom), qrSize);
+  // The QR holds only the voucher number (Sacha, 2026-12-17): any phone camera
+  // shows it, and the admin's Scan button reads it straight in.
+  drawQr(page, input.code, qrX, T(bottom), qrSize);
 
   // The card's closing line under the same gold rule as the top.
   rule(page, T(BOTTOM_RULE), 160);

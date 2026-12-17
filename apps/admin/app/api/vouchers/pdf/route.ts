@@ -49,10 +49,8 @@ export async function GET(req: Request) {
   const v = data as Row | null;
   if (!v?.code || !v.valid_until) return NextResponse.json({ error: 'No such voucher.' }, { status: 404 });
 
-  // The QR opens this admin's redeem screen, wherever it is hosted. A voucher
-  // bought online reprints as the A4 page the guest was emailed; one sold over
-  // the bar as the Canva card.
-  const origin = new URL(req.url).origin;
+  // A voucher bought online reprints as the A4 page the guest was emailed; one
+  // sold over the bar as the Canva card. Both carry a QR of the voucher number.
   const render = v.source === 'online' ? renderOnlineVoucherPdf : renderVoucherPdf;
   const pdf = await render({
     code: v.code,
@@ -61,7 +59,6 @@ export async function GET(req: Request) {
     recipientName: v.recipient_name,
     fromName: v.from_name,
     note: v.note,
-    redeemUrl: `${origin}/vouchers?code=${encodeURIComponent(v.code)}`,
     locale: v.locale,
   });
 

@@ -95,7 +95,8 @@ export function Visit({
               href={`https://instagram.com/${SHOP.instagram.replace('@', '')}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 inline-block text-sm text-[var(--text-muted)] hover:text-[var(--accent)]"
+              // The ::before box makes the tap area about 44px tall without moving it.
+              className="relative mt-2 inline-block text-sm text-[var(--text-muted)] before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:text-[var(--accent)]"
             >
               {SHOP.instagram}
             </a>

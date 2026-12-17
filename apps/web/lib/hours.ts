@@ -1,7 +1,7 @@
-import { SERVICE_WINDOWS, toISODate } from '@tannin/core';
+import { SERVICE_WINDOWS, SHOP, toISODate } from '@tannin/core';
 import type { ServiceWindow } from '@tannin/core';
 import type { HoursException } from '@tannin/supabase';
-import { hoursExceptions, serviceWindows } from '@/lib/public-data';
+import { hoursExceptions, serviceWindows, shopHours, shopHoursExceptions } from '@/lib/public-data';
 
 /**
  * The live opening hours for server rendering - the hours block on the site and
@@ -32,6 +32,31 @@ export async function openingHours(): Promise<readonly ServiceWindow[]> {
 export async function upcomingHoursExceptions(): Promise<HoursException[]> {
   try {
     return await hoursExceptions(toISODate(new Date()));
+  } catch {
+    return [];
+  }
+}
+
+/** One open day of CE-LLAR's week. */
+export type ShopWindow = { weekday: number; opens: string; closes: string };
+
+/**
+ * CE-LLAR's week from Admin > Opening hours (migration 0073). Falls back to the
+ * week in SHOP.hours if the read fails or the table is not there yet, so the
+ * shop page always has hours.
+ */
+export async function shopOpeningHours(): Promise<readonly ShopWindow[]> {
+  try {
+    return await shopHours();
+  } catch {
+    return SHOP.hours;
+  }
+}
+
+/** CE-LLAR's closed days and one-off hours from today on. Empty on failure. */
+export async function upcomingShopExceptions(): Promise<HoursException[]> {
+  try {
+    return await shopHoursExceptions(toISODate(new Date()));
   } catch {
     return [];
   }
