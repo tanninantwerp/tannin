@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { renderOnlineVoucherPdf } from './online';
 
 describe('renderOnlineVoucherPdf', () => {
+  it('draws an empty card for the website preview, smaller than a filled one', async () => {
+    const input = { code: '10023', amountCents: 5000, validUntil: '2027-12-17', recipientName: 'Marieke', fromName: 'Jan' };
+    const filled = await renderOnlineVoucherPdf(input);
+    const blank = await renderOnlineVoucherPdf({ ...input, recipientName: null, fromName: null, blank: true });
+    expect((await PDFDocument.load(blank)).getPageCount()).toBe(1);
+    expect(blank.length).toBeLessThan(filled.length);
+  });
+
   it('is one portrait A4 page', async () => {
     const bytes = await renderOnlineVoucherPdf({
       code: 'TN-7KQ4-M9XD',
