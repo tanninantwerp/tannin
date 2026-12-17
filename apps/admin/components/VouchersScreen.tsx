@@ -1,7 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { normaliseVoucherCode, parseEuroInput, voucherAmountLabel, voucherDateLabel } from '@tannin/core';
+import {
+  normaliseVoucherCode,
+  parseEuroInput,
+  voucherAmountLabel,
+  voucherCodeFromScan,
+  voucherDateLabel,
+} from '@tannin/core';
+import { ScanBarcodeDialog } from '@/components/BarcodeScanner';
 import { getDb } from '@/lib/supabase';
 import { isRefund, refundRefusal } from '@/lib/voucherRefund';
 import { markVouchersSeen } from '@/lib/vouchersSeen';
@@ -109,6 +116,7 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
 
   // Redeem
   const [codeInput, setCodeInput] = useState(initialCode);
+  const [scanning, setScanning] = useState(false);
   const [current, setCurrent] = useState<Voucher | null>(null);
   const [history, setHistory] = useState<Redemption[]>([]);
   const [amountInput, setAmountInput] = useState('');
@@ -300,7 +308,7 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
     <main className="admin-main">
       <h1 className="page-title">Gift vouchers</h1>
       <p className="page-dek">
-        Scan the QR on the back of a voucher, or type its code, then take off what was spent. What is left stays
+        Scan the QR on the voucher, or type its number, then take off what was spent. What is left stays
         on the voucher for next time.
       </p>
 
@@ -327,7 +335,19 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
         <button type="submit" className="btn btn-primary min-h-11">
           Find
         </button>
+        {/* The voucher's QR holds its number; older ones hold the admin address with ?code=. */}
+        <button type="button" onClick={() => setScanning(true)} className="btn btn-quiet min-h-11">
+          Scan
+        </button>
       </form>
+      {scanning && (
+        <ScanBarcodeDialog
+          title="Scan the voucher's QR code"
+          hint="Point the camera at the QR code on the voucher. It opens as soon as the camera reads it."
+          onCode={(text) => void open(voucherCodeFromScan(text) ?? text)}
+          onClose={() => setScanning(false)}
+        />
+      )}
 
       {current && currentState && (
         <div className="card mt-4 p-4">

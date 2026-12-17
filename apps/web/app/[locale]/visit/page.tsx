@@ -30,6 +30,13 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * Re-rendered at most every 30 seconds, like the other pages that read the
+ * database. Without it the page was built once at deploy, so hours and
+ * closures changed in the admin never reached it.
+ */
+export const revalidate = 30;
+
 /** Hours, both addresses, and the shop across the road. */
 export default async function VisitPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
