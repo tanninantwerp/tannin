@@ -63,9 +63,10 @@ export function LanguageSwitcher({
             href={hrefFor(locale, pathname)}
             hrefLang={locale}
             aria-current={locale === active ? 'page' : undefined}
-            // The ::before box makes the tap area about 44px tall and 30px wide
-            // without moving the letters.
-            className={`relative before:absolute before:-inset-x-1.5 before:-inset-y-3.5 before:content-[''] ${locale === active ? style.lit : style.dim}`}
+            // The ::before box makes the tap area about 45px tall and 44px wide
+            // without moving the letters. 12px each side is as wide as it goes
+            // before it reaches the next language's letters.
+            className={`relative before:absolute before:-inset-x-3 before:-inset-y-3.5 before:content-[''] ${locale === active ? style.lit : style.dim}`}
           >
             <span className="sr-only">{t(`${locale}Full`)}</span>
             <span aria-hidden="true">{t(locale)}</span>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { fetchHoursExceptions, removeHoursException, setHoursException } from '@tannin/supabase';
-import type { HoursException } from '@tannin/supabase';
+import type { HoursException, HoursPlace } from '@tannin/supabase';
 import { toISODate } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 
@@ -12,17 +12,20 @@ import { getDb } from '@/lib/supabase';
  * Two kinds, one row per date: the door is shut all day (Christmas), or it opens
  * for a one-off window (closing at 23:00 for an event). Nothing here touches
  * bookings - Ta-nnin books through Zenchef; this only changes what the site's
- * hours block says. The regular week lives in the Opening hours editor below.
+ * hours block says. The regular week lives in the editor below it.
+ *
+ * `place="shop"` keeps CE-LLAR's closures (migration 0073), shown on the CE-LLAR page.
  */
-export function HoursExceptions() {
+export function HoursExceptions({ place = 'bar' }: { place?: HoursPlace }) {
+  const shop = place === 'shop';
   const [rows, setRows] = useState<HoursException[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const [date, setDate] = useState('');
   const [closedAllDay, setClosedAllDay] = useState(true);
-  const [opens, setOpens] = useState('17:00');
-  const [closes, setCloses] = useState('23:00');
+  const [opens, setOpens] = useState(shop ? '15:00' : '17:00');
+  const [closes, setCloses] = useState(shop ? '19:00' : '23:00');
   const [note, setNote] = useState('');
 
   const todayISO = toISODate(new Date());
@@ -30,13 +33,13 @@ export function HoursExceptions() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setRows(await fetchHoursExceptions(getDb(), todayISO));
+      setRows(await fetchHoursExceptions(getDb(), todayISO, place));
     } catch {
       // No exceptions yet reads the same as an empty list - don't put a scary
       // banner over an empty panel. A real failure surfaces when you try to save.
       setRows([]);
     }
-  }, [todayISO]);
+  }, [todayISO, place]);
 
   useEffect(() => {
     load();
@@ -54,7 +57,7 @@ export function HoursExceptions() {
         opens: closedAllDay ? null : opens,
         closes: closedAllDay ? null : closes,
         note: note.trim() || null,
-      });
+      }, place);
       setDate('');
       setNote('');
       setClosedAllDay(true);
@@ -68,7 +71,7 @@ export function HoursExceptions() {
   async function remove(d: string) {
     setError(null);
     try {
-      await removeHoursException(getDb(), d);
+      await removeHoursException(getDb(), d, place);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not remove that.');
@@ -84,17 +87,13 @@ export function HoursExceptions() {
     }).format(new Date(`${d}T00:00:00`));
 
   return (
-    <main className="admin-main">
-      <h1 className="page-title">Opening hours</h1>
-      <p className="page-dek">
-        One-off changes to the hours on the website - a day the door is shut (Christmas), or a night
-        you open different hours (closing at 23:00 for an event). The regular week is set further
-        down.
-      </p>
-
+    <section>
       {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       <div className="card mt-6 p-4">
+        <p className="mb-3 text-sm font-medium">
+          {shop ? 'CE-LLAR: closed days and one-off hours' : 'Ta-nnin: closed days and one-off hours'}
+        </p>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -170,6 +169,6 @@ export function HoursExceptions() {
           </ul>
         )}
       </div>
-    </main>
+    </section>
   );
 }

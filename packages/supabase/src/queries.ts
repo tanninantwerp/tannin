@@ -258,6 +258,51 @@ export async function setServiceWindow(
   if (error) throw error;
 }
 
+/** One weekday of CE-LLAR's week (migration 0073): no last seating, the shop has no kitchen. */
+export interface ShopHourRow {
+  weekday: number;
+  /** HH:MM. */
+  opens: string;
+  closes: string;
+  closed: boolean;
+}
+
+function toShopHourRow(r: Record<string, unknown>): ShopHourRow {
+  return {
+    weekday: r.weekday as number,
+    opens: (r.opens as string).slice(0, 5),
+    closes: (r.closes as string).slice(0, 5),
+    closed: Boolean(r.closed),
+  };
+}
+
+/** All seven weekdays of CE-LLAR's week, closed ones included - for the admin editor. */
+export async function fetchShopHourRows(db: SupabaseClient): Promise<ShopHourRow[]> {
+  const { data, error } = await db.from('shop_hours').select('weekday, opens, closes, closed').order('weekday');
+  if (error) throw error;
+  return (data ?? []).map(toShopHourRow);
+}
+
+/** CE-LLAR's open days only, for the website. Throws when the table is not there yet. */
+export async function fetchShopHours(
+  db: SupabaseClient,
+): Promise<{ weekday: number; opens: string; closes: string }[]> {
+  return (await fetchShopHourRows(db)).filter((r) => !r.closed).map(({ closed: _closed, ...r }) => r);
+}
+
+/** Save one weekday of CE-LLAR's week. */
+export async function setShopHour(
+  db: SupabaseClient,
+  weekday: number,
+  input: { opens: string; closes: string; closed: boolean },
+): Promise<void> {
+  const { error } = await db
+    .from('shop_hours')
+    .update({ opens: input.opens, closes: input.closes, closed: input.closed })
+    .eq('weekday', weekday);
+  if (error) throw error;
+}
+
 /**
  * A one-off opening-hours exception for a single date - closed all day, or open
  * for a different window than the usual weekday. Read publicly (it is shown on
@@ -274,6 +319,17 @@ export interface HoursException {
   /** The public caption - "Christmas", "Private event". */
   note: string | null;
 }
+
+/**
+ * Whose hours: Ta-nnin's (`bar`) or CE-LLAR's (`shop`, migration 0073). The two
+ * keep separate tables so nothing that reads the bar's hours changes.
+ */
+export type HoursPlace = 'bar' | 'shop';
+
+const EXCEPTIONS_TABLE: Record<HoursPlace, string> = {
+  bar: 'hours_exceptions',
+  shop: 'shop_hours_exceptions',
+};
 
 function toHoursException(r: Record<string, unknown>): HoursException {
   return {
@@ -292,8 +348,9 @@ function toHoursException(r: Record<string, unknown>): HoursException {
 export async function fetchHoursExceptions(
   db: SupabaseClient,
   fromDate?: string,
+  place: HoursPlace = 'bar',
 ): Promise<HoursException[]> {
-  let query = db.from('hours_exceptions').select('date, closed, opens, closes, note').order('date');
+  let query = db.from(EXCEPTIONS_TABLE[place]).select('date, closed, opens, closes, note').order('date');
   if (fromDate) query = query.gte('date', fromDate);
   const { data, error } = await query;
   if (error) throw error;
@@ -310,8 +367,9 @@ export async function setHoursException(
     closes?: string | null;
     note?: string | null;
   },
+  place: HoursPlace = 'bar',
 ): Promise<void> {
-  const { error } = await db.from('hours_exceptions').upsert({
+  const { error } = await db.from(EXCEPTIONS_TABLE[place]).upsert({
     date: input.date,
     closed: input.closed,
     // A closed day carries no times - clear them so a later reopen starts clean.
@@ -323,8 +381,12 @@ export async function setHoursException(
 }
 
 /** Remove the exception for one date. */
-export async function removeHoursException(db: SupabaseClient, date: string): Promise<void> {
-  const { error } = await db.from('hours_exceptions').delete().eq('date', date);
+export async function removeHoursException(
+  db: SupabaseClient,
+  date: string,
+  place: HoursPlace = 'bar',
+): Promise<void> {
+  const { error } = await db.from(EXCEPTIONS_TABLE[place]).delete().eq('date', date);
   if (error) throw error;
 }
 

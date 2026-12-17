@@ -9,6 +9,7 @@ import {
   fetchPublishedPages,
   fetchPublishedSocialPosts,
   fetchServiceWindows,
+  fetchShopHours,
   fetchSiteTexts,
   fetchWineCount,
   fetchWineSections,
@@ -53,3 +54,8 @@ export const pageBySlug = (slug: string) =>
 export const serviceWindows = () => cachedRead('service-windows', HOURS, () => fetchServiceWindows(getServerDb()));
 export const hoursExceptions = (from: string) =>
   cachedRead(`hours-exceptions:${from}`, HOURS, () => fetchHoursExceptions(getServerDb(), from));
+
+/** CE-LLAR's own week and one-off days (migration 0073), same life as the bar's hours. */
+export const shopHours = () => cachedRead('shop-hours', HOURS, () => fetchShopHours(getServerDb()));
+export const shopHoursExceptions = (from: string) =>
+  cachedRead(`shop-hours-exceptions:${from}`, HOURS, () => fetchHoursExceptions(getServerDb(), from, 'shop'));

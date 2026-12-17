@@ -48,6 +48,8 @@ const PLACES: Record<string, string> = {
   booking_changes: 'Booking changes',
   booking_settings: 'Booking settings',
   service_windows: 'Opening hours',
+  shop_hours: 'CE-LLAR opening hours',
+  shop_hours_exceptions: 'CE-LLAR closures',
   dining_tables: 'Tables',
   table_day_overrides: 'Tables (day)',
   day_notes: 'Day notes',

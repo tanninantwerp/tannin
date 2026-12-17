@@ -6,6 +6,7 @@ import {
   GIFT_PRESETS,
   VOUCHER_CODE_FIRST,
   normaliseVoucherCode,
+  voucherCodeFromScan,
   parseEuroInput,
   validateGiftOrder,
   voucherAmountLabel,
@@ -115,5 +116,19 @@ describe('parseEuroInput', () => {
     expect(parseEuroInput('-5')).toBeNull();
     expect(parseEuroInput('12,505')).toBeNull();
     expect(parseEuroInput('twelve')).toBeNull();
+  });
+});
+
+describe('voucherCodeFromScan', () => {
+  it('reads the number a new voucher QR holds', () => {
+    expect(voucherCodeFromScan('10023')).toBe('10023');
+  });
+  it('reads the number out of an older voucher QR, which held the admin address', () => {
+    expect(voucherCodeFromScan('https://admin.ta-nnin.be/vouchers?code=10023')).toBe('10023');
+    expect(voucherCodeFromScan('https://x.workers.dev/vouchers?code=TN10023&y=1')).toBe('10023');
+  });
+  it('gives nothing for a code that is not a voucher', () => {
+    expect(voucherCodeFromScan('5410228203582')).toBeNull();
+    expect(voucherCodeFromScan('https://example.com/')).toBeNull();
   });
 });

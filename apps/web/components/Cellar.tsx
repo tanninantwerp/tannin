@@ -1,9 +1,12 @@
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { SHOP } from '@tannin/core';
 import type { Wine } from '@tannin/core';
-import type { EventItem } from '@tannin/supabase';
+import type { EventItem, HoursException } from '@tannin/supabase';
 import { Link } from '@/i18n/navigation';
+import type { Locale } from '@/i18n/routing';
+import { LOCALE_TAG } from '@/i18n/tags';
+import type { ShopWindow } from '@/lib/hours';
 import { EventImage } from './EventImage';
 import { NeonCross } from './NeonCross';
 
@@ -22,14 +25,27 @@ import { NeonCross } from './NeonCross';
 export function Cellar({
   events = [],
   wines = [],
+  hours = SHOP.hours,
+  exceptions = [],
 }: {
   events?: readonly EventItem[];
   wines?: readonly Wine[];
+  /** The shop's open days, from Admin > Opening hours > CE-LLAR. */
+  hours?: readonly ShopWindow[];
+  /** Its closed days and one-off hours from today on. */
+  exceptions?: readonly HoursException[];
 }) {
   const t = useTranslations('cellar');
+  const tv = useTranslations('visit');
   const days = useTranslations('weekdays');
+  const locale = useLocale();
 
-  const open = new Map<number, { opens: string; closes: string }>(SHOP.hours.map((h) => [h.weekday, h]));
+  const open = new Map<number, { opens: string; closes: string }>(hours.map((h) => [h.weekday, h]));
+  // A short, local date for the exceptions list - "Thu 24 Dec", as on Visit.
+  const fmtShort = (iso: string) =>
+    new Intl.DateTimeFormat(LOCALE_TAG[locale as Locale], { weekday: 'short', day: 'numeric', month: 'short' }).format(
+      new Date(`${iso}T00:00:00`),
+    );
   // Monday first, the way a Belgian reads a week.
   const week = [1, 2, 3, 4, 5, 6, 0];
 
@@ -146,6 +162,28 @@ export function Cellar({
                 );
               })}
             </dl>
+            {exceptions.length > 0 && (
+              <div className="mt-6 border-t border-[var(--surface-edge)] pt-4">
+                <h4 className="menu-heading text-[0.66rem]">{tv('exceptionsHeading')}</h4>
+                <dl className="mt-3">
+                  {exceptions.map((ex) => (
+                    <div
+                      key={ex.date}
+                      className="flex items-baseline border-b border-[var(--surface-edge)] py-2 last:border-0"
+                    >
+                      <dt className="text-[0.82rem]">
+                        {fmtShort(ex.date)}
+                        {ex.note ? <span className="text-[var(--text-muted)]"> · {ex.note}</span> : null}
+                      </dt>
+                      <span className="rule-dotted" aria-hidden="true" />
+                      <dd className="text-[0.82rem] tabular-nums text-[var(--text-muted)]">
+                        {ex.closed ? t('closed') : `${ex.opens} – ${ex.closes}`}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
             <p className="mt-5 text-[0.72rem] text-[var(--text-muted)]">{t('hoursNote')}</p>
           </div>
         </div>
