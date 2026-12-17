@@ -11,7 +11,7 @@ const TONE = {
     rule: 'text-[var(--text-muted)]/50',
   },
   dark: {
-    dim: 'text-[var(--color-paper)]/45 hover:text-[var(--color-paper)]',
+    dim: 'text-[var(--color-paper)]/65 hover:text-[var(--color-paper)]',
     lit: 'text-[var(--color-paper)]',
     rule: 'text-[var(--color-paper)]/30',
   },
@@ -29,7 +29,14 @@ function hrefFor(locale: Locale, pathname: string) {
   return locale === routing.defaultLocale ? path || '/' : `/${locale}${path}`;
 }
 
-export function LanguageSwitcher({ tone = 'light' }: { tone?: keyof typeof TONE }) {
+/**
+ * `place` names the copy in the footer apart from the one at the top, so a
+ * screen reader's list of landmarks does not show two identical "Language" navs.
+ */
+export function LanguageSwitcher({
+  tone = 'light',
+  place = 'top',
+}: { tone?: keyof typeof TONE; place?: 'top' | 'footer' }) {
   const active = useLocale();
   // next-intl's version of the hook, which reports the path without the prefix.
   const pathname = usePathname();
@@ -38,8 +45,8 @@ export function LanguageSwitcher({ tone = 'light' }: { tone?: keyof typeof TONE 
 
   return (
     <nav
-      aria-label={t('label')}
-      className="flex shrink-0 items-center gap-2 text-[0.68rem] uppercase tracking-[0.2em]"
+      aria-label={place === 'footer' ? t('footerLabel') : t('label')}
+      className="flex shrink-0 items-center gap-2 text-[0.72rem] uppercase tracking-[0.2em]"
     >
       {routing.locales.map((locale, i) => (
         <span key={locale} className="flex items-center gap-2">
@@ -56,7 +63,9 @@ export function LanguageSwitcher({ tone = 'light' }: { tone?: keyof typeof TONE 
             href={hrefFor(locale, pathname)}
             hrefLang={locale}
             aria-current={locale === active ? 'page' : undefined}
-            className={locale === active ? style.lit : style.dim}
+            // The ::before box makes the tap area about 44px tall and 30px wide
+            // without moving the letters.
+            className={`relative before:absolute before:-inset-x-1.5 before:-inset-y-3.5 before:content-[''] ${locale === active ? style.lit : style.dim}`}
           >
             <span className="sr-only">{t(`${locale}Full`)}</span>
             <span aria-hidden="true">{t(locale)}</span>

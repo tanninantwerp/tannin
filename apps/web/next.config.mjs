@@ -9,6 +9,8 @@ const nextConfig = {
   // compiles them itself. Same trick keeps Metro happy on the Expo side.
   transpilePackages: ['@tannin/core', '@tannin/supabase', '@tannin/content'],
   typedRoutes: true,
+  // /_next/image does not resize on Cloudflare; see lib/image-loader.ts.
+  images: { loader: 'custom', loaderFile: './lib/image-loader.ts' },
   // Old WordPress URLs (ta-nnin.be before 2026-11-25) that Google still lists.
   async redirects() {
     return [

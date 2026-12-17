@@ -25,6 +25,7 @@
   },
   "language": {
     "label": "Taal",
+    "footerLabel": "Taal (voettekst)",
     "en": "EN",
     "nl": "NL",
     "fr": "FR",
@@ -237,6 +238,7 @@
     "gift": "Cadeaubonnen"
   },
   "drinksPage": {
+    "sectionsLabel": "Rubrieken van de drankkaart",
     "lastCall": "De keuken neemt haar laatste bestelling om {time}. De bar gaat gewoon door.",
     "updated": "Lijst laatst bijgewerkt op {date}. Vraag ons wat er net open is.",
     "searchPlaceholder": "Zoek een druif, een wijnmaker, een land…",

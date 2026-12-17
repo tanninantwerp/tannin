@@ -41,7 +41,7 @@ function Section({ section }: { section: MenuSection }) {
 
   return (
     <section className="break-inside-avoid mb-9">
-      <h3 className="menu-heading text-[0.72rem] mb-3">{t(`sections.${section.id}`)}</h3>
+      <h2 className="menu-heading text-[0.72rem] mb-3">{t(`sections.${section.id}`)}</h2>
       <ul>
         {section.items.map((item) => (
           <Item key={item.id} {...item} />
@@ -114,9 +114,9 @@ export function MenuBoard({
           <p className="text-[0.7rem] uppercase tracking-[0.26em] text-[var(--text-muted)]">
             {t('eyebrow')}
           </p>
-          <h2 className="mt-2 font-[family-name:var(--font-voces)] text-[length:var(--text-section)] leading-tight text-balance">
+          <h1 className="mt-2 font-[family-name:var(--font-voces)] text-[length:var(--text-section)] leading-tight text-balance">
             {t('heading')}
-          </h2>
+          </h1>
         </header>
 
         {/* Two cards exist in the room; the site shows whichever is being served. */}
@@ -153,9 +153,9 @@ export function MenuBoard({
         <div className="card-stock rounded-sm px-6 py-10 shadow-sm sm:px-12 sm:py-14">
           {isAfterhours && (
             <header className="mb-10 text-center">
-              <h3 className="font-[family-name:var(--font-voces)] text-2xl">
+              <h2 className="font-[family-name:var(--font-voces)] text-2xl">
                 {t('afterhoursHeading')}
-              </h3>
+              </h2>
               {/* Printed on the card in English; it stays that way in both locales. */}
               <p className="mt-1 text-[0.8rem] italic text-[var(--text-muted)]">
                 {AFTERHOURS_STRAPLINE}

@@ -364,7 +364,7 @@ body {
  * by a few seconds so it does not blink in step with the homepage sign.
  */
 .neon-text {
-  color: #ff1a29;
+  color: #ff5561;
   opacity: calc(0.45 + 0.55 * var(--nf));
   text-shadow:
     0 0 1px #ff5561,

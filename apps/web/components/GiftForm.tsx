@@ -133,7 +133,7 @@ export function GiftForm({ publishableKey }: { publishableKey: string }) {
                     aria-pressed={preset === n}
                     className={`h-11 min-w-16 border px-3 text-[0.9rem] tabular-nums transition-colors ${
                       preset === n
-                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--color-paper)]'
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--surface)]'
                         : 'border-[var(--surface-edge)] hover:border-[var(--accent)]'
                     }`}
                   >
