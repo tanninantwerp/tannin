@@ -23,6 +23,7 @@
   },
   "language": {
     "label": "Langue",
+    "footerLabel": "Langue (pied de page)",
     "en": "EN",
     "nl": "NL",
     "fr": "FR",
@@ -234,6 +235,7 @@
     "shop": "{handle} - la cave"
   },
   "drinksPage": {
+    "sectionsLabel": "Rubriques de la carte des boissons",
     "lastCall": "La cuisine prend sa dernière commande à {time}. Le bar continue.",
     "updated": "Carte mise à jour le {date}. Demandez-nous ce qui vient d'être ouvert.",
     "searchPlaceholder": "Cherchez un cépage, un vigneron, un pays…",

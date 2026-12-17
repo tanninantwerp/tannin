@@ -2,7 +2,11 @@
 
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
-import { loadStripe, type Appearance } from '@stripe/stripe-js';
+// `/pure` loads Stripe.js only when loadStripe() is called. The plain import
+// adds Stripe's 1.2 MB script to every page as soon as this module runs, and the
+// site menu pre-loads the /gift code from every page.
+import { loadStripe } from '@stripe/stripe-js/pure';
+import type { Appearance } from '@stripe/stripe-js';
 import { CheckoutElementsProvider, PaymentElement, useCheckoutElements } from '@stripe/react-stripe-js/checkout';
 import { VENUE } from '@tannin/core';
 

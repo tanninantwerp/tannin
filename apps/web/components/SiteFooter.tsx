@@ -53,7 +53,7 @@ export function SiteFooter() {
               className="w-[82px]"
             />
           </HomeLink>
-          <LanguageSwitcher tone="dark" />
+          <LanguageSwitcher tone="dark" place="footer" />
         </div>
 
         <div className="order-3 flex flex-col items-start gap-3 text-[0.75rem] text-[var(--color-paper)]/60 sm:order-2 sm:flex-row sm:items-baseline sm:gap-5">
