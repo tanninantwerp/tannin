@@ -3,7 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { SUPABASE_ANON_KEY } from '@/lib/supabase-keys';
-import { suggestNote, type NoteResult, type WineForNote } from '@/lib/tastingNote';
+import { grapesOf, suggestNote, type NoteResult, type WineForNote } from '@/lib/tastingNote';
 import { readLabel, type LabelResult, type LabelSide } from '@/lib/labelScan';
 
 /** True when the caller's own sign-in may edit the wine list. */
@@ -39,6 +39,7 @@ export async function suggestTastingNote(accessToken: string, wine: WineForNote)
       colour: wine.colour ? String(wine.colour).slice(0, 20) : null,
       country: wine.country ? String(wine.country).slice(0, 80) : null,
       region: wine.region ? String(wine.region).slice(0, 80) : null,
+      grapes: grapesOf(wine.grapes),
     },
     { tavilyKey: process.env.TAVILY_API_KEY, ai },
   );
@@ -111,7 +112,10 @@ export async function tasteNote(accessToken: string, wine: WineForNote): Promise
       colour: wine.colour ? String(wine.colour).slice(0, 20) : null,
       country: wine.country ? String(wine.country).slice(0, 80) : null,
       region: wine.region ? String(wine.region).slice(0, 80) : null,
+      grapes: grapesOf(wine.grapes),
     },
     { tavilyKey: process.env.TAVILY_API_KEY, ai },
+    // Taste shows the note as bullet points: body, nose, palate (Sacha, 2026-12-17).
+    'bullets',
   );
 }
