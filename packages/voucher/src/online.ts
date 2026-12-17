@@ -34,6 +34,12 @@ import type { VoucherPdfInput } from './pdf';
 
 export interface OnlineVoucherPdfInput extends VoucherPdfInput {
   locale?: 'en' | 'nl' | null;
+  /**
+   * Leave out the value, code, date and QR as well as the names: the empty
+   * card the website's live preview draws on (apps/web/public/gift/). Only
+   * used to make those pictures, never for a real voucher.
+   */
+  blank?: boolean;
 }
 
 const W = 595.28;
@@ -204,19 +210,23 @@ export async function renderOnlineVoucherPdf(input: OnlineVoucherPdfInput): Prom
   page.drawText('€', { x: RIGHT_X + 14, y: T(boxTop + 31), size: euroSize, font: display, color: GOLD });
   const euroW = display.widthOfTextAtSize('€', euroSize);
   const value = fit(voucherAmountLabel(input.amountCents), display, 28, COL_W - 40 - euroW, true, 14);
-  page.drawText(value.text, { x: RIGHT_X + 24 + euroW, y: T(boxTop + 33), size: value.size, font: display, color: INK });
+  if (!input.blank) {
+    page.drawText(value.text, { x: RIGHT_X + 24 + euroW, y: T(boxTop + 33), size: value.size, font: display, color: INK });
+  }
 
   const qrSize = 76;
   const qrX = RIGHT_X + COL_W - qrSize;
   const textW = COL_W - qrSize - 12;
   field(page, t.code, RIGHT_X, top + 88, textW, medium, top + 132);
   const code = fit(input.code, medium, 17, textW, true, 9);
-  page.drawText(code.text, { x: RIGHT_X, y: T(top + 124), size: code.size, font: medium, color: INK });
+  if (!input.blank) page.drawText(code.text, { x: RIGHT_X, y: T(top + 124), size: code.size, font: medium, color: INK });
   field(page, t.validUntil, RIGHT_X, top + 152, textW, medium, bottom);
-  page.drawText(voucherDateLabel(input.validUntil), { x: RIGHT_X, y: T(top + 192), size: 15, font: medium, color: INK });
+  if (!input.blank) {
+    page.drawText(voucherDateLabel(input.validUntil), { x: RIGHT_X, y: T(top + 192), size: 15, font: medium, color: INK });
+  }
   // The QR holds only the voucher number (Sacha, 2026-12-17): any phone camera
   // shows it, and the admin's Scan button reads it straight in.
-  drawQr(page, input.code, qrX, T(bottom), qrSize);
+  if (!input.blank) drawQr(page, input.code, qrX, T(bottom), qrSize);
 
   // The card's closing line under the same gold rule as the top.
   rule(page, T(BOTTOM_RULE), 160);
