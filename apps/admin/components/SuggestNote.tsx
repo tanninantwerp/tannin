@@ -42,10 +42,10 @@ export function SuggestNote({
     setBusy(false);
     if (!r.ok) return setError(r.error);
     if (now()) setPending(r.note);
-    else use(r.note);
+    else fill(r.note);
   }
 
-  function use(note: string) {
+  function fill(note: string) {
     onUse(note);
     setPending(null);
     setAdded(true);
@@ -63,7 +63,7 @@ export function SuggestNote({
           <p className="text-sm opacity-80">There is already a note. Replace it with this suggestion?</p>
           <p className="mt-1">{pending}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" onClick={() => use(pending)} className="btn btn-primary min-h-11 px-4">
+            <button type="button" onClick={() => fill(pending)} className="btn btn-primary min-h-11 px-4">
               Replace
             </button>
             <button type="button" onClick={() => setPending(null)} className="btn btn-quiet min-h-11 px-4">
