@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
 import { isStaff } from '@tannin/supabase';
 import { getDb } from '@/lib/supabase';
@@ -68,6 +69,9 @@ export const SETTINGS_GROUPS: { title: string; tiles: Tile[] }[] = [
   },
 ];
 
+/** The signed-in answer, kept for the life of the page (never across a reload). */
+let lastReady: Extract<State, { status: 'ready' }> | null = null;
+
 export function allowed(tile: Tile, state: Extract<State, { status: 'ready' }>): boolean {
   if (tile.needs === 'everyone') return true;
   if (tile.needs === 'logs') return state.logs;
@@ -103,7 +107,13 @@ export function V2Gate({
   /** Permissions for this page; without one of them the page says so instead. */
   needs?: Permission[];
 }) {
-  const [state, setState] = useState<State>({ status: 'loading' });
+  // Moving between screens is a client-side move now, so the last answer is
+  // shown at once instead of a blank "One moment…"; it is checked again in
+  // the background (audit 2026-12-18).
+  const [state, setState] = useState<State>(() => lastReady ?? { status: 'loading' });
+  useEffect(() => {
+    if (state.status !== 'loading') lastReady = state.status === 'ready' ? state : null;
+  }, [state]);
   const [who, setWho] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -130,6 +140,7 @@ export function V2Gate({
   }
 
   async function signOut() {
+    lastReady = null;
     try {
       sessionStorage.removeItem(HUB_KEY);
     } catch {
@@ -350,11 +361,11 @@ export function V2Gate({
           <TileRow tiles={MAIN_TILES.filter((t) => allowed(t, ready))} big />
           <TileRow tiles={MENU_TILES.filter((t) => allowed(t, ready))} />
           <StockHome manage={ready.stock} />
-          <a href="/settings" className="tile tile-small mt-3 w-full gap-3">
+          <Link href="/settings" className="tile tile-small mt-3 w-full gap-3">
             <span aria-hidden="true">⚙️</span>
             <span className="flex-1">Settings</span>
             <span className="text-[length:var(--fs-label)] font-normal text-[var(--text-muted)]">Website, people, my PIN</span>
-          </a>
+          </Link>
           {ready.logs && <VisitorsCard />}
         </main>
       ) : variant === 'settings' ? (
@@ -396,6 +407,48 @@ export function V2Gate({
           )}
         </>
       )}
+      <TabBar tiles={MAIN_TILES.filter((t) => allowed(t, ready) && t.href !== '/taste')} />
+    </>
+  );
+}
+
+/**
+ * A bar along the bottom on phones and tablets: Home and the service screens
+ * one tap apart, without going back Home first (audit 2026-12-18). Hidden on
+ * a wide computer screen, where everything fits. Sets --tabbar-h so the Saved
+ * toast and the page's last row stay above it.
+ */
+function TabBar({ tiles }: { tiles: Tile[] }) {
+  const path = usePathname() || '/';
+  const items = [{ href: '/', label: 'Home', icon: '🏠' }, ...tiles.map((t) => ({ href: t.href, label: t.label, icon: t.icon }))];
+  if (items.length < 2) return null;
+  return (
+    <>
+      <style>{`@media (max-width: 1279px) { .v2 { --tabbar-h: 4.25rem; padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); } }`}</style>
+      <nav
+        aria-label="Screens"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--surface-edge)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] xl:hidden print:hidden"
+      >
+        <ul className="mx-auto flex max-w-[56rem]">
+          {items.map((it) => {
+            const active = it.href === '/' ? path === '/' : path === it.href || path.startsWith(`${it.href}/`);
+            return (
+              <li key={it.href} className="flex-1">
+                <Link
+                  href={it.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-[4.25rem] flex-col items-center justify-center gap-0.5 text-[length:var(--fs-label)] font-semibold ${
+                    active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  <span aria-hidden="true" className="text-[1.25rem] leading-none">{it.icon}</span>
+                  {it.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </>
   );
 }
@@ -414,13 +467,13 @@ function TileRow({ tiles, big = false }: { tiles: Tile[]; big?: boolean }) {
       }`}
     >
       {tiles.map((t) => (
-        <a key={t.href} href={t.href} className={`tile ${big ? 'tile-main' : 'tile-small gap-2'}`}>
+        <Link key={t.href} href={t.href} className={`tile ${big ? 'tile-main' : 'tile-small gap-2'}`}>
           <span className={big ? 'tile-icon' : ''} aria-hidden="true">
             {t.icon}
           </span>
           <span>{t.label}</span>
           {t.href === '/vouchers' && <NewVouchersBadge />}
-        </a>
+        </Link>
       ))}
     </nav>
   );
