@@ -473,7 +473,8 @@ function TabBar({ tiles }: { tiles: Tile[] }) {
   if (items.length < 2) return null;
   const isHere = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
   // The tab of the screen you are on is left out (Sacha, 2026-12-18): it only
-  // takes room, and the page title already says where you are.
+  // takes room, and the page title already says where you are. On phones the
+  // row keeps a little room at each side so Vouchers doesn't touch the edge.
   const shown = items.filter((it) => !isHere(it.href));
   return (
     <>
@@ -482,7 +483,7 @@ function TabBar({ tiles }: { tiles: Tile[] }) {
         aria-label="Screens"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--surface-edge)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] xl:hidden print:hidden"
       >
-        <ul className="mx-auto flex max-w-[56rem]">
+        <ul className="mx-auto flex max-w-[56rem] px-3 sm:px-0">
           {shown.map((it) => (
             <li key={it.href} className="flex-1">
               <Link
