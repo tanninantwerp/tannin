@@ -657,7 +657,21 @@ export function BarV2() {
 
                     {isOpen && (
                       <div className="grid gap-3 border-t border-[var(--surface-edge)] px-4 pb-4 pt-3">
+                        {/* Price first: staff open a saved drink mostly to change its price. A new drink keeps the add form's order. */}
                         <div className="flex items-end gap-3">
+                          <Field label={section.is_wine ? 'Glass €' : 'Price €'} className="w-28 shrink-0">
+                            <input
+                              key={k + 'p' + row.price}
+                              defaultValue={priceInput(row.price)}
+                              inputMode="decimal"
+                              onBlur={(e) => {
+                                const price = parseEuro(e.target.value);
+                                if (Number.isNaN(price)) return setError('That price is not a number.');
+                                if (price !== row.price) optimistic(row.id, { price }, () => updateDrink(getDb(), row.id, { price }));
+                              }}
+                              className="field min-h-11 tabular-nums"
+                            />
+                          </Field>
                           <Field label="Section (pick another to move it)" className="min-w-0 flex-1 sm:max-w-xs">
                             <select value={row.section_id} onChange={(e) => changeSection(row, e.target.value)} className="field min-h-11">
                               {/* A glass of wine moves between wine sections only, other drinks between the others. */}
@@ -699,42 +713,16 @@ export function BarV2() {
                               {text('grapes', 'Grapes', { placeholder: 'e.g. Chardonnay, Savagnin' })}
                               <div className="grid grid-cols-2 gap-3">
                                 {text('vintage', 'Year', { placeholder: '2021 or NV' })}
-                                <Field label="Glass €">
-                                  <input
-                                    key={k + 'p' + row.price}
-                                    defaultValue={priceInput(row.price)}
-                                    inputMode="decimal"
-                                    onBlur={(e) => {
-                                      const price = parseEuro(e.target.value);
-                                      if (Number.isNaN(price)) return setError('That price is not a number.');
-                                      if (price !== row.price) optimistic(row.id, { price }, () => updateDrink(getDb(), row.id, { price }));
-                                    }}
-                                    className="field min-h-11 tabular-nums"
-                                  />
-                                </Field>
                               </div>
                             </>
                           );
                         })() : (
-                        <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
+                        <div className="grid gap-3 sm:grid-cols-2">
                           <Field label="Name">
                             <input key={k + 'n'} defaultValue={row.name} onBlur={(e) => e.target.value.trim() !== row.name && optimistic(row.id, { name: e.target.value.trim() }, () => updateDrink(getDb(), row.id, { name: e.target.value.trim() }))} className="field min-h-11" />
                           </Field>
                           <Field label="Note (region, grapes, what's in it)">
                             <input key={k + 'o'} defaultValue={row.note ?? ''} onBlur={(e) => e.target.value.trim() !== (row.note ?? '') && optimistic(row.id, { note: e.target.value.trim() }, () => updateDrink(getDb(), row.id, { note: e.target.value.trim() }))} className="field min-h-11" />
-                          </Field>
-                          <Field label="Price €">
-                            <input
-                              key={k + 'p' + row.price}
-                              defaultValue={priceInput(row.price)}
-                              inputMode="decimal"
-                              onBlur={(e) => {
-                                const price = parseEuro(e.target.value);
-                                if (Number.isNaN(price)) return setError('That price is not a number.');
-                                if (price !== row.price) optimistic(row.id, { price }, () => updateDrink(getDb(), row.id, { price }));
-                              }}
-                              className="field min-h-11 tabular-nums"
-                            />
                           </Field>
                         </div>
                         )}
