@@ -31,6 +31,7 @@ const EMPTY = {
   slug: '',
   kind: 'cafe-society' as EventKind,
   startsOn: '',
+  endsOn: '',
   location: '',
   summary: '',
   body: '',
@@ -109,6 +110,7 @@ export function EventsEditor() {
       slug: ev.slug,
       kind: ev.kind,
       startsOn: ev.startsOn ?? '',
+      endsOn: ev.endsOn ?? '',
       location: ev.location ?? '',
       summary: ev.summary ?? '',
       body: ev.body ?? '',
@@ -131,6 +133,15 @@ export function EventsEditor() {
       setError('An event needs a title.');
       return;
     }
+    // Until is optional: a last day for an event over several days (2026-12-18).
+    if (draft.endsOn && !draft.startsOn) {
+      setError('Pick the first day (From) as well as Until.');
+      return;
+    }
+    if (draft.endsOn && draft.endsOn < draft.startsOn) {
+      setError('Until is before From.');
+      return;
+    }
     setBusy(true);
     setError(null);
     const input = {
@@ -138,6 +149,8 @@ export function EventsEditor() {
       title: draft.title,
       kind: draft.kind,
       startsOn: draft.startsOn || null,
+      // Same day as From, or empty: a one-day event.
+      endsOn: draft.endsOn && draft.endsOn > draft.startsOn ? draft.endsOn : null,
       location: draft.location || null,
       summary: draft.summary || null,
       body: draft.body || null,
@@ -221,8 +234,23 @@ export function EventsEditor() {
                 <input
                   type="date"
                   value={draft.startsOn}
-                  onChange={(e) => setDraft({ ...draft, startsOn: e.target.value })}
-                  aria-label="Date"
+                  onChange={(e) => {
+                    const startsOn = e.target.value;
+                    // Moving From past Until would leave an empty range: clear Until.
+                    setDraft({ ...draft, startsOn, endsOn: draft.endsOn && draft.endsOn < startsOn ? '' : draft.endsOn });
+                  }}
+                  aria-label="From"
+                  title="From"
+                  className="field min-h-11 w-auto"
+                />
+                <span className="self-center text-sm text-[var(--text-muted)]">until</span>
+                <input
+                  type="date"
+                  min={draft.startsOn || undefined}
+                  value={draft.endsOn}
+                  onChange={(e) => setDraft({ ...draft, endsOn: e.target.value })}
+                  aria-label="Until, optional, for an event over several days"
+                  title="Until (optional)"
                   className="field min-h-11 w-auto"
                 />
                 <input
@@ -387,6 +415,7 @@ export function EventsEditor() {
                 <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
                   {KIND_LABEL[ev.kind]}
                   {ev.startsOn ? ` · ${ev.startsOn}` : ''}
+                  {ev.startsOn && ev.endsOn && ev.endsOn > ev.startsOn ? ` to ${ev.endsOn}` : ''}
                   {ev.location ? ` · ${ev.location}` : ''}
                 </p>
               </div>

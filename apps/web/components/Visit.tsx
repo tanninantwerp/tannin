@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { LAST_CALL_KITCHEN, SERVICE_WINDOWS, SHOP, VENUE } from '@tannin/core';
+import { LAST_CALL_KITCHEN, SERVICE_WINDOWS, SHOP, VENUE, groupDateRuns, hoursExceptionKey } from '@tannin/core';
 import type { ServiceWindow } from '@tannin/core';
 import type { HoursException } from '@tannin/supabase';
 import { Link } from '@/i18n/navigation';
@@ -127,13 +127,13 @@ export function Visit({
             <div className="mt-6 border-t border-[var(--surface-edge)] pt-4">
               <h3 className="menu-heading text-[0.66rem]">{t('exceptionsHeading')}</h3>
               <dl className="mt-3">
-                {exceptions.map((ex) => (
+                {groupDateRuns(exceptions, hoursExceptionKey).map(({ from, to, first: ex }) => (
                   <div
-                    key={ex.date}
+                    key={from}
                     className="flex items-baseline border-b border-[var(--surface-edge)] py-2 last:border-0"
                   >
                     <dt className="text-[0.82rem]">
-                      {fmtDate(ex.date)}
+                      {from === to ? fmtDate(from) : `${fmtDate(from)} – ${fmtDate(to)}`}
                       {ex.note ? (
                         <span className="text-[var(--text-muted)]"> · {ex.note}</span>
                       ) : null}

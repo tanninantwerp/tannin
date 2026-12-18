@@ -380,6 +380,35 @@ export async function setHoursException(
   if (error) throw error;
 }
 
+/**
+ * Add or replace the same exception for several dates at once, one row per
+ * date, in one call: a holiday from one date to another (2026-12-18).
+ */
+export async function setHoursExceptions(
+  db: SupabaseClient,
+  dates: readonly string[],
+  input: {
+    closed: boolean;
+    opens?: string | null;
+    closes?: string | null;
+    note?: string | null;
+  },
+  place: HoursPlace = 'bar',
+): Promise<void> {
+  if (dates.length === 0) return;
+  const note = input.note?.trim() ? input.note.trim() : null;
+  const { error } = await db.from(EXCEPTIONS_TABLE[place]).upsert(
+    dates.map((date) => ({
+      date,
+      closed: input.closed,
+      opens: input.closed ? null : (input.opens ?? null),
+      closes: input.closed ? null : (input.closes ?? null),
+      note,
+    })),
+  );
+  if (error) throw error;
+}
+
 /** Remove the exception for one date. */
 export async function removeHoursException(
   db: SupabaseClient,
@@ -387,6 +416,17 @@ export async function removeHoursException(
   place: HoursPlace = 'bar',
 ): Promise<void> {
   const { error } = await db.from(EXCEPTIONS_TABLE[place]).delete().eq('date', date);
+  if (error) throw error;
+}
+
+/** Remove the exceptions for several dates at once (a whole holiday). */
+export async function removeHoursExceptions(
+  db: SupabaseClient,
+  dates: readonly string[],
+  place: HoursPlace = 'bar',
+): Promise<void> {
+  if (dates.length === 0) return;
+  const { error } = await db.from(EXCEPTIONS_TABLE[place]).delete().in('date', [...dates]);
   if (error) throw error;
 }
 
