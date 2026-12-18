@@ -148,6 +148,8 @@ export function WineV2() {
 
   /** One row open at a time, same reasoning as the password/rights boxes on People. */
   const [expanded, setExpanded] = useState<string | null>(null);
+  /** The opened wine's tasting note field, so a suggestion can see what is typed in it. */
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   const [saved, flash] = useSaved();
 
   /** Bottle stock: wine id -> count, readable by all staff (0068). Changing it needs the stock tick. */
@@ -927,7 +929,7 @@ export function WineV2() {
               )}
               <Field label="Tasting note (optional)">
                 <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} rows={3} className="field" />
-                <SuggestNote wine={draft} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
+                <SuggestNote wine={draft} current={draft.tastingNote} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
               </Field>
             </div>
 
@@ -1233,6 +1235,7 @@ export function WineV2() {
                           </div>
                           <Field label="Tasting note (shown on the website)" className="mt-3">
                             <textarea
+                              ref={noteRef}
                               key={`${k}t${wine.tasting_note ?? ''}`}
                               defaultValue={wine.tasting_note ?? ''}
                               onBlur={(e) => e.target.value.trim() !== (wine.tasting_note ?? '') && patch(wine.id, { tasting_note: e.target.value.trim() || null })}
@@ -1240,7 +1243,7 @@ export function WineV2() {
                               rows={2}
                               className="field w-full"
                             />
-                            <SuggestNote wine={wine} onUse={(note) => patch(wine.id, { tasting_note: note })} />
+                            <SuggestNote wine={wine} current={() => noteRef.current?.value ?? wine.tasting_note ?? ''} onUse={(note) => patch(wine.id, { tasting_note: note })} />
                           </Field>
                         </section>
 
