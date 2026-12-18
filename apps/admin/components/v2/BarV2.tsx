@@ -11,7 +11,7 @@ import { hasBarcode } from '@/lib/barcode';
 import { SuggestNote } from '@/components/SuggestNote';
 import { applyLabel, type LabelFields, type LabelSide } from '@/lib/labelScan';
 import { OffMenuList } from '../OffMenuList';
-import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
+import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, SectionJump, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
 
 interface Row {
   id: string;
@@ -417,18 +417,19 @@ export function BarV2() {
   }
 
   return (
-    <main className="admin-main">
+    <main className="admin-main two-pane">
       <PageHead
         title="Bar list"
         intro={
           <>
             {onList.length} drinks{soldCount > 0 && <>, {soldCount} sold out</>}. Tap Sold out when one runs out, or tap a
-            drink to change it.
+            drink to change it. Changes save by themselves.
           </>
         }
         more="Changes are live on the website the moment you make them. Off the menu hides a drink from the website and keeps it folded under its section, ready to come back. Edit sections to add, rename or reorder the headings."
       />
 
+      <SaveToast saved={saved} error={error} onDismiss={() => setError(null)} />
       {error && (
         <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
@@ -452,6 +453,9 @@ export function BarV2() {
           {editingSections ? 'Close sections' : 'Edit sections'}
         </button>
       </div>
+      {!needle && !editingSections && (
+        <SectionJump sections={[...sections].sort((a, b) => a.position - b.position).map((x) => ({ id: x.id, title: x.title }))} />
+      )}
 
       {editingSections && (() => {
         const ordered = [...sections].sort((a, b) => a.position - b.position);
@@ -611,7 +615,7 @@ export function BarV2() {
                 </li>
         );
         return (
-          <section key={section.id} className="mt-8">
+          <section key={section.id} id={`sec-${section.id}`} className="mt-8 scroll-mt-32">
             <div className="flex items-end justify-between gap-3">
               <h2 className="block-title">{section.title}</h2>
               {!needle && section.is_wine ? (
@@ -658,7 +662,7 @@ export function BarV2() {
                     </div>
 
                     {isOpen && (
-                      <div className="grid gap-3 border-t border-[var(--surface-edge)] px-4 pb-4 pt-3">
+                      <div className="open-pane grid gap-3 border-t border-[var(--surface-edge)] px-4 pb-4 pt-3">
                         {/* Price first: staff open a saved drink mostly to change its price. A new drink keeps the add form's order. */}
                         <div className="flex items-end gap-3">
                           <Field label={section.is_wine ? 'Glass €' : 'Price €'} className="w-28 shrink-0">
@@ -771,7 +775,7 @@ export function BarV2() {
                           </button>
                         </div>
                         <div className="flex items-center justify-between border-t border-[var(--surface-edge)] pt-3">
-                          <button onClick={() => setOpen(null)} className="btn btn-quiet min-h-11 px-4">Done</button>
+                          <button onClick={() => setOpen(null)} className="btn btn-quiet min-h-11 px-4">Close</button>
                           <button onClick={() => remove(row)} className="btn btn-quiet min-h-11 px-4 text-[var(--danger)]">Delete drink</button>
                         </div>
                       </div>

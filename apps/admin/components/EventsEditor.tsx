@@ -432,8 +432,8 @@ export function EventsEditor() {
                 </p>
                 <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
                   {KIND_LABEL[ev.kind]}
-                  {ev.startsOn ? ` · ${ev.startsOn}` : ''}
-                  {ev.startsOn && ev.endsOn && ev.endsOn > ev.startsOn ? ` to ${ev.endsOn}` : ''}
+                  {ev.startsOn ? ` · ${eventDay(ev.startsOn)}` : ' · no date'}
+                  {ev.startsOn && ev.endsOn && ev.endsOn > ev.startsOn ? ` to ${eventDay(ev.endsOn)}` : ''}
                   {ev.location ? ` · ${ev.location}` : ''}
                 </p>
               </div>
@@ -449,4 +449,13 @@ export function EventsEditor() {
       )}
     </main>
   );
+}
+
+/** "Wed 17 Jun 2026": the same day format as Opening hours (audit 2026-12-18). */
+function eventDay(iso: string): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    .format(d)
+    .replace(',', '');
 }

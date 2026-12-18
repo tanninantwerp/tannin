@@ -104,6 +104,10 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState(BLANK);
   const [editing, setEditing] = useState<string | null>(null);
+  // The product whose order, Edit and Remove buttons are showing. A row shows
+  // only its name, quantity and Add until it is tapped (audit 2026-12-18:
+  // six small buttons per row, with Remove right beside Edit).
+  const [managing, setManaging] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState(BLANK);
 
   const [cellarMissing, setCellarMissing] = useState<number>(0);
@@ -625,10 +629,10 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
   if (loading) return <p className="p-6 text-sm text-[var(--text-muted)]">Loading…</p>;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
-      <h1 className="text-xl font-semibold">Order</h1>
-      <p className="mt-1 text-sm text-[var(--text-muted)]">
-        Build a shopping list, then print it or mail it to yourself.
+    <div className={v2 ? 'admin-main' : 'mx-auto max-w-3xl px-4 py-6'}>
+      <h1 className={v2 ? 'page-title' : 'text-xl font-semibold'}>Order</h1>
+      <p className={v2 ? 'page-dek mt-1' : 'mt-1 text-sm text-[var(--text-muted)]'}>
+        Build a shopping list, then print it or mail it to yourself.{v2 ? ' Tap a product to move, edit or remove it.' : ''}
       </p>
 
       {error && (
@@ -643,7 +647,7 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
             role="tab"
             aria-selected={category === key}
             onClick={() => setCategory(key)}
-            className={`min-h-11 flex-1 rounded-full px-4 text-[0.75rem] font-semibold uppercase tracking-[0.12em] transition-colors ${
+            className={`min-h-11 flex-1 rounded-full px-4 font-semibold transition-colors ${v2 ? 'text-[length:var(--fs-body)]' : 'text-[0.75rem] uppercase tracking-[0.12em]'} ${
               category === key
                 ? 'bg-[var(--color-green-deep,#2f5d59)] text-white'
                 : 'text-[var(--text-muted)] hover:text-[var(--text)]'
@@ -985,8 +989,13 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setManaging(managing === item.id ? null : item.id)}
+                    aria-expanded={managing === item.id}
+                    className="min-h-11 min-w-0 flex-1 text-left"
+                  >
+                    <span className={`block ${v2 ? 'text-[length:var(--fs-body)] font-medium' : 'text-sm'}`}>
                       {item.name}
                       {item.unit && <span className="text-[var(--text-muted)]"> · {item.unit}</span>}
                       {!item.verified && (
@@ -1000,24 +1009,26 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
                       {qtyFor(item.id) > 0 && (
                         <span className="ml-2 text-[0.7rem] text-[var(--text-muted)]">on list: {qtyFor(item.id)}</span>
                       )}
-                    </p>
+                    </span>
                     {(item.note || item.supplier_id) && (
-                      <p className="text-[0.75rem] text-[var(--text-muted)]">
+                      <span className="block text-[0.75rem] text-[var(--text-muted)]">
                         {supplierName(item.supplier_id) && (
                           <span className="text-[var(--text)]">{supplierName(item.supplier_id)}</span>
                         )}
                         {supplierName(item.supplier_id) && item.note ? ' · ' : ''}
                         {item.note}
-                      </p>
+                      </span>
                     )}
-                  </div>
+                  </button>
                   <AddControl item={item} onAdd={addToList} />
+                  {managing === item.id && (
+                  <div className="flex basis-full flex-wrap items-center gap-2 pt-1">
                   {/* Reordering only makes sense against the whole list, so it
                       is hidden while a search is narrowing it. */}
                   {!query && (
-                    <span className="flex">
-                      <button onClick={() => move(item, -1)} disabled={i === 0} aria-label={`Move ${item.name} up`} className="btn btn-quiet min-h-11 px-2">↑</button>
-                      <button onClick={() => move(item, 1)} disabled={i === matches.length - 1} aria-label={`Move ${item.name} down`} className="btn btn-quiet min-h-11 px-2">↓</button>
+                    <span className="flex gap-1">
+                      <button onClick={() => move(item, -1)} disabled={i === 0} aria-label={`Move ${item.name} up`} className="btn btn-quiet min-h-11 min-w-11 px-2">↑</button>
+                      <button onClick={() => move(item, 1)} disabled={i === matches.length - 1} aria-label={`Move ${item.name} down`} className="btn btn-quiet min-h-11 min-w-11 px-2">↓</button>
                     </span>
                   )}
                   <button
@@ -1026,7 +1037,9 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
                   >
                     Edit
                   </button>
-                  <button onClick={() => archive(item)} aria-label={`Remove ${item.name}`} className="btn btn-quiet min-h-11 px-3">×</button>
+                  <button onClick={() => archive(item)} aria-label={`Remove ${item.name}`} className="btn btn-quiet ml-auto min-h-11 px-3 text-[var(--danger)]">Remove</button>
+                  </div>
+                  )}
                 </div>
               )}
             </li>
