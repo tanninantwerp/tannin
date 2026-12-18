@@ -11,7 +11,7 @@ import { hasBarcode } from '@/lib/barcode';
 import { SuggestNote } from '@/components/SuggestNote';
 import { applyLabel, type LabelFields, type LabelSide } from '@/lib/labelScan';
 import { OffMenuList } from '../OffMenuList';
-import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
+import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SectionJump, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
 
 interface Row {
   id: string;
@@ -450,6 +450,9 @@ export function BarV2() {
           {editingSections ? 'Close sections' : 'Edit sections'}
         </button>
       </div>
+      {!needle && !editingSections && (
+        <SectionJump sections={[...sections].sort((a, b) => a.position - b.position).map((x) => ({ id: x.id, title: x.title }))} />
+      )}
 
       {editingSections && (() => {
         const ordered = [...sections].sort((a, b) => a.position - b.position);
@@ -609,7 +612,7 @@ export function BarV2() {
                 </li>
         );
         return (
-          <section key={section.id} className="mt-8">
+          <section key={section.id} id={`sec-${section.id}`} className="mt-8 scroll-mt-32">
             <div className="flex items-end justify-between gap-3">
               <h2 className="block-title">{section.title}</h2>
               {!needle && section.is_wine ? (

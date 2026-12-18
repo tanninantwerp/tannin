@@ -166,3 +166,41 @@ export const WINE_COLOURS = [
   { key: 'red', label: 'Red' },
   { key: 'sweet', label: 'Sweet' },
 ] as const;
+
+/**
+ * A row of section names under the search that stays in view while the list
+ * scrolls; a tap jumps to that section (audit 2026-12-18: Bar has 90 drinks,
+ * Food 41 dishes, in one long list). Sections carry id="sec-<id>".
+ */
+export function SectionJump({ sections }: { sections: { id: string; title: string }[] }) {
+  if (sections.length < 2) return null;
+  return (
+    <nav
+      aria-label="Jump to a section"
+      className="sticky top-0 z-10 -mx-4 mt-3 flex gap-2 overflow-x-auto bg-[var(--surface)] px-4 py-2 sm:top-[61px]"
+    >
+      {sections.map((s) => (
+        <a
+          key={s.id}
+          href={`#sec-${s.id}`}
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById(`sec-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+          className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-[var(--surface-edge)] px-4 text-[length:var(--fs-label)] font-semibold"
+        >
+          {s.title}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** "Crème brûlée" and "Creme Brulee" are the same dish: lower case, no accents, letters and digits only. */
+export function dishKey(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+}
