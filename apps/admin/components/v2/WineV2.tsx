@@ -12,7 +12,7 @@ import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
 import { dropIndex, dropVisible, moveVisible, orderOf, renumber } from '@/lib/wineOrder';
 import { LOW_STOCK, REASON_LABEL, stockError, useInventoryUser, when, type Movement } from '@/lib/stock';
-import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
+import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
 
@@ -148,6 +148,8 @@ export function WineV2() {
 
   /** One row open at a time, same reasoning as the password/rights boxes on People. */
   const [expanded, setExpanded] = useState<string | null>(null);
+  /** The opened wine's tasting note field, so a suggestion can see what is typed in it. */
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   const [saved, flash] = useSaved();
 
   /** Bottle stock: wine id -> count, readable by all staff (0068). Changing it needs the stock tick. */
@@ -700,7 +702,7 @@ export function WineV2() {
           <>
             {onMenuCount} bottles on the list
             {counts.last > 0 && <>, {counts.last} last bottle{counts.last === 1 ? '' : 's'}</>}
-            {counts.sold > 0 && <>, {counts.sold} sold out</>}. Tap a bottle to change it.
+            {counts.sold > 0 && <>, {counts.sold} sold out</>}. Tap a bottle to change it. Changes save by themselves.
           </>
         }
         more={
@@ -712,6 +714,7 @@ export function WineV2() {
         }
       />
 
+      <SaveToast saved={saved} error={error} onDismiss={() => setError(null)} />
       {error && (
         <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
@@ -927,7 +930,7 @@ export function WineV2() {
               )}
               <Field label="Tasting note (optional)">
                 <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} rows={3} className="field" />
-                <SuggestNote wine={draft} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
+                <SuggestNote wine={draft} current={draft.tastingNote} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
               </Field>
             </div>
 
@@ -1010,7 +1013,7 @@ export function WineV2() {
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[length:var(--fs-emphasis)] font-semibold">
+                        <span className="line-clamp-2 block text-[length:var(--fs-emphasis)] font-semibold">
                           {wine.staff_pick && <span className="mr-1 text-[var(--st-last)]" title="Staff pick">★</span>}
                           {wine.producer} - {wine.name}
                         </span>
@@ -1233,6 +1236,7 @@ export function WineV2() {
                           </div>
                           <Field label="Tasting note (shown on the website)" className="mt-3">
                             <textarea
+                              ref={noteRef}
                               key={`${k}t${wine.tasting_note ?? ''}`}
                               defaultValue={wine.tasting_note ?? ''}
                               onBlur={(e) => e.target.value.trim() !== (wine.tasting_note ?? '') && patch(wine.id, { tasting_note: e.target.value.trim() || null })}
@@ -1240,13 +1244,13 @@ export function WineV2() {
                               rows={2}
                               className="field w-full"
                             />
-                            <SuggestNote wine={wine} onUse={(note) => patch(wine.id, { tasting_note: note })} />
+                            <SuggestNote wine={wine} current={() => noteRef.current?.value ?? wine.tasting_note ?? ''} onUse={(note) => patch(wine.id, { tasting_note: note })} />
                           </Field>
                         </section>
 
                         <div className="flex items-center justify-between border-t border-[var(--surface-edge)] pt-4">
                           <button onClick={() => setExpanded(null)} className="btn btn-quiet min-h-11 px-4">
-                            Done
+                            Close
                           </button>
                           <button onClick={() => remove(wine)} className="btn btn-quiet min-h-11 px-4 text-[var(--danger)]">
                             Delete wine

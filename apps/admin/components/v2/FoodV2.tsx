@@ -5,7 +5,7 @@ import { createMenuItem, deleteMenuItem, setOnMenu, updateMenuItem } from '@tann
 import type { MenuSectionId, MenuService } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { OffMenuList } from '../OffMenuList';
-import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, SectionJump, dishKey, SoldOutButton, StatusDot, useSaved } from './ui';
+import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, SaveToast, SectionJump, dishKey, SoldOutButton, StatusDot, useSaved } from './ui';
 
 interface Row {
   id: string;
@@ -290,12 +290,13 @@ export function FoodV2() {
         intro={
           <>
             {onList.length} dishes{soldCount > 0 && <>, {soldCount} sold out</>}. Tap Sold out when the kitchen runs out, or
-            tap a dish to change it.
+            tap a dish to change it. Changes save by themselves.
           </>
         }
         more="Changes show on the website straight away. Mid and max are for dishes sold in more than one size (leave them empty otherwise). Off the menu hides a dish from the website and the printed menu and keeps it folded under its section."
       />
 
+      <SaveToast saved={saved} error={error} onDismiss={() => setError(null)} />
       {error && (
         <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
@@ -410,7 +411,7 @@ export function FoodV2() {
                           </button>
                         </div>
                         <div className="flex items-center justify-between border-t border-[var(--surface-edge)] pt-3">
-                          <button onClick={() => setOpen(null)} className="btn btn-quiet min-h-11 px-4">Done</button>
+                          <button onClick={() => setOpen(null)} className="btn btn-quiet min-h-11 px-4">Close</button>
                           <button onClick={() => { setOpen(null); remove(row); }} className="btn btn-quiet min-h-11 px-4 text-[var(--danger)]">Delete dish</button>
                         </div>
                       </div>

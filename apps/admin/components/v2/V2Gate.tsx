@@ -12,6 +12,9 @@ import { StockHome } from './StockHome';
 import { VisitorsCard } from './VisitorsCard';
 import { NewVouchersBadge } from './NewVouchersBadge';
 
+/** The last username signed in on this device (never the PIN). */
+const LAST_USER_KEY = 'tannin-admin-last-user';
+
 export type Permission = 'sold_out' | 'menu' | 'drinks' | 'bookings' | 'tables' | 'people' | 'marketing' | 'vouchers' | 'stock' | 'taste';
 
 type State =
@@ -105,11 +108,27 @@ export function V2Gate({
 }) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [who, setWho] = useState('');
+  const [remembered, setRemembered] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useExpandableIntros();
+
+  // On a shared iPad the username stays filled in after the 30-minute
+  // sign-out, so staff only tap their PIN again (Sacha, 2026-12-18). Not a
+  // secret: the PIN is never stored.
+  useEffect(() => {
+    try {
+      const last = localStorage.getItem(LAST_USER_KEY);
+      if (last) {
+        setWho(last);
+        setRemembered(true);
+      }
+    } catch {
+      /* private mode */
+    }
+  }, []);
 
   async function resolve(session: Session | null) {
     if (!session?.user) return setState({ status: 'signed-out' });
@@ -183,6 +202,13 @@ export function V2Gate({
     const { error: err } = await getDb().auth.signInWithPassword({ email: id.address, password });
     setBusy(false);
     if (err) setError('That username and PIN did not match.');
+    else {
+      try {
+        localStorage.setItem(LAST_USER_KEY, who.trim().toLowerCase());
+      } catch {
+        /* private mode */
+      }
+    }
     setPassword('');
   }
 
@@ -211,9 +237,29 @@ export function V2Gate({
             <img src="/brand/logo-print.png" alt="Ta-nnin" className="login-logo mx-auto h-20 w-auto" />
             <h1 className="mt-5 text-center text-[1.35rem] font-semibold">Staff sign in</h1>
 
-            <label htmlFor="who" className="label mt-6">
-              Username
-            </label>
+            <div className="mt-6 flex items-baseline justify-between gap-2">
+              <label htmlFor="who" className="label">
+                Username
+              </label>
+              {remembered && who && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWho('');
+                    setRemembered(false);
+                    try {
+                      localStorage.removeItem(LAST_USER_KEY);
+                    } catch {
+                      /* private mode */
+                    }
+                    document.getElementById('who')?.focus();
+                  }}
+                  className="min-h-11 px-2 text-[length:var(--fs-label)] font-semibold text-[var(--accent)] underline underline-offset-2"
+                >
+                  Not {who}? Change
+                </button>
+              )}
+            </div>
             <input
               id="who"
               type="text"
@@ -223,7 +269,10 @@ export function V2Gate({
               autoCorrect="off"
               spellCheck={false}
               value={who}
-              onChange={(e) => setWho(e.target.value)}
+              onChange={(e) => {
+                setWho(e.target.value);
+                setRemembered(false);
+              }}
               className="field min-h-12"
               placeholder="e.g. tawat"
             />
