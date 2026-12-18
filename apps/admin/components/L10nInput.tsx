@@ -29,12 +29,12 @@ export function L10nInput({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[var(--fs-body)] font-medium">{label}</span>
+      <span className="text-[length:var(--fs-body)] font-medium">{label}</span>
       <div className="grid gap-3 md:grid-cols-3">
         {LOCALES.map((l) => (
           <label key={l} className="flex flex-col gap-1">
             <span className="flex items-baseline justify-between gap-2">
-              <span className="text-[var(--fs-label)] uppercase tracking-[0.14em] text-[var(--text-muted)]">{LOCALE_NAMES[l]}</span>
+              <span className="text-[length:var(--fs-label)] uppercase tracking-[0.14em] text-[var(--text-muted)]">{LOCALE_NAMES[l]}</span>
               <TranslateLink value={value} from={l} onChange={onChange} />
             </span>
             {multiline ? (
@@ -58,7 +58,7 @@ export function L10nInput({
           </label>
         ))}
       </div>
-      {hint && <p className="text-[var(--fs-label)] text-[var(--text-muted)]">{hint}</p>}
+      {hint && <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">{hint}</p>}
     </div>
   );
 }
@@ -81,8 +81,8 @@ export function TranslateLink({ value, from, onChange }: { value: L10n; from: Lo
 
   return (
     <span className="flex items-baseline gap-2">
-      {error && <span className="text-[var(--fs-label)] text-[var(--danger)]">{error}</span>}
-      <button type="button" disabled={busy} onClick={run} className="text-[var(--fs-label)] underline underline-offset-2 disabled:opacity-50" title={`Fill the other two languages from ${LOCALE_NAMES[from]}`}>
+      {error && <span className="text-[length:var(--fs-label)] text-[var(--danger)]">{error}</span>}
+      <button type="button" disabled={busy} onClick={run} className="text-[length:var(--fs-label)] underline underline-offset-2 disabled:opacity-50" title={`Fill the other two languages from ${LOCALE_NAMES[from]}`}>
         {busy ? 'Translating…' : 'Translate'}
       </button>
     </span>

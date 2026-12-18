@@ -219,7 +219,7 @@ export function StaffEditor({ title = 'Who can get in' }: { title?: string } = {
     load();
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">Loading…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading…</p>;
 
   return (
     <main className="admin-main">
@@ -243,11 +243,11 @@ export function StaffEditor({ title = 'Who can get in' }: { title?: string } = {
           <li key={row.user_id} className="p-4">
             <div className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[var(--fs-emphasis)] font-medium">
+                <p className="text-[length:var(--fs-emphasis)] font-medium">
                   {row.full_name || displayIdentity(row.email)}
                   {row.user_id === me && <span className="font-normal text-[var(--text-muted)]"> - you</span>}
                 </p>
-                {row.full_name && <p className="text-[var(--fs-label)] text-[var(--text-muted)]">{displayIdentity(row.email)}</p>}
+                {row.full_name && <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">{displayIdentity(row.email)}</p>}
               </div>
 
               {!row.active && <span className="chip chip-off">Off</span>}

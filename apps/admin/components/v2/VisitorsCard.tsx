@@ -39,9 +39,9 @@ export function VisitorsCard() {
     <section className="card mt-4 px-4 py-3" aria-label="Website visitors">
       <h2 className="block-title">Website visitors</h2>
       {failed ? (
-        <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">The visitor counter is not set up yet.</p>
+        <p className="mt-2 text-[length:var(--fs-body)] text-[var(--text-muted)]">The visitor counter is not set up yet.</p>
       ) : !counts ? (
-        <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
+        <p className="mt-2 text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
       ) : (
         <>
           <div className="mt-2 grid grid-cols-4 gap-3">
@@ -54,7 +54,7 @@ export function VisitorsCard() {
               ] as const
             ).map(([label, value]) => (
               <div key={label}>
-                <p className="text-[var(--fs-label)] text-[var(--text-muted)]">{label}</p>
+                <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">{label}</p>
                 <p className="text-[1.3rem] font-bold leading-tight tabular-nums sm:text-[1.6rem]">{value.toLocaleString('nl-BE')}</p>
               </div>
             ))}
@@ -69,7 +69,7 @@ export function VisitorsCard() {
               />
             ))}
           </div>
-          <p className="mt-2 text-[var(--fs-label)] text-[var(--text-muted)]">
+          <p className="mt-2 text-[length:var(--fs-label)] text-[var(--text-muted)]">
             Different people on ta-nnin.be, each counted once per period. Bots left out, no IP addresses stored.
           </p>
         </>

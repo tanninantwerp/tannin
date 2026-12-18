@@ -102,7 +102,7 @@ export function FindV2({ initialQuery }: { initialQuery: string }) {
     <main className="admin-main">
       <PageHead title="Find an item" intro="Search food, bar and wine at once. Tap Sold out when something runs out." />
       {error && (
-        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -116,7 +116,7 @@ export function FindV2({ initialQuery }: { initialQuery: string }) {
         className="field mt-5 min-h-12 w-full"
       />
       {loading ? (
-        <p className="mt-4 text-[var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
+        <p className="mt-4 text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
       ) : (
         <>
           <p className="mt-4 block-title">{needle ? `${found.length} found` : `Sold out now (${found.length})`}</p>
@@ -126,8 +126,8 @@ export function FindV2({ initialQuery }: { initialQuery: string }) {
                 <li key={`${i.kind}-${i.id}`} className="flex items-center gap-3 px-4 py-2.5">
                   <StatusDot status={statusOf(i)} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[var(--fs-emphasis)] font-semibold leading-snug">{i.name}</span>
-                    <span className="block truncate text-[var(--fs-label)] text-[var(--text-muted)]">
+                    <span className="block text-[length:var(--fs-emphasis)] font-semibold leading-snug">{i.name}</span>
+                    <span className="block truncate text-[length:var(--fs-label)] text-[var(--text-muted)]">
                       {KIND_LABEL[i.kind]}
                       {i.detail ? ` · ${i.detail}` : ''}
                     </span>
@@ -138,7 +138,7 @@ export function FindV2({ initialQuery }: { initialQuery: string }) {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">
+            <p className="mt-2 text-[length:var(--fs-body)] text-[var(--text-muted)]">
               {needle ? 'Nothing on the menu matches that.' : 'Nothing is sold out right now.'}
             </p>
           )}

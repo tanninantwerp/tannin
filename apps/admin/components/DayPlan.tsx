@@ -500,7 +500,7 @@ export function DayPlan() {
   // override to - chairs only make sense for the permanent room.
   const reseatTableIsReal = renderTables.find((t) => t.id === reseatPick.selectedTable)?.kind === 'real';
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
 
   return (
     <div>
@@ -531,13 +531,13 @@ export function DayPlan() {
           onChange={(e) => e.target.value && setDate(e.target.value)}
           className="field w-auto"
         />
-        <span className="text-[var(--fs-body)] font-medium">{weekday}</span>
+        <span className="text-[length:var(--fs-body)] font-medium">{weekday}</span>
       </div>
 
       <DayNote date={date} />
 
-      {error && <p className="mt-3 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
-      {notice && <p className="mt-3 text-[var(--fs-body)] text-[var(--text-muted)]">{notice}</p>}
+      {error && <p className="mt-3 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {notice && <p className="mt-3 text-[length:var(--fs-body)] text-[var(--text-muted)]">{notice}</p>}
 
       <SeatLegend
         items={

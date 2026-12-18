@@ -187,7 +187,7 @@ export function V2Gate({
   }
 
   if (state.status === 'loading') {
-    return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
+    return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
   }
 
   if (state.status === 'signed-out') {
@@ -278,7 +278,7 @@ export function V2Gate({
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
             {error && (
-              <p role="alert" className="mt-3 text-center text-[var(--fs-body)] text-[var(--danger)]">
+              <p role="alert" className="mt-3 text-center text-[length:var(--fs-body)] text-[var(--danger)]">
                 {error}
               </p>
             )}
@@ -292,7 +292,7 @@ export function V2Gate({
     return (
       <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center px-5">
         <h1 className="text-xl font-semibold">No access</h1>
-        <p className="mt-2 text-[var(--fs-body)] leading-relaxed text-[var(--text-muted)]">
+        <p className="mt-2 text-[length:var(--fs-body)] leading-relaxed text-[var(--text-muted)]">
           You are signed in as {displayIdentity(state.email)}, but that is not on the staff list. Someone with access
           has to add you.
         </p>
@@ -320,7 +320,7 @@ export function V2Gate({
             <Link
               href="/account"
               title="Change my PIN"
-              className="hidden truncate text-[var(--fs-label)] text-[var(--text-muted)] underline-offset-2 hover:underline md:inline"
+              className="hidden truncate text-[length:var(--fs-label)] text-[var(--text-muted)] underline-offset-2 hover:underline md:inline"
             >
               {displayIdentity(ready.email)}
             </Link>
@@ -353,7 +353,7 @@ export function V2Gate({
           <a href="/settings" className="tile tile-small mt-3 w-full gap-3">
             <span aria-hidden="true">⚙️</span>
             <span className="flex-1">Settings</span>
-            <span className="text-[var(--fs-label)] font-normal text-[var(--text-muted)]">Website, people, my PIN</span>
+            <span className="text-[length:var(--fs-label)] font-normal text-[var(--text-muted)]">Website, people, my PIN</span>
           </a>
           {ready.logs && <VisitorsCard />}
         </main>
@@ -389,7 +389,7 @@ export function V2Gate({
             children
           ) : (
             <main className="admin-main">
-              <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
+              <p className="text-[length:var(--fs-body)] text-[var(--text-muted)]">
                 You don&apos;t have access to this page. Someone with People access can give it to you.
               </p>
             </main>

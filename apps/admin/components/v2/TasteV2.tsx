@@ -176,7 +176,7 @@ export function TasteV2() {
       </label>
 
       {error && (
-        <p role="alert" className="mt-3 text-[var(--fs-body)] text-[var(--danger)]">
+        <p role="alert" className="mt-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -184,12 +184,12 @@ export function TasteV2() {
       {scanned && (
         <div className="mt-4">
           {scanned.matches.length === 0 ? (
-            <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
+            <p className="text-[length:var(--fs-body)] text-[var(--text-muted)]">
               No wine on the list has barcode {scanned.code}. Type the name instead.
             </p>
           ) : (
             <>
-              <p className="text-[var(--fs-body)] text-[var(--text-muted)]">Barcode {scanned.code} is on more than one wine. Which one?</p>
+              <p className="text-[length:var(--fs-body)] text-[var(--text-muted)]">Barcode {scanned.code} is on more than one wine. Which one?</p>
               <List wines={scanned.matches} onPick={setPicked} />
             </>
           )}
@@ -198,7 +198,7 @@ export function TasteV2() {
 
       {photo && (
         <div className="mt-4">
-          <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
+          <p className="text-[length:var(--fs-body)] text-[var(--text-muted)]">
             The label reads <b>{labelTitle(photo.read)}</b>. {photo.matches.length ? 'Which one is it?' : 'It is not on our list.'}
           </p>
           {photo.matches.length > 0 && <List wines={photo.matches} onPick={setPicked} />}
@@ -230,9 +230,9 @@ export function TasteV2() {
       {!scanned && !photo && q.trim() && (
         <div className="mt-4">
           {!loaded ? (
-            <p className="text-[var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
+            <p className="text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
           ) : results.length === 0 ? (
-            <p className="text-[var(--fs-body)] text-[var(--text-muted)]">Nothing on the list matches “{q.trim()}”.</p>
+            <p className="text-[length:var(--fs-body)] text-[var(--text-muted)]">Nothing on the list matches “{q.trim()}”.</p>
           ) : (
             <List wines={results} onPick={setPicked} />
           )}
@@ -262,8 +262,8 @@ function List({ wines, onPick }: { wines: TasteWine[]; onPick: (w: TasteWine) =>
         <li key={w.key}>
           <button type="button" onClick={() => onPick(w)} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[var(--fs-emphasis)] font-semibold">{title(w)}</span>
-              <span className="block truncate text-[var(--fs-label)] text-[var(--text-muted)]">
+              <span className="block truncate text-[length:var(--fs-emphasis)] font-semibold">{title(w)}</span>
+              <span className="block truncate text-[length:var(--fs-label)] text-[var(--text-muted)]">
                 {[kindLabel(w.kind), glassNote(w)].filter(Boolean).join(' · ')}
               </span>
             </span>
@@ -304,7 +304,7 @@ function TasteCard({ wine, onBack }: { wine: TasteWine; onBack: () => void }) {
         ← Another wine
       </button>
       <h1 className="page-title mt-4">{title(wine)}</h1>
-      <p className="mt-1 text-[var(--fs-body)] text-[var(--text-muted)]">
+      <p className="mt-1 text-[length:var(--fs-body)] text-[var(--text-muted)]">
         {[kindLabel(wine.kind), wine.colour ? wine.colour[0].toUpperCase() + wine.colour.slice(1) : '', glassNote(wine)]
           .filter(Boolean)
           .join(' · ')}
@@ -321,19 +321,19 @@ function TasteCard({ wine, onBack }: { wine: TasteWine; onBack: () => void }) {
         <section className="card mt-5 p-4">
           <h2 className="block-title">{note.from === 'list' ? 'Tasting note from our wine list' : 'AI tasting note, found on the web'}</h2>
           {/* Bullet points, quicker to read out than a paragraph (Sacha, 2026-12-17). */}
-          <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[var(--fs-emphasis)] leading-relaxed">
+          <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[length:var(--fs-emphasis)] leading-relaxed">
             {noteLines(note.text).map((line, i) => (
               <li key={i}>{line}</li>
             ))}
           </ul>
           {note.from === 'ai' && (
-            <p className="mt-3 text-[var(--fs-label)] text-[var(--text-muted)]">Only to help a guest. It may be wrong: trust your own taste first.</p>
+            <p className="mt-3 text-[length:var(--fs-label)] text-[var(--text-muted)]">Only to help a guest. It may be wrong: trust your own taste first.</p>
           )}
         </section>
       )}
       {note?.from === 'error' && (
         <div className="mt-5">
-          <p role="alert" className="text-[var(--fs-body)] text-[var(--danger)]">
+          <p role="alert" className="text-[length:var(--fs-body)] text-[var(--danger)]">
             {note.text}
           </p>
           <button type="button" onClick={get} disabled={busy} className="btn btn-quiet mt-3 min-h-11 px-4">

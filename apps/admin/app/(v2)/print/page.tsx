@@ -25,8 +25,8 @@ export default function Page() {
                   {m.icon}
                 </span>
                 <span className="flex-1">
-                  <span className="block text-[var(--fs-emphasis)] font-semibold">{m.title}</span>
-                  <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">{m.paper}</span>
+                  <span className="block text-[length:var(--fs-emphasis)] font-semibold">{m.title}</span>
+                  <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">{m.paper}</span>
                 </span>
                 <span aria-hidden="true" className="text-[var(--text-muted)]">
                   ›

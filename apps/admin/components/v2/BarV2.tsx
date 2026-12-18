@@ -400,7 +400,7 @@ export function BarV2() {
     });
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">Loading the bar list…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading the bar list…</p>;
 
   const needle = query.trim().toLowerCase();
   const matches = (r: Row) => !needle || `${r.name} ${r.note ?? ''} ${(r.barcodes ?? []).join(' ')}`.toLowerCase().includes(needle);
@@ -428,7 +428,7 @@ export function BarV2() {
       />
 
       {error && (
-        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -461,7 +461,7 @@ export function BarV2() {
           setSections((p) => p.map((y) => (x && y.id === x.id ? { ...y, ...change } : y)));
         return (
           <div className="card mt-4 grid gap-3 p-4">
-            <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
+            <p className="text-[length:var(--fs-body)] text-[var(--text-muted)]">
               The headings of the bar list, in the order the website shows them. To move a drink to another section,
               open the drink. A new section is a wine-by-the-glass section: it shows on the website&apos;s By the glass
               tab, and its glasses are added from the wine list (&quot;+ Add to bar list&quot; on a bottle).
@@ -503,7 +503,7 @@ export function BarV2() {
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">
+                  <span className="text-[length:var(--fs-label)] text-[var(--text-muted)] tabular-nums">
                     {count} on the list{hidden > 0 ? `, ${hidden} off the menu` : ''}
                     {count === 0 ? ' (hidden on the website until it has a drink)' : ''}
                   </span>
@@ -643,10 +643,10 @@ export function BarV2() {
                       >
                         <StatusDot status={row.sold_out ? 'sold' : 'on'} />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[var(--fs-emphasis)] font-semibold leading-snug">{row.name}</span>
-                          {row.note && <span className="block truncate text-[var(--fs-label)] text-[var(--text-muted)]">{row.note}</span>}
+                          <span className="block text-[length:var(--fs-emphasis)] font-semibold leading-snug">{row.name}</span>
+                          {row.note && <span className="block truncate text-[length:var(--fs-label)] text-[var(--text-muted)]">{row.note}</span>}
                         </span>
-                        <span className="shrink-0 text-[var(--fs-emphasis)] font-bold tabular-nums">{euro(row.price)}</span>
+                        <span className="shrink-0 text-[length:var(--fs-emphasis)] font-bold tabular-nums">{euro(row.price)}</span>
                       </button>
                       <SoldOutButton
                         soldOut={row.sold_out}
@@ -801,7 +801,7 @@ export function BarV2() {
       })}
 
       {needle && !rows.some(matches) && (
-        <p className="mt-6 text-[var(--fs-body)] text-[var(--text-muted)]">No drink matches that search.</p>
+        <p className="mt-6 text-[length:var(--fs-body)] text-[var(--text-muted)]">No drink matches that search.</p>
       )}
     </main>
   );

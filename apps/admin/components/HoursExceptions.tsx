@@ -107,7 +107,7 @@ export function HoursExceptions({ place = 'bar' }: { place?: HoursPlace }) {
 
   return (
     <section>
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       <div className="card mt-6 p-4">
         <p className="mb-3 text-sm font-medium">
@@ -115,7 +115,7 @@ export function HoursExceptions({ place = 'bar' }: { place?: HoursPlace }) {
         </p>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex flex-col gap-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+            <label className="flex flex-col gap-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
               From
               <input
                 type="date"
@@ -126,7 +126,7 @@ export function HoursExceptions({ place = 'bar' }: { place?: HoursPlace }) {
                 className="field min-h-11 w-auto"
               />
             </label>
-            <label className="flex flex-col gap-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+            <label className="flex flex-col gap-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
               Until (optional)
               <input
                 type="date"

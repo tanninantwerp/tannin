@@ -113,7 +113,7 @@ function Changes({ e }: { e: Entry }) {
 
   if (e.action === 'update') {
     return (
-      <ul className="mt-2 flex flex-col gap-1 text-[var(--fs-label)]">
+      <ul className="mt-2 flex flex-col gap-1 text-[length:var(--fs-label)]">
         {entries.map(([field, pair]) => {
           const [before, after] = Array.isArray(pair) ? pair : [undefined, pair];
           return (
@@ -131,7 +131,7 @@ function Changes({ e }: { e: Entry }) {
 
   // Added or deleted: the whole row, folded away.
   return (
-    <details className="mt-2 text-[var(--fs-label)]">
+    <details className="mt-2 text-[length:var(--fs-label)]">
       <summary className="cursor-pointer text-[var(--text-muted)]">All fields</summary>
       <ul className="mt-1 flex flex-col gap-1">
         {entries.map(([field, value]) => (
@@ -215,7 +215,7 @@ function SwipeRow({
         <button
           type="button"
           onClick={action}
-          className="absolute right-3 top-3 hidden text-[var(--fs-label)] text-[var(--text-muted)] underline underline-offset-2 md:block"
+          className="absolute right-3 top-3 hidden text-[length:var(--fs-label)] text-[var(--text-muted)] underline underline-offset-2 md:block"
         >
           {label}
         </button>
@@ -336,7 +336,7 @@ export function ChangeLog() {
 
       </form>
 
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       {!rows ? (
         <p className="mt-6 text-sm text-[var(--text-muted)]">One moment…</p>
@@ -347,7 +347,7 @@ export function ChangeLog() {
           {rows.map((e) => (
             <SwipeRow key={e.id} action={() => erase(e)} label="Erase">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 md:pr-16">
-                <time dateTime={e.at} className="text-[var(--fs-label)] tabular-nums text-[var(--text-muted)]">
+                <time dateTime={e.at} className="text-[length:var(--fs-label)] tabular-nums text-[var(--text-muted)]">
                   {WHEN.format(new Date(e.at))}
                 </time>
                 <span className="font-medium">{who(e)}</span>
@@ -356,7 +356,7 @@ export function ChangeLog() {
                 </span>
               </div>
               {(e.label || e.record_id) && (
-                <p className="mt-1 break-words text-[var(--fs-body)]">
+                <p className="mt-1 break-words text-[length:var(--fs-body)]">
                   {e.table_name === 'auth.users' && e.label ? displayIdentity(e.label) : e.label ?? `#${e.record_id}`}
                 </p>
               )}

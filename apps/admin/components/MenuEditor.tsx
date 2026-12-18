@@ -227,7 +227,7 @@ export function MenuEditor() {
     else load();
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
 
   let lastService: MenuService | null = null;
 

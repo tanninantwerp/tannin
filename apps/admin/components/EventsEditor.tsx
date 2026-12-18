@@ -208,7 +208,7 @@ export function EventsEditor() {
         order on the website; use the arrows. Unpublished events are hidden from the site but kept.
       </p>
 
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       <div className="mt-6">
         {editing ? (
@@ -427,10 +427,10 @@ export function EventsEditor() {
                 <p className="truncate text-[0.9rem] font-medium">
                   {ev.title}
                   {!ev.published && (
-                    <span className="ml-2 text-[var(--fs-label)] text-[var(--text-muted)]">draft</span>
+                    <span className="ml-2 text-[length:var(--fs-label)] text-[var(--text-muted)]">draft</span>
                   )}
                 </p>
-                <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+                <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
                   {KIND_LABEL[ev.kind]}
                   {ev.startsOn ? ` · ${ev.startsOn}` : ''}
                   {ev.startsOn && ev.endsOn && ev.endsOn > ev.startsOn ? ` to ${ev.endsOn}` : ''}

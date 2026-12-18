@@ -312,8 +312,8 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
         on the voucher for next time.
       </p>
 
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
-      {notice && <p className="mt-4 text-[var(--fs-body)]">{notice}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {notice && <p className="mt-4 text-[length:var(--fs-body)]">{notice}</p>}
 
       {/* Take a voucher */}
       <form
@@ -353,28 +353,28 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
         <div className="card mt-4 p-4">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[0.95rem] font-semibold tracking-[0.06em]">{current.code}</p>
-            <p className="text-[var(--fs-label)] uppercase tracking-[0.1em] text-[var(--text-muted)]">
+            <p className="text-[length:var(--fs-label)] uppercase tracking-[0.1em] text-[var(--text-muted)]">
               {stateLabel(current, today)}
             </p>
           </div>
           <p className="mt-3 text-3xl font-semibold tabular-nums">
             {euro(current.balance_cents)}
-            <span className="ml-2 text-[var(--fs-label)] font-normal text-[var(--text-muted)]">
+            <span className="ml-2 text-[length:var(--fs-label)] font-normal text-[var(--text-muted)]">
               left of {euro(current.amount_cents)}
             </span>
           </p>
-          <p className="mt-2 text-[var(--fs-label)] text-[var(--text-muted)]">
+          <p className="mt-2 text-[length:var(--fs-label)] text-[var(--text-muted)]">
             {voucherFromTo(current, true)}
           </p>
           {voucherSentLine(current, true) && (
-            <p className="mt-1 text-[var(--fs-label)] text-[var(--text-muted)]">{voucherSentLine(current, true)}</p>
+            <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">{voucherSentLine(current, true)}</p>
           )}
-          <p className="mt-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+          <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
             Valid until {voucherDateLabel(current.valid_until)} ·{' '}
             {current.source === 'online' ? 'bought online' : 'sold at the bar'}
           </p>
           {current.status === 'void' && current.void_reason && (
-            <p className="mt-2 text-[var(--fs-label)] text-[var(--danger)]">
+            <p className="mt-2 text-[length:var(--fs-label)] text-[var(--danger)]">
               {isRefund(current.void_reason) ? current.void_reason : `Cancelled: ${current.void_reason}`}
             </p>
           )}
@@ -418,7 +418,7 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
           )}
 
           {history.length > 0 && (
-            <ul className="mt-4 flex flex-col gap-1 border-t border-[var(--surface-edge)] pt-3 text-[var(--fs-label)] text-[var(--text-muted)]">
+            <ul className="mt-4 flex flex-col gap-1 border-t border-[var(--surface-edge)] pt-3 text-[length:var(--fs-label)] text-[var(--text-muted)]">
               {history.map((r) => (
                 <li key={r.id}>
                   {shortDate(r.created_at)} · {euro(r.amount_cents)}
@@ -453,7 +453,7 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
         {selling ? (
           <div className="card p-4">
             <p className="text-[0.9rem] font-medium">Sell a voucher at the bar</p>
-            <p className="mt-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+            <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
               Take the money on the till as usual, then make the voucher here so it gets a code and is in the
               register. Valid 12 months.
             </p>
@@ -510,7 +510,7 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
 
       {/* The register */}
       <h2 className="mt-10 text-[0.9rem] font-semibold uppercase tracking-[0.1em]">Register</h2>
-      <p className="mt-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+      <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
         Still to be spent on open vouchers: <span className="font-semibold text-[var(--text)]">{euro(outstanding)}</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -546,7 +546,7 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[0.9rem] font-medium tracking-[0.04em]">{v.code}</p>
                   {voucherFrom(v) || v.recipient_name || v.recipient_email ? (
-                    <p className="break-words text-[var(--fs-label)] text-[var(--text)]">
+                    <p className="break-words text-[length:var(--fs-label)] text-[var(--text)]">
                       {voucherFrom(v) && <span className="block">From {voucherFrom(v)}</span>}
                       {(v.recipient_name || v.recipient_email) && (
                         <span className="block">To {v.recipient_name?.trim() || v.recipient_email}</span>
@@ -556,12 +556,12 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
                       )}
                     </p>
                   ) : (
-                    <p className="text-[var(--fs-label)] text-[var(--text-muted)]">No names</p>
+                    <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">No names</p>
                   )}
                   {voucherSentLine(v) && (
-                    <p className="text-[var(--fs-label)] text-[var(--text-muted)]">{voucherSentLine(v)}</p>
+                    <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">{voucherSentLine(v)}</p>
                   )}
-                  <p className="truncate text-[var(--fs-label)] text-[var(--text-muted)]">
+                  <p className="truncate text-[length:var(--fs-label)] text-[var(--text-muted)]">
                     {v.source === 'online' ? 'online' : 'bar'}
                     {v.valid_until && <> · until {voucherDateLabel(v.valid_until)}</>}
                     {v.status === 'void' && (
@@ -571,7 +571,7 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
                 </div>
                 <p className="text-right text-[0.9rem] tabular-nums">
                   {euro(v.balance_cents)}
-                  <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">of {euro(v.amount_cents)}</span>
+                  <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">of {euro(v.amount_cents)}</span>
                 </p>
               </button>
               {/* Refund lives inside the opened voucher only (2026-12-18 audit):
@@ -594,7 +594,7 @@ function RefundProblem({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="mt-3 rounded-[6px] border border-[var(--danger)] p-3 text-[var(--fs-label)]"
+      className="mt-3 rounded-[6px] border border-[var(--danger)] p-3 text-[length:var(--fs-label)]"
       style={{ background: 'color-mix(in oklab, var(--danger) 10%, transparent)' }}
     >
       <p className="font-semibold text-[var(--danger)]">Not refunded</p>

@@ -232,7 +232,7 @@ export function FoodV2() {
     else load();
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">Loading the menu…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading the menu…</p>;
 
   const needle = query.trim().toLowerCase();
   const matches = (r: Row) => !needle || `${r.name} ${r.note ?? ''}`.toLowerCase().includes(needle);
@@ -270,7 +270,7 @@ export function FoodV2() {
       />
 
       {error && (
-        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -297,7 +297,7 @@ export function FoodV2() {
         return (
           <section key={section.id} className="mt-8">
             {newService && (
-              <p className="mb-4 mt-10 text-[var(--fs-emphasis)] font-bold text-[var(--accent)]">{SERVICE_LABEL[section.service]}</p>
+              <p className="mb-4 mt-10 text-[length:var(--fs-emphasis)] font-bold text-[var(--accent)]">{SERVICE_LABEL[section.service]}</p>
             )}
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="block-title flex-1">{section.title}</h2>
@@ -328,10 +328,10 @@ export function FoodV2() {
                       >
                         <StatusDot status={row.sold_out ? 'sold' : 'on'} />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[var(--fs-emphasis)] font-semibold leading-snug">{row.name}</span>
-                          {row.note && <span className="block truncate text-[var(--fs-label)] text-[var(--text-muted)]">{row.note}</span>}
+                          <span className="block text-[length:var(--fs-emphasis)] font-semibold leading-snug">{row.name}</span>
+                          {row.note && <span className="block truncate text-[length:var(--fs-label)] text-[var(--text-muted)]">{row.note}</span>}
                         </span>
-                        <span className="shrink-0 text-[var(--fs-emphasis)] font-bold tabular-nums">{priceText(row)}</span>
+                        <span className="shrink-0 text-[length:var(--fs-emphasis)] font-bold tabular-nums">{priceText(row)}</span>
                       </button>
                       <SoldOutButton
                         soldOut={row.sold_out}
@@ -423,7 +423,7 @@ export function FoodV2() {
       })}
 
       {needle && !rows.some(matches) && (
-        <p className="mt-6 text-[var(--fs-body)] text-[var(--text-muted)]">No dish matches that search.</p>
+        <p className="mt-6 text-[length:var(--fs-body)] text-[var(--text-muted)]">No dish matches that search.</p>
       )}
 
       {!needle && (

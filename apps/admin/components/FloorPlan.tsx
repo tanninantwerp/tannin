@@ -113,11 +113,11 @@ export function FloorPlan() {
     await patch(drag.id, { x, y, ...(area ? { area } : {}) });
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
 
   return (
     <div>
-      {error && <p className="mt-2 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-2 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       {unplaced.length > 0 && (
         <div className="card mt-4 p-4 text-sm leading-relaxed">
@@ -237,12 +237,12 @@ function TableGeometryPanel({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm font-medium">{table.name}</p>
-      <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+      <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
         {table.seats} seats · {table.area} · position {Math.round(table.x ?? 0)}, {Math.round(table.y ?? 0)}
       </p>
 
       <div className="flex gap-2">
-        <label className="flex-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+        <label className="flex-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
           Width
           <input
             inputMode="numeric"
@@ -254,7 +254,7 @@ function TableGeometryPanel({
             className="field mt-1"
           />
         </label>
-        <label className="flex-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+        <label className="flex-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
           Height
           <input
             inputMode="numeric"
@@ -292,7 +292,7 @@ function TableGeometryPanel({
         </label>
       ))}
 
-      <label className="text-[var(--fs-label)] text-[var(--text-muted)]">
+      <label className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
         Connect group
         <input
           value={table.connect_group ?? ''}

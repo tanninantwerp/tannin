@@ -353,7 +353,7 @@ export function WineEditor() {
     }
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">Loading the cellar…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading the cellar…</p>;
 
   const needle = query.trim().toLowerCase();
   const onMenuCount = wines.filter((w) => w.on_menu !== false).length;
@@ -387,7 +387,7 @@ export function WineEditor() {
       </p>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-md border border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+        <p role="alert" className="mt-4 rounded-md border border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -442,7 +442,7 @@ export function WineEditor() {
           setSections((p) => p.map((y) => (x && y.id === x.id ? { ...y, ...change } : y)));
         return (
           <div className="card mt-4 p-4">
-            <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+            <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
               The headings of the wine list, in the order the website and the printed list show them. Choose a
               section to edit or delete it, or add a new one.
             </p>
@@ -503,9 +503,9 @@ export function WineEditor() {
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">{count} on the list</span>
+                  <span className="text-[length:var(--fs-label)] text-[var(--text-muted)] tabular-nums">{count} on the list</span>
                   <label
-                    className="flex min-h-11 items-center gap-1 text-[var(--fs-label)] text-[var(--text-muted)]"
+                    className="flex min-h-11 items-center gap-1 text-[length:var(--fs-label)] text-[var(--text-muted)]"
                     title="On the printed list, start this section on a new page"
                   >
                     <input
@@ -556,7 +556,7 @@ export function WineEditor() {
       {/* While editing sections the bottles are out of the way. */}
       {!editingSections && (
       <>
-      <p className="mt-5 text-[var(--fs-label)] text-[var(--text-muted)]">
+      <p className="mt-5 text-[length:var(--fs-label)] text-[var(--text-muted)]">
         Showing {shown.length} of {listFilter === 'on' ? onMenuCount : listFilter === 'off' ? wines.length - onMenuCount : wines.length}
       </p>
 
@@ -572,7 +572,7 @@ export function WineEditor() {
           return (
             <Fragment key={wine.id}>
             {sectionStarts && (
-              <li className="px-3 pb-1.5 pt-4 text-[var(--fs-label)] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+              <li className="px-3 pb-1.5 pt-4 text-[length:var(--fs-label)] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 {sectionTitle(ownSection(wine))}
               </li>
             )}
@@ -584,16 +584,16 @@ export function WineEditor() {
                 className={`flex w-full min-h-11 items-center justify-between gap-3 p-3 text-left ${wine.available && wine.on_menu !== false ? '' : 'opacity-60'}`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-[var(--fs-emphasis)] font-medium">
+                  <span className="block truncate text-[length:var(--fs-emphasis)] font-medium">
                     {wine.producer} - {wine.name}
                   </span>
-                  {meta && <span className="mt-0.5 block truncate text-[var(--fs-label)] text-[var(--text-muted)]">{meta}</span>}
+                  {meta && <span className="mt-0.5 block truncate text-[length:var(--fs-label)] text-[var(--text-muted)]">{meta}</span>}
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   {wine.staff_pick && <span aria-hidden className="text-[var(--accent)]">★</span>}
                   {wine.last_bottle && wine.on_menu !== false && <span className="chip chip-on">Last bottle</span>}
                   {wine.page_break_before && <span className="chip" title="Printed list starts a new page here">↵ page</span>}
-                  <span className="text-[var(--fs-emphasis)] font-semibold tabular-nums">€{wine.bottle}</span>
+                  <span className="text-[length:var(--fs-emphasis)] font-semibold tabular-nums">€{wine.bottle}</span>
                   {wine.on_menu === false ? (
                     <span className="chip chip-off">Off menu</span>
                   ) : (
@@ -673,7 +673,7 @@ export function WineEditor() {
                       className="field min-h-11 w-20"
                     />
 
-                    <label className="flex items-center gap-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+                    <label className="flex items-center gap-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
                       Glass €
                       <input
                         value={wine.glass ?? ''}
@@ -684,7 +684,7 @@ export function WineEditor() {
                         className="field min-h-11 w-20"
                       />
                     </label>
-                    <label className="flex items-center gap-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+                    <label className="flex items-center gap-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
                       Bottle €
                       <input
                         value={wine.bottle}
@@ -787,7 +787,7 @@ export function WineEditor() {
       </ul>
 
       {shown.length === 0 && (
-        <p className="mt-4 text-[var(--fs-body)] text-[var(--text-muted)]">Nothing matches that.</p>
+        <p className="mt-4 text-[length:var(--fs-body)] text-[var(--text-muted)]">Nothing matches that.</p>
       )}
       </>
       )}
