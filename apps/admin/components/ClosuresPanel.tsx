@@ -138,7 +138,7 @@ export function ClosuresPanel() {
     }
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
 
   const todayISO = toISODate(new Date());
   const closedByDate = new Map(blackouts.map((b) => [b.date, b] as const));
@@ -166,7 +166,7 @@ export function ClosuresPanel() {
         yourself.
       </p>
 
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       <div className="card mt-6 p-4">
         <div className="flex items-center justify-between">
@@ -187,7 +187,7 @@ export function ClosuresPanel() {
           </button>
         </div>
 
-        <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[var(--fs-label)] text-[var(--text-muted)]">
+        <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[length:var(--fs-label)] text-[var(--text-muted)]">
           {WEEKDAY_LABELS.map((d) => (
             <span key={d}>{d}</span>
           ))}
@@ -259,7 +259,7 @@ export function ClosuresPanel() {
 
         {upcoming.length > 0 && (
           <div className="mt-5 border-t border-[var(--surface-edge)] pt-4">
-            <p className="text-[var(--fs-label)] text-[var(--text-muted)]">Upcoming</p>
+            <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">Upcoming</p>
             <ul className="mt-2 flex flex-col gap-2">
               {upcoming.map((b) => (
                 <li key={b.id} className="flex flex-wrap items-center justify-between gap-3">
@@ -356,7 +356,7 @@ export function ClosuresPanel() {
               <div className="flex flex-col gap-3">
                 {areaClosures.filter((c) => c.area === selectedArea && c.toDate >= todayISO).length > 0 && (
                   <div>
-                    <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+                    <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
                       {AREA_LABEL[selectedArea]} - currently closed
                     </p>
                     <ul className="mt-1 flex flex-col gap-2">
@@ -377,7 +377,7 @@ export function ClosuresPanel() {
                 )}
 
                 <div className="flex flex-col gap-2 border-t border-[var(--surface-edge)] pt-3">
-                  <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+                  <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
                     Close {AREA_LABEL[selectedArea]} for these dates
                   </p>
                   <div className="flex gap-2">

@@ -131,11 +131,11 @@ export function PageHead({ title, intro, more }: { title: string; intro?: React.
   return (
     <header>
       <h1 className="page-title">{title}</h1>
-      {intro && <p className="mt-1 text-[var(--fs-body)] text-[var(--text-muted)]">{intro}</p>}
+      {intro && <p className="mt-1 text-[length:var(--fs-body)] text-[var(--text-muted)]">{intro}</p>}
       {more && (
         <details className="mt-1">
-          <summary className="cursor-pointer text-[var(--fs-label)] font-semibold text-[var(--accent)]">How this works</summary>
-          <div className="mt-2 text-[var(--fs-body)] leading-relaxed text-[var(--text-muted)]">{more}</div>
+          <summary className="cursor-pointer text-[length:var(--fs-label)] font-semibold text-[var(--accent)]">How this works</summary>
+          <div className="mt-2 text-[length:var(--fs-body)] leading-relaxed text-[var(--text-muted)]">{more}</div>
         </details>
       )}
     </header>

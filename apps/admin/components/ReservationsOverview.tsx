@@ -248,8 +248,8 @@ export function ReservationsOverview() {
         </p>
       )}
 
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
-      {notice && <p className="mt-4 text-[var(--fs-body)] text-[var(--text-muted)]">{notice}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {notice && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--text-muted)]">{notice}</p>}
 
       <div className="mt-6">
         <input
@@ -358,7 +358,7 @@ export function ReservationsOverview() {
           </button>
         </div>
 
-        <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[var(--fs-label)] text-[var(--text-muted)]">
+        <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[length:var(--fs-label)] text-[var(--text-muted)]">
           {WEEKDAY_LABELS.map((d) => (
             <span key={d}>{d}</span>
           ))}

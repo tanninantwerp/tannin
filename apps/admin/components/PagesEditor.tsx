@@ -156,7 +156,7 @@ export function PagesEditor() {
       <L10nInput label="Text" value={draft.body} onChange={(body) => set({ body })} multiline rows={14} hint={MARKDOWN_HINT} />
 
       <div className="flex flex-col gap-2">
-        <span className="text-[var(--fs-body)] font-medium">Photo at the top (optional)</span>
+        <span className="text-[length:var(--fs-body)] font-medium">Photo at the top (optional)</span>
         <div className="flex flex-wrap items-center gap-2">
           <label className="btn btn-quiet min-h-11 cursor-pointer">
             {uploading ? 'Uploading…' : draft.imageUrl ? 'Change photo' : 'Choose a photo'}
@@ -172,8 +172,8 @@ export function PagesEditor() {
       </div>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-[var(--fs-body)] font-medium">Web address</span>
-        <span className="flex flex-wrap items-center gap-1 text-[var(--fs-body)] text-[var(--text-muted)]">
+        <span className="text-[length:var(--fs-body)] font-medium">Web address</span>
+        <span className="flex flex-wrap items-center gap-1 text-[length:var(--fs-body)] text-[var(--text-muted)]">
           {SITE.replace(/^https?:\/\//, '')}/
           <input
             value={slugTouched ? draft.slug : slug}
@@ -184,7 +184,7 @@ export function PagesEditor() {
             className="field min-h-11 w-auto flex-1"
           />
         </span>
-        <span className="text-[var(--fs-label)] text-[var(--text-muted)]">
+        <span className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
           The same in every language: /nl/{slug || '…'} and /fr/{slug || '…'} for Dutch and French. Changing it later breaks links people saved.
         </span>
       </label>
@@ -201,7 +201,7 @@ export function PagesEditor() {
       </div>
 
       <details>
-        <summary className="cursor-pointer text-[var(--fs-body)]">Search engines (optional)</summary>
+        <summary className="cursor-pointer text-[length:var(--fs-body)]">Search engines (optional)</summary>
         <div className="mt-4 flex flex-col gap-5">
           <L10nInput label="Title in Google" value={draft.seoTitle} onChange={(seoTitle) => set({ seoTitle })} hint="Empty: the page title. About 60 characters." />
           <L10nInput
@@ -232,7 +232,7 @@ export function PagesEditor() {
         Pages with your own text and photo, in English, Dutch and French. A new page starts as a draft: write it, tick Published, and tick “Link in the
         footer” to show it at the bottom of the site. The order here is the order in the footer.
       </p>
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       {editing === 'new' ? (
         form
@@ -263,13 +263,13 @@ export function PagesEditor() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[0.9rem] font-medium">{p.title.en || p.title.nl || p.title.fr || p.slug}</p>
-                  <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+                  <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
                     /{p.slug} · {p.published ? 'Published' : 'Draft'}
                     {p.inFooter ? ' · In the footer' : ''}
                   </p>
                 </div>
                 {p.published && (
-                  <a href={`${SITE}/${p.slug}`} target="_blank" rel="noreferrer" className="text-[var(--fs-label)] underline underline-offset-2">
+                  <a href={`${SITE}/${p.slug}`} target="_blank" rel="noreferrer" className="text-[length:var(--fs-label)] underline underline-offset-2">
                     View
                   </a>
                 )}

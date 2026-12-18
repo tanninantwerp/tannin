@@ -123,13 +123,13 @@ export function TextsEditor() {
     return (
       <li key={t.key} className="card flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="flex-1 text-[var(--fs-body)] font-medium">{t.label}</span>
-          {showSection && <span className="text-[var(--fs-label)] text-[var(--text-muted)]">{sectionOf.get(t.key)}</span>}
+          <span className="flex-1 text-[length:var(--fs-body)] font-medium">{t.label}</span>
+          {showSection && <span className="text-[length:var(--fs-label)] text-[var(--text-muted)]">{sectionOf.get(t.key)}</span>}
           {gaps.length > 0 && !changed(t.key) && (
-            <span className="text-[var(--fs-label)] text-[var(--warn)]">No {gaps.map((l) => LOCALE_NAMES[l]).join(', ')}</span>
+            <span className="text-[length:var(--fs-label)] text-[var(--warn)]">No {gaps.map((l) => LOCALE_NAMES[l]).join(', ')}</span>
           )}
           {customised(t.key) && !changed(t.key) && (
-            <button type="button" disabled={busy !== null} onClick={() => reset(t.key)} className="text-[var(--fs-label)] underline underline-offset-2">
+            <button type="button" disabled={busy !== null} onClick={() => reset(t.key)} className="text-[length:var(--fs-label)] underline underline-offset-2">
               Original
             </button>
           )}
@@ -148,7 +148,7 @@ export function TextsEditor() {
           {LOCALES.map((l) => (
             <label key={l} className="flex flex-col gap-1">
               <span className="flex items-baseline justify-between gap-2">
-                <span className="text-[var(--fs-label)] uppercase tracking-[0.14em] text-[var(--text-muted)]">{LOCALE_NAMES[l]}</span>
+                <span className="text-[length:var(--fs-label)] uppercase tracking-[0.14em] text-[var(--text-muted)]">{LOCALE_NAMES[l]}</span>
                 <TranslateLink value={v} from={l} onChange={set} />
               </span>
               {t.multiline ? (
@@ -159,7 +159,7 @@ export function TextsEditor() {
             </label>
           ))}
         </div>
-        {changed(t.key) && problem(t.key) && <p className="text-[var(--fs-label)] text-[var(--danger)]">{problem(t.key)}</p>}
+        {changed(t.key) && problem(t.key) && <p className="text-[length:var(--fs-label)] text-[var(--danger)]">{problem(t.key)}</p>}
       </li>
     );
   };
@@ -191,7 +191,7 @@ export function TextsEditor() {
           </span>
         )}
       </div>
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       {filtering ? (
         found.length ? (
@@ -212,9 +212,9 @@ export function TextsEditor() {
                     ›
                   </span>
                   <span className="flex-1">{s.name}</span>
-                  {unsaved > 0 && <span className="text-[var(--fs-label)] text-[var(--warn)]">{unsaved} not saved</span>}
-                  {edited > 0 && <span className="text-[var(--fs-label)] text-[var(--accent)]">{edited} edited</span>}
-                  <span className="text-[var(--fs-label)] text-[var(--text-muted)]">{s.texts.length === 1 ? '1 text' : `${s.texts.length} texts`}</span>
+                  {unsaved > 0 && <span className="text-[length:var(--fs-label)] text-[var(--warn)]">{unsaved} not saved</span>}
+                  {edited > 0 && <span className="text-[length:var(--fs-label)] text-[var(--accent)]">{edited} edited</span>}
+                  <span className="text-[length:var(--fs-label)] text-[var(--text-muted)]">{s.texts.length === 1 ? '1 text' : `${s.texts.length} texts`}</span>
                 </button>
                 {isOpen && <ul className="flex flex-col gap-3 border-t border-[var(--surface-edge)] p-3">{s.texts.map((t) => field(t))}</ul>}
               </li>
