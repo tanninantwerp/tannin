@@ -14,7 +14,7 @@ export default function Page() {
       <main className="admin-main">
         <PageHead
           title="Print"
-          intro="Built from the live menu. Open one, tap Print, then Share > Print."
+          intro="Built from the live menu. Open one and tap Print (on the iPad, then Share > Print)."
           more="Each page builds a PDF at the menu's own paper size and orientation. On the iPad, print it from the PDF with Share > Print on the paper shown here. The page picker next to Print lets you print one page on its own."
         />
         <ul className="mt-5 grid gap-3">

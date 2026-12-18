@@ -257,7 +257,7 @@ export function LightspeedV2() {
         )}
       </section>
 
-      <h2 className="block-title mt-8">To change in Lightspeed ({changes})</h2>
+      <h2 className="block-title mt-8">To change in Lightspeed{products.length > 0 ? ` (${changes})` : ''}</h2>
       {products.length === 0 ? (
         <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">Drop in the Products file from Lightspeed to see what differs.</p>
       ) : changes === 0 ? (

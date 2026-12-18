@@ -80,7 +80,7 @@ export function StockHome({ manage = false }: { manage?: boolean }) {
       <div className="mt-4 flex items-baseline justify-between gap-3">
         <h2 className="block-title">Running low ({low.length})</h2>
         <span className="text-[var(--fs-label)] text-[var(--text-muted)]">
-          {LOW_STOCK} bottles or fewer · {counted} wines counted
+          {LOW_STOCK} bottles or fewer · {counted} {counted === 1 ? 'wine' : 'wines'} counted
         </span>
       </div>
       {!loaded ? (

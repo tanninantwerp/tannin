@@ -22,12 +22,12 @@ interface StaffRow {
  */
 const RIGHTS: { key: Permission; label: string; note: string }[] = [
   { key: 'sold_out', label: 'Sold out', note: 'Mark a bottle or a dish gone, and put it back.' },
-  { key: 'bookings', label: 'Bookings', note: 'See the diary, seat people, cancel.' },
+  { key: 'bookings', label: 'Bookings (old admin)', note: 'See the diary, seat people, cancel. Only used in the old admin.' },
   { key: 'drinks', label: 'Wine and bar list', note: 'Add, remove and re-price what is on the list.' },
   { key: 'menu', label: 'Food menu', note: 'Add, remove and re-price the food.' },
-  { key: 'tables', label: 'Tables', note: 'The floor plan, the terrace switch, how long a table is held, which days are closed.' },
+  { key: 'tables', label: 'Opening hours and tables', note: 'Opening hours and closed days on the website; in the old admin also the floor plan and how long a table is held.' },
   { key: 'people', label: 'People', note: 'Add and remove staff, set PINs, tick these boxes.' },
-  { key: 'marketing', label: 'Events', note: "Add, reorder and remove what's-on events on the site." },
+  { key: 'marketing', label: 'Website: events, social, texts', note: "Events, the homepage Instagram tiles, the website texts and pages." },
   { key: 'vouchers', label: 'Gift vouchers', note: 'Take a voucher at the till, sell a paper one, cancel a refunded one.' },
   { key: 'stock', label: 'Bottle stock', note: 'Count bottles, scan deliveries, see what is running low.' },
   { key: 'taste', label: 'Taste', note: 'Scan or look up a wine and read its tasting note, to help a guest.' },

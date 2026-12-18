@@ -86,6 +86,8 @@ export function HoursExceptions({ place = 'bar' }: { place?: HoursPlace }) {
   }
 
   async function remove(ds: string[]) {
+    const what = ds.length > 1 ? `these ${ds.length} days` : 'this day';
+    if (!confirm(`Remove ${what} from the closed days and one-off hours? The website goes back to the regular week for ${ds.length > 1 ? 'them' : 'it'}.`)) return;
     setError(null);
     try {
       await removeHoursExceptions(getDb(), ds, place);

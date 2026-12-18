@@ -133,11 +133,13 @@ export function EventsEditor() {
       setError('An event needs a title.');
       return;
     }
-    // Until is optional: a last day for an event over several days (2026-12-18).
-    if (draft.endsOn && !draft.startsOn) {
-      setError('Pick the first day (From) as well as Until.');
+    // The date is needed: without it the site shows no date and cannot sort
+    // the event or move it out of Coming up (staff typed dates into titles).
+    if (!draft.startsOn) {
+      setError('Pick the date (From). Without it the event shows no date on the website and stays under Coming up.');
       return;
     }
+    // Until is optional: a last day for an event over several days (2026-12-18).
     if (draft.endsOn && draft.endsOn < draft.startsOn) {
       setError('Until is before From.');
       return;
@@ -171,6 +173,8 @@ export function EventsEditor() {
   }
 
   async function remove(id: string) {
+    const ev = rows?.find((r) => r.id === id);
+    if (!confirm(`Remove ${ev ? `"${ev.title}"` : 'this event'} from the website for good? Untick Published instead to hide it and keep it.`)) return;
     setError(null);
     try {
       await deleteEvent(getDb(), id);
@@ -210,19 +214,22 @@ export function EventsEditor() {
         {editing ? (
           <div className="card p-4">
             <div className="flex flex-col gap-3">
-              <input
-                value={draft.title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Title - Café Society #4"
-                aria-label="Title"
-                className="field min-h-11"
-                autoFocus
-              />
-              <div className="flex flex-wrap gap-2">
+              <label className="flex flex-col gap-1">
+                <span className="label">Title</span>
+                <input
+                  value={draft.title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Café Society #4"
+                  className="field min-h-11"
+                  autoFocus
+                />
+              </label>
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-1">
+                <span className="label">Kind</span>
                 <select
                   value={draft.kind}
                   onChange={(e) => setDraft({ ...draft, kind: e.target.value as EventKind })}
-                  aria-label="Kind"
                   className="field min-h-11 w-auto"
                 >
                   {KINDS.map((k) => (
@@ -231,51 +238,61 @@ export function EventsEditor() {
                     </option>
                   ))}
                 </select>
+                </label>
+                <label className="flex flex-col gap-1">
+                <span className="label">Date</span>
                 <input
                   type="date"
+                  required
                   value={draft.startsOn}
                   onChange={(e) => {
                     const startsOn = e.target.value;
                     // Moving From past Until would leave an empty range: clear Until.
                     setDraft({ ...draft, startsOn, endsOn: draft.endsOn && draft.endsOn < startsOn ? '' : draft.endsOn });
                   }}
-                  aria-label="From"
-                  title="From"
                   className="field min-h-11 w-auto"
                 />
-                <span className="self-center text-sm text-[var(--text-muted)]">until</span>
+                </label>
+                <label className="flex flex-col gap-1">
+                <span className="label">Until (optional)</span>
                 <input
                   type="date"
                   min={draft.startsOn || undefined}
                   value={draft.endsOn}
                   onChange={(e) => setDraft({ ...draft, endsOn: e.target.value })}
-                  aria-label="Until, optional, for an event over several days"
-                  title="Until (optional)"
+                  title="For an event over several days"
                   className="field min-h-11 w-auto"
                 />
+                </label>
+                <label className="flex min-w-[12rem] flex-1 flex-col gap-1">
+                <span className="label">Where</span>
                 <input
                   value={draft.location}
                   onChange={(e) => setDraft({ ...draft, location: e.target.value })}
-                  placeholder="Where - Ta-nnin, CE-LLAR…"
-                  aria-label="Location"
-                  className="field min-h-11 flex-1"
+                  placeholder="Ta-nnin, CE-LLAR…"
+                  className="field min-h-11"
                 />
+                </label>
               </div>
-              <input
-                value={draft.summary}
-                onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
-                placeholder="One line, shown on the card and in search results"
-                aria-label="Summary"
-                className="field min-h-11"
-              />
-              <textarea
-                value={draft.body}
-                onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-                placeholder="The full description…"
-                aria-label="Description"
-                rows={4}
-                className="field"
-              />
+              <label className="flex flex-col gap-1">
+                <span className="label">Summary</span>
+                <input
+                  value={draft.summary}
+                  onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
+                  placeholder="One line, shown on the card and in search results"
+                  className="field min-h-11"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="label">Description</span>
+                <textarea
+                  value={draft.body}
+                  onChange={(e) => setDraft({ ...draft, body: e.target.value })}
+                  placeholder="The full description…"
+                  rows={4}
+                  className="field"
+                />
+              </label>
               {/* Image: upload a file (public URL comes back and fills the field),
                   or paste a URL directly. The preview below shows whichever one is
                   set so the wrong file is caught before Save. */}
@@ -350,7 +367,8 @@ export function EventsEditor() {
                     setDraft({ ...draft, slug: e.target.value });
                   }}
                   placeholder="url-slug"
-                  aria-label="URL slug"
+                  aria-label="Web address (url-slug), made from the title"
+                  title="Web address (url-slug), made from the title"
                   className="field min-h-11 w-auto flex-1"
                 />
                 <label className="flex items-center gap-1.5 text-sm">
@@ -387,12 +405,12 @@ export function EventsEditor() {
         <ul className="mt-6 flex flex-col gap-2">
           {rows.map((ev, i) => (
             <li key={ev.id} className="card flex flex-wrap items-center gap-3 p-3">
-              <div className="flex flex-col">
+              <div className="flex gap-1">
                 <button
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
                   aria-label="Move up"
-                  className="btn btn-quiet min-h-0 px-2 py-0.5 disabled:opacity-30"
+                  className="btn btn-quiet min-h-11 min-w-11 px-2 disabled:opacity-30"
                 >
                   ↑
                 </button>
@@ -400,7 +418,7 @@ export function EventsEditor() {
                   onClick={() => move(i, 1)}
                   disabled={i === rows.length - 1}
                   aria-label="Move down"
-                  className="btn btn-quiet min-h-0 px-2 py-0.5 disabled:opacity-30"
+                  className="btn btn-quiet min-h-11 min-w-11 px-2 disabled:opacity-30"
                 >
                   ↓
                 </button>

@@ -574,17 +574,8 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
                   <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">of {euro(v.amount_cents)}</span>
                 </p>
               </button>
-              {canRefund(v) && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void refund(v)}
-                  aria-label={`Refund voucher ${v.code}`}
-                  className="btn btn-quiet min-h-11 shrink-0 px-3"
-                >
-                  Refund
-                </button>
-              )}
+              {/* Refund lives inside the opened voucher only (2026-12-18 audit):
+                  money should not sit one tap from the row you open. */}
               {refundProblem?.id === v.id && current?.id !== v.id && (
                 <div className="basis-full">
                   <RefundProblem message={refundProblem.message} />

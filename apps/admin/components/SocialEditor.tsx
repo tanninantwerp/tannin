@@ -212,6 +212,8 @@ export function SocialEditor() {
   }
 
   async function remove(id: string) {
+    const post = rows?.find((p) => p.id === id);
+    if (!confirm(`Remove ${post?.title ? `"${post.title}"` : 'this post'} from the homepage for good? Untick Published instead to hide it and keep it.`)) return;
     setError(null);
     try {
       await deleteSocialPost(getDb(), id);
@@ -308,6 +310,7 @@ export function SocialEditor() {
   }
 
   async function handleClearStory() {
+    if (!confirm('Remove the current story from the homepage?')) return;
     setStoryBusy(true);
     setStoryMsg(null);
     try {
@@ -331,9 +334,9 @@ export function SocialEditor() {
 
   return (
     <main className="admin-main">
-      <h1 className="page-title">From the street</h1>
+      <h1 className="page-title">Social</h1>
       <p className="page-dek">
-        Instagram tiles on the homepage - terrace shots, pours, anything that shows the vibe.
+        The &ldquo;From the street&rdquo; Instagram tiles on the homepage - terrace shots, pours, anything that shows the vibe.
         The homepage shows the newest 4: adding one deletes the oldest, photo included.
       </p>
 
@@ -694,12 +697,12 @@ export function SocialEditor() {
         <ul className="mt-6 flex flex-col gap-2">
           {rows.map((post, i) => (
             <li key={post.id} className="card flex flex-wrap items-center gap-3 p-3">
-              <div className="flex flex-col">
+              <div className="flex gap-1">
                 <button
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
                   aria-label="Move up"
-                  className="btn btn-quiet min-h-0 px-2 py-0.5 disabled:opacity-30"
+                  className="btn btn-quiet min-h-11 min-w-11 px-2 disabled:opacity-30"
                 >
                   ↑
                 </button>
@@ -707,7 +710,7 @@ export function SocialEditor() {
                   onClick={() => move(i, 1)}
                   disabled={i === rows.length - 1}
                   aria-label="Move down"
-                  className="btn btn-quiet min-h-0 px-2 py-0.5 disabled:opacity-30"
+                  className="btn btn-quiet min-h-11 min-w-11 px-2 disabled:opacity-30"
                 >
                   ↓
                 </button>

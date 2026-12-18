@@ -400,10 +400,19 @@ export function V2Gate({
   );
 }
 
+const BIG_COLS: Record<number, string> = { 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4', 5: 'sm:grid-cols-5' };
+const SMALL_COLS: Record<number, string> = { 2: 'sm:grid-cols-2', 4: 'sm:grid-cols-4' };
+
 function TileRow({ tiles, big = false }: { tiles: Tile[]; big?: boolean }) {
   if (tiles.length === 0) return null;
   return (
-    <nav className={`mt-3 grid gap-3 ${big ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
+    // As many columns as tiles on a wide screen (up to 5 big, 3 small), so no
+    // tile sits alone on a row; on a phone an odd last tile takes the full width.
+    <nav
+      className={`mt-3 grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 ${
+        big ? (BIG_COLS[tiles.length] ?? 'sm:grid-cols-4') : (SMALL_COLS[tiles.length] ?? 'sm:grid-cols-3')
+      }`}
+    >
       {tiles.map((t) => (
         <a key={t.href} href={t.href} className={`tile ${big ? 'tile-main' : 'tile-small gap-2'}`}>
           <span className={big ? 'tile-icon' : ''} aria-hidden="true">

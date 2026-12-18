@@ -152,7 +152,7 @@ export function TasteV2() {
     <div className="admin-main">
       <PageHead title="Taste" intro="Scan a bottle or type its name, then get its tasting note to help a guest choose." />
 
-      <button type="button" onClick={() => setScanning(true)} className="btn btn-primary mt-4 min-h-14 w-full text-[var(--fs-emphasis)]">
+      <button type="button" onClick={() => setScanning(true)} className="btn btn-primary mt-4 min-h-14 w-full text-[length:var(--fs-emphasis)]">
         Scan the barcode or QR code
       </button>
       <div className="mt-3">
@@ -312,7 +312,7 @@ function TasteCard({ wine, onBack }: { wine: TasteWine; onBack: () => void }) {
       </p>
 
       {!note && (
-        <button type="button" onClick={get} disabled={busy} className="btn btn-primary mt-5 min-h-14 w-full text-[var(--fs-emphasis)]">
+        <button type="button" onClick={get} disabled={busy} className="btn btn-primary mt-5 min-h-14 w-full text-[length:var(--fs-emphasis)]">
           {busy ? 'Looking it up…' : 'Get taste note'}
         </button>
       )}
