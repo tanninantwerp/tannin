@@ -316,3 +316,27 @@
     cursor: pointer;
   }
 }
+
+/* Wine and Bar on a wide computer screen: the list on the left, the opened
+   bottle or drink on the right, in view while the list scrolls (audit
+   2026-12-18: one 56rem column with empty sides at 1440). Phones and
+   tablets keep the row opening in place. */
+@media (min-width: 1280px) {
+  .v2 .two-pane {
+    max-width: 88rem;
+    padding-right: calc(42rem + 2.5rem);
+  }
+  .v2 .two-pane .open-pane {
+    position: fixed;
+    top: calc(61px + 1rem);
+    right: max(1rem, calc((100vw - 88rem) / 2 + 1rem));
+    width: 42rem;
+    max-height: calc(100vh - 61px - 2rem);
+    overflow-y: auto;
+    z-index: 20;
+    background: var(--surface-raised);
+    border: 1px solid var(--surface-edge);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+  }
+}
