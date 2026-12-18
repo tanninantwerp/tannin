@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink, type DrinkWine } from '@tannin/supabase';
 import { VINTAGE_HINT, cleanVintage, sectionSlug, type DrinkCategory } from '@tannin/core';
@@ -128,6 +128,8 @@ export function BarV2() {
   const [saved, flash] = useSaved();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  /** The opened row's tasting note field, so a suggestion can see what is typed in it. */
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState<DrinkCategory | null>(null);
   const [draft, setDraft] = useState(BLANK);
@@ -580,7 +582,7 @@ export function BarV2() {
                       </div>
                       <Field label="Tasting note (optional)">
                         <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} placeholder="How it tastes" rows={2} className="field w-full" />
-                        <SuggestNote wine={label} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
+                        <SuggestNote wine={label} current={draft.tastingNote} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
                       </Field>
                     </>
                   ) : (
@@ -729,6 +731,7 @@ export function BarV2() {
                         {section.is_wine && (
                           <Field label="Tasting note (optional, shown on the website)">
                             <textarea
+                              ref={noteRef}
                               key={`${k}t${row.tasting_note ?? ''}`}
                               defaultValue={row.tasting_note ?? ''}
                               onBlur={(e) => {
@@ -741,6 +744,7 @@ export function BarV2() {
                             />
                             <SuggestNote
                               wine={rowWine(row)}
+                              current={() => noteRef.current?.value ?? row.tasting_note ?? ''}
                               onUse={(note) => optimistic(row.id, { tasting_note: note }, () => updateDrink(getDb(), row.id, { tastingNote: note }))}
                             />
                           </Field>
