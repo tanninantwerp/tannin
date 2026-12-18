@@ -1050,11 +1050,67 @@ export function WineV2() {
 
                     {isOpen && (
                       <div className="grid gap-5 border-t border-[var(--surface-edge)] px-4 pb-5 pt-4">
+                        {/* Price first: staff open a saved wine mostly to change its price. A new wine keeps the add form's order. */}
                         <section>
                           <div className="flex items-center justify-between">
-                            <h3 className="block-title">Status</h3>
+                            <h3 className="block-title">Price</h3>
                             <SavedTick shown={saved} />
                           </div>
+                          <div className="mt-2 flex flex-wrap items-end gap-3">
+                            <Field label="Glass €" className="w-32">
+                              <input
+                                key={k + 'g' + wine.glass}
+                                defaultValue={priceInput(wine.glass)}
+                                inputMode="decimal"
+                                placeholder="none"
+                                onBlur={(e) => {
+                                  const raw = e.target.value.trim();
+                                  const v = raw ? parseEuro(raw) : null;
+                                  if (v !== null && Number.isNaN(v)) return setError('That glass price is not a number.');
+                                  if (v !== wine.glass) patch(wine.id, { glass: v });
+                                }}
+                                className="field min-h-11 tabular-nums"
+                              />
+                            </Field>
+                            <Field label="Bottle €" className="w-32">
+                              <input
+                                key={k + 'b' + wine.bottle}
+                                defaultValue={priceInput(wine.bottle)}
+                                inputMode="decimal"
+                                onBlur={(e) => {
+                                  const v = parseEuro(e.target.value);
+                                  if (Number.isNaN(v) || v <= 0) return setError('Give a bottle price, like 92,50.');
+                                  if (v !== wine.bottle) patch(wine.id, { bottle: v });
+                                }}
+                                className="field min-h-11 tabular-nums"
+                              />
+                            </Field>
+                            {wine.glass != null && !onBar(wine) && glassSections.length > 0 && (
+                              <Field label="By the glass in" className="min-w-40">
+                                <select
+                                  value={glassSectionOf(wine)}
+                                  onChange={(e) => setGlassPick((p) => ({ ...p, [wine.id]: e.target.value }))}
+                                  className="field min-h-11"
+                                >
+                                  {glassSections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                                </select>
+                              </Field>
+                            )}
+                            {wine.glass != null && (glassSections.length > 0 || COLOUR_TO_BAR[wine.colour]) && (
+                              <button
+                                onClick={() => addToBar(wine)}
+                                disabled={onBar(wine)}
+                                title={`Add to the bar list by the glass at ${euro(wine.glass)}`}
+                                className="btn btn-quiet min-h-11 px-4"
+                              >
+                                {onBar(wine) ? 'On the bar list ✓' : '+ Add to bar list'}
+                              </button>
+                            )}
+                          </div>
+                        </section>
+
+                        <section>
+                          <h3 className="block-title">Status</h3>
                           <div className="mt-2">
                             <StatusSwitch value={status} options={['on', 'last', 'sold', 'off']} onChange={(s) => setStatus(wine, s)} />
                           </div>
@@ -1149,61 +1205,6 @@ export function WineV2() {
                             onError={setError}
                           />
                         )}
-
-                        <section>
-                          <h3 className="block-title">Price</h3>
-                          <div className="mt-2 flex flex-wrap items-end gap-3">
-                            <Field label="Glass €" className="w-32">
-                              <input
-                                key={k + 'g' + wine.glass}
-                                defaultValue={priceInput(wine.glass)}
-                                inputMode="decimal"
-                                placeholder="none"
-                                onBlur={(e) => {
-                                  const raw = e.target.value.trim();
-                                  const v = raw ? parseEuro(raw) : null;
-                                  if (v !== null && Number.isNaN(v)) return setError('That glass price is not a number.');
-                                  if (v !== wine.glass) patch(wine.id, { glass: v });
-                                }}
-                                className="field min-h-11 tabular-nums"
-                              />
-                            </Field>
-                            <Field label="Bottle €" className="w-32">
-                              <input
-                                key={k + 'b' + wine.bottle}
-                                defaultValue={priceInput(wine.bottle)}
-                                inputMode="decimal"
-                                onBlur={(e) => {
-                                  const v = parseEuro(e.target.value);
-                                  if (Number.isNaN(v) || v <= 0) return setError('Give a bottle price, like 92,50.');
-                                  if (v !== wine.bottle) patch(wine.id, { bottle: v });
-                                }}
-                                className="field min-h-11 tabular-nums"
-                              />
-                            </Field>
-                            {wine.glass != null && !onBar(wine) && glassSections.length > 0 && (
-                              <Field label="By the glass in" className="min-w-40">
-                                <select
-                                  value={glassSectionOf(wine)}
-                                  onChange={(e) => setGlassPick((p) => ({ ...p, [wine.id]: e.target.value }))}
-                                  className="field min-h-11"
-                                >
-                                  {glassSections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-                                </select>
-                              </Field>
-                            )}
-                            {wine.glass != null && (glassSections.length > 0 || COLOUR_TO_BAR[wine.colour]) && (
-                              <button
-                                onClick={() => addToBar(wine)}
-                                disabled={onBar(wine)}
-                                title={`Add to the bar list by the glass at ${euro(wine.glass)}`}
-                                className="btn btn-quiet min-h-11 px-4"
-                              >
-                                {onBar(wine) ? 'On the bar list ✓' : '+ Add to bar list'}
-                              </button>
-                            )}
-                          </div>
-                        </section>
 
                         <section>
                           <h3 className="block-title">Printed list and website</h3>
