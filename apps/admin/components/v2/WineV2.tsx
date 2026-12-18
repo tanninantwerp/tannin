@@ -1206,6 +1206,8 @@ export function WineV2() {
                           />
                         )}
 
+                        <OrderBottles wineId={wine.id} onOrdered={flash} onError={setError} />
+
                         <section>
                           <h3 className="block-title">Printed list and website</h3>
                           <div className="mt-2 flex flex-wrap gap-2">
@@ -1363,6 +1365,61 @@ function InStock({
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/**
+ * Put this wine on the Order page's wine list straight from the wine list
+ * (audit 2026-12-18: the order list and the wine list were kept by hand
+ * twice). Uses order_wine (migration 0066), the same call as Running low:
+ * the order line is linked to the wine, an existing line goes up.
+ */
+function OrderBottles({ wineId, onOrdered, onError }: { wineId: string; onOrdered: () => void; onError: (m: string) => void }) {
+  const [qty, setQty] = useState('6');
+  const [busy, setBusy] = useState(false);
+  const [onList, setOnList] = useState<number | null>(null);
+
+  const loadOnList = useCallback(async () => {
+    const { data } = await getDb()
+      .from('order_list_items')
+      .select('quantity, order_items!inner(wine_id)')
+      .eq('order_items.wine_id', wineId);
+    const rows = (data ?? []) as unknown as { quantity: number }[];
+    setOnList(rows.reduce((n, r) => n + Number(r.quantity), 0));
+  }, [wineId]);
+
+  useEffect(() => {
+    void loadOnList();
+  }, [loadOnList]);
+
+  async function order() {
+    const n = Number(qty.trim());
+    if (!Number.isFinite(n) || n <= 0) return onError('Give a number of bottles to order.');
+    setBusy(true);
+    const { error } = await getDb().rpc('order_wine', { p_wine: wineId, p_quantity: n });
+    setBusy(false);
+    if (error) return onError(stockError(error.message));
+    onOrdered();
+    void loadOnList();
+  }
+
+  return (
+    <section>
+      <h3 className="block-title">Order</h3>
+      <div className="mt-2 flex flex-wrap items-end gap-3">
+        <Field label="Bottles" className="w-24">
+          <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="numeric" className="field min-h-11 tabular-nums" />
+        </Field>
+        <button type="button" onClick={order} disabled={busy} className="btn btn-quiet min-h-11 px-4">
+          {busy ? 'Adding…' : 'Add to order'}
+        </button>
+        {onList ? (
+          <span className="pb-3 text-[length:var(--fs-label)] text-[var(--text-muted)]">
+            {onList} on the order list
+          </span>
+        ) : null}
+      </div>
     </section>
   );
 }
