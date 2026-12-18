@@ -693,7 +693,7 @@ export function WineV2() {
   };
 
   return (
-    <main className="admin-main">
+    <main className="admin-main two-pane">
       <PageHead
         title="Wine list"
         intro={
@@ -1049,7 +1049,7 @@ export function WineV2() {
                     </div>
 
                     {isOpen && (
-                      <div className="grid gap-5 border-t border-[var(--surface-edge)] px-4 pb-5 pt-4">
+                      <div className="open-pane grid gap-5 border-t border-[var(--surface-edge)] px-4 pb-5 pt-4">
                         {/* Price first: staff open a saved wine mostly to change its price. A new wine keeps the add form's order. */}
                         <section>
                           <div className="flex items-center justify-between">

@@ -415,7 +415,7 @@ export function BarV2() {
   }
 
   return (
-    <main className="admin-main">
+    <main className="admin-main two-pane">
       <PageHead
         title="Bar list"
         intro={
@@ -656,7 +656,7 @@ export function BarV2() {
                     </div>
 
                     {isOpen && (
-                      <div className="grid gap-3 border-t border-[var(--surface-edge)] px-4 pb-4 pt-3">
+                      <div className="open-pane grid gap-3 border-t border-[var(--surface-edge)] px-4 pb-4 pt-3">
                         {/* Price first: staff open a saved drink mostly to change its price. A new drink keeps the add form's order. */}
                         <div className="flex items-end gap-3">
                           <Field label={section.is_wine ? 'Glass €' : 'Price €'} className="w-28 shrink-0">
