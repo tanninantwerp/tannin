@@ -7,3 +7,4 @@ export * from './brand';
 export * from './origin';
 export * from './gift';
 export * from './vintage';
+export * from './dateRange';
