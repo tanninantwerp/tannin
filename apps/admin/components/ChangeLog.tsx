@@ -167,7 +167,7 @@ function SwipeRow({
 
   return (
     <li
-      className="relative overflow-hidden rounded-[8px]"
+      className="group relative overflow-hidden rounded-[8px]"
       onTouchStart={(e) => {
         const t = e.touches[0];
         width.current = e.currentTarget.offsetWidth;
@@ -215,7 +215,8 @@ function SwipeRow({
         <button
           type="button"
           onClick={action}
-          className="absolute right-3 top-3 hidden text-[length:var(--fs-label)] text-[var(--text-muted)] underline underline-offset-2 md:block"
+          title="Takes this entry off the list; the record is kept"
+          className="absolute right-3 top-3 hidden text-[length:var(--fs-label)] text-[var(--text-muted)] underline underline-offset-2 opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100 md:block"
         >
           {label}
         </button>
@@ -287,7 +288,7 @@ export function ChangeLog() {
       .update({ hidden_at: new Date().toISOString(), hidden_by: auth.user?.id ?? null })
       .eq('id', e.id);
     if (err) {
-      setError('Could not erase that entry. Try again.');
+      setError('Could not hide that entry. Try again.');
       setRows((r) => (r ? [...r, e].sort((x, y) => y.id - x.id) : r));
     }
   }
@@ -298,7 +299,7 @@ export function ChangeLog() {
       <h1 className="page-title">Logs</h1>
       <p className="page-dek">
         Every change made on the website and in the admin: who, where and when (Antwerp time). Newest first. Changes made by sacha are left out.
-        Swipe an entry left to erase it from the list.
+        Swipe an entry left to hide it from this list (on a computer: Hide on the right). The record itself is kept.
       </p>
 
       <form
@@ -345,7 +346,7 @@ export function ChangeLog() {
       ) : (
         <ol className="mt-6 flex flex-col gap-2">
           {rows.map((e) => (
-            <SwipeRow key={e.id} action={() => erase(e)} label="Erase">
+            <SwipeRow key={e.id} action={() => erase(e)} label="Hide">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 md:pr-16">
                 <time dateTime={e.at} className="text-[length:var(--fs-label)] tabular-nums text-[var(--text-muted)]">
                   {WHEN.format(new Date(e.at))}
