@@ -471,6 +471,10 @@ function TabBar({ tiles }: { tiles: Tile[] }) {
   const path = usePathname() || '/';
   const items = [{ href: '/', label: 'Home', icon: '🏠' }, ...tiles.map((t) => ({ href: t.href, label: t.label, icon: t.icon }))];
   if (items.length < 2) return null;
+  const isHere = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
+  // The tab of the screen you are on is left out (Sacha, 2026-12-18): it only
+  // takes room, and the page title already says where you are.
+  const shown = items.filter((it) => !isHere(it.href));
   return (
     <>
       <style>{`@media (max-width: 1279px) { .v2 { --tabbar-h: 4.25rem; padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); } }`}</style>
@@ -479,23 +483,17 @@ function TabBar({ tiles }: { tiles: Tile[] }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--surface-edge)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] xl:hidden print:hidden"
       >
         <ul className="mx-auto flex max-w-[56rem]">
-          {items.map((it) => {
-            const active = it.href === '/' ? path === '/' : path === it.href || path.startsWith(`${it.href}/`);
-            return (
-              <li key={it.href} className="flex-1">
-                <Link
-                  href={it.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[4.25rem] flex-col items-center justify-center gap-0.5 text-[length:var(--fs-label)] font-semibold ${
-                    active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
-                  }`}
-                >
-                  <span aria-hidden="true" className="text-[1.25rem] leading-none">{it.icon}</span>
-                  {it.label}
-                </Link>
-              </li>
-            );
-          })}
+          {shown.map((it) => (
+            <li key={it.href} className="flex-1">
+              <Link
+                href={it.href}
+                className="flex min-h-[4.25rem] flex-col items-center justify-center gap-0.5 text-[length:var(--fs-label)] font-semibold text-[var(--text-muted)]"
+              >
+                <span aria-hidden="true" className="text-[1.25rem] leading-none">{it.icon}</span>
+                {it.label}
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
     </>
