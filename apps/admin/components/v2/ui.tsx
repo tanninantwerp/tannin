@@ -177,7 +177,7 @@ export const WINE_COLOURS = [
 export function SaveToast({ saved, error, onDismiss }: { saved: boolean; error: string | null; onDismiss: () => void }) {
   if (!saved && !error) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--tabbar-h,0px))] z-40 flex justify-center px-4" aria-live="polite">
       {error ? (
         <button
           type="button"
