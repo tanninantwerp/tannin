@@ -212,6 +212,8 @@ export function SocialEditor() {
   }
 
   async function remove(id: string) {
+    const post = rows?.find((p) => p.id === id);
+    if (!confirm(`Remove ${post?.title ? `"${post.title}"` : 'this post'} from the homepage for good? Untick Published instead to hide it and keep it.`)) return;
     setError(null);
     try {
       await deleteSocialPost(getDb(), id);
@@ -308,6 +310,7 @@ export function SocialEditor() {
   }
 
   async function handleClearStory() {
+    if (!confirm('Remove the current story from the homepage?')) return;
     setStoryBusy(true);
     setStoryMsg(null);
     try {
@@ -331,9 +334,9 @@ export function SocialEditor() {
 
   return (
     <main className="admin-main">
-      <h1 className="page-title">From the street</h1>
+      <h1 className="page-title">Social</h1>
       <p className="page-dek">
-        Instagram tiles on the homepage - terrace shots, pours, anything that shows the vibe.
+        The &ldquo;From the street&rdquo; Instagram tiles on the homepage - terrace shots, pours, anything that shows the vibe.
         The homepage shows the newest 4: adding one deletes the oldest, photo included.
       </p>
 
@@ -343,14 +346,14 @@ export function SocialEditor() {
           <div>
             <p className="text-[0.78rem] font-medium uppercase tracking-[0.08em]">Current story</p>
             {story === undefined ? (
-              <p className="mt-0.5 text-[var(--fs-label)] text-[var(--text-muted)]">Loading…</p>
+              <p className="mt-0.5 text-[length:var(--fs-label)] text-[var(--text-muted)]">Loading…</p>
             ) : story ? (
-              <p className="mt-0.5 text-[var(--fs-label)] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[length:var(--fs-label)] text-[var(--text-muted)]">
                 {story.account} · live until{' '}
                 {new Date(story.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </p>
             ) : (
-              <p className="mt-0.5 text-[var(--fs-label)] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[length:var(--fs-label)] text-[var(--text-muted)]">
                 No active story - appears as the first tile with a gradient ring.
               </p>
             )}
@@ -371,7 +374,7 @@ export function SocialEditor() {
         </div>
 
         {storyMsg && (
-          <p className={`mt-3 text-[var(--fs-body)] ${storyMsg.kind === 'ok' ? 'text-[var(--text-muted)]' : 'text-[var(--danger)]'}`}>
+          <p className={`mt-3 text-[length:var(--fs-body)] ${storyMsg.kind === 'ok' ? 'text-[var(--text-muted)]' : 'text-[var(--danger)]'}`}>
             {storyMsg.text}
           </p>
         )}
@@ -387,7 +390,7 @@ export function SocialEditor() {
             >
               <img src={story.imageUrl} alt="" className="h-full w-full rounded-sm object-cover" />
             </div>
-            <p className="text-[var(--fs-label)] text-[var(--text-muted)] truncate">{story.href || '(no link set)'}</p>
+            <p className="text-[length:var(--fs-label)] text-[var(--text-muted)] truncate">{story.href || '(no link set)'}</p>
           </div>
         )}
 
@@ -460,9 +463,9 @@ export function SocialEditor() {
           <div>
             <p className="text-[0.78rem] font-medium uppercase tracking-[0.08em]">Instagram sync</p>
             {igStatus === null ? (
-              <p className="mt-0.5 text-[var(--fs-label)] text-[var(--text-muted)]">Loading…</p>
+              <p className="mt-0.5 text-[length:var(--fs-label)] text-[var(--text-muted)]">Loading…</p>
             ) : igStatus.connected ? (
-              <p className="mt-0.5 text-[var(--fs-label)] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[length:var(--fs-label)] text-[var(--text-muted)]">
                 {igStatus.handle}
                 {igStatus.lastSynced && (
                   <> · last synced {new Date(igStatus.lastSynced).toLocaleDateString()}</>
@@ -474,7 +477,7 @@ export function SocialEditor() {
                 )}
               </p>
             ) : (
-              <p className="mt-0.5 text-[var(--fs-label)] text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[length:var(--fs-label)] text-[var(--text-muted)]">
                 Not connected - posts are managed manually below.
               </p>
             )}
@@ -517,7 +520,7 @@ export function SocialEditor() {
 
         {igMsg && (
           <p
-            className={`mt-3 text-[var(--fs-body)] ${igMsg.kind === 'ok' ? 'text-[var(--text-muted)]' : 'text-[var(--danger)]'}`}
+            className={`mt-3 text-[length:var(--fs-body)] ${igMsg.kind === 'ok' ? 'text-[var(--text-muted)]' : 'text-[var(--danger)]'}`}
           >
             {igMsg.text}
           </p>
@@ -525,7 +528,7 @@ export function SocialEditor() {
 
         {showConnect && (
           <form onSubmit={handleConnect} className="mt-4 flex flex-col gap-3 border-t border-[var(--border)] pt-4">
-            <p className="text-[var(--fs-label)] text-[var(--text-muted)] leading-relaxed">
+            <p className="text-[length:var(--fs-label)] text-[var(--text-muted)] leading-relaxed">
               Paste an access token from{' '}
               <a
                 href="https://developers.facebook.com/tools/explorer/"
@@ -572,7 +575,7 @@ export function SocialEditor() {
         )}
       </section>
 
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       {/* ── Manual editor ────────────────────────────────────────────────── */}
       <div className="mt-6">
@@ -694,12 +697,12 @@ export function SocialEditor() {
         <ul className="mt-6 flex flex-col gap-2">
           {rows.map((post, i) => (
             <li key={post.id} className="card flex flex-wrap items-center gap-3 p-3">
-              <div className="flex flex-col">
+              <div className="flex gap-1">
                 <button
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
                   aria-label="Move up"
-                  className="btn btn-quiet min-h-0 px-2 py-0.5 disabled:opacity-30"
+                  className="btn btn-quiet min-h-11 min-w-11 px-2 disabled:opacity-30"
                 >
                   ↑
                 </button>
@@ -707,7 +710,7 @@ export function SocialEditor() {
                   onClick={() => move(i, 1)}
                   disabled={i === rows.length - 1}
                   aria-label="Move down"
-                  className="btn btn-quiet min-h-0 px-2 py-0.5 disabled:opacity-30"
+                  className="btn btn-quiet min-h-11 min-w-11 px-2 disabled:opacity-30"
                 >
                   ↓
                 </button>
@@ -723,13 +726,13 @@ export function SocialEditor() {
                 <p className="truncate text-[0.9rem] font-medium">
                   {post.title}
                   {!post.published && (
-                    <span className="ml-2 text-[var(--fs-label)] text-[var(--text-muted)]">draft</span>
+                    <span className="ml-2 text-[length:var(--fs-label)] text-[var(--text-muted)]">draft</span>
                   )}
                   {post.instagramId && (
-                    <span className="ml-2 text-[var(--fs-label)] text-[var(--text-muted)]">IG</span>
+                    <span className="ml-2 text-[length:var(--fs-label)] text-[var(--text-muted)]">IG</span>
                   )}
                 </p>
-                <p className="text-[var(--fs-label)] text-[var(--text-muted)]">{post.label}</p>
+                <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">{post.label}</p>
               </div>
               <button onClick={() => openEdit(post)} className="btn btn-quiet min-h-11">
                 Edit

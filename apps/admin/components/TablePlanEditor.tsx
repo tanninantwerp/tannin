@@ -193,7 +193,7 @@ export function TablePlanEditor() {
     }
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">One moment…</p>;
 
   const live = rows.filter((r) => r.active);
   const covers = live.reduce((sum, r) => sum + r.seats, 0);
@@ -205,7 +205,7 @@ export function TablePlanEditor() {
         moment one of these fits and is free.
       </p>
 
-      {error && <p className="mt-4 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-4 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       <div className="card mt-6 p-4 text-sm leading-relaxed">
         <strong>Provisional.</strong> This plan was written down from memory, not measured. Until
@@ -359,7 +359,7 @@ export function TablePlanEditor() {
               aria-label="Table name"
               className="field min-h-11 w-full min-w-[12rem] flex-1 font-medium sm:w-auto"
             />
-            <label className="flex items-center gap-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+            <label className="flex items-center gap-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
               Seats
               <input
                 inputMode="numeric"
@@ -372,7 +372,7 @@ export function TablePlanEditor() {
                 className="field min-h-11 w-14"
               />
             </label>
-            <label className="flex items-center gap-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+            <label className="flex items-center gap-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
               Min
               <input
                 inputMode="numeric"

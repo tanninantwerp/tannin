@@ -173,7 +173,7 @@ export function LightspeedV2() {
     return (
       <main className="admin-main">
         <PageHead title="Lightspeed" />
-        <p className="mt-4 text-[var(--fs-body)] text-[var(--text-muted)]">{checked ? 'This is not open to this login yet.' : 'Loading…'}</p>
+        <p className="mt-4 text-[length:var(--fs-body)] text-[var(--text-muted)]">{checked ? 'This is not open to this login yet.' : 'Loading…'}</p>
       </main>
     );
   }
@@ -196,15 +196,15 @@ export function LightspeedV2() {
         }
       />
       {error && (
-        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
         </p>
       )}
-      {notice && <p className="mt-4 rounded-lg border border-[var(--surface-edge)] px-4 py-3 text-[var(--fs-body)]">{notice}</p>}
+      {notice && <p className="mt-4 rounded-lg border border-[var(--surface-edge)] px-4 py-3 text-[length:var(--fs-body)]">{notice}</p>}
 
       <section className="card mt-5 p-4">
         <h2 className="block-title">The menu as a file</h2>
-        <p className="mt-1 text-[var(--fs-body)] text-[var(--text-muted)]">
+        <p className="mt-1 text-[length:var(--fs-body)] text-[var(--text-muted)]">
           Everything on the menu now with its price: wine by the glass and by the bottle, bar, kitchen and afterhours (
           {lines.filter((l) => l.onMenu).length} lines). Opens in Excel.
         </p>
@@ -215,7 +215,7 @@ export function LightspeedV2() {
 
       <section className="card mt-4 p-4">
         <h2 className="block-title">Drop in a Lightspeed file</h2>
-        <p className="mt-1 text-[var(--fs-body)] text-[var(--text-muted)]">Products or Receipt items, from Export data.</p>
+        <p className="mt-1 text-[length:var(--fs-body)] text-[var(--text-muted)]">Products or Receipt items, from Export data.</p>
         <input
           type="file"
           accept=".csv,text/csv"
@@ -230,7 +230,7 @@ export function LightspeedV2() {
         />
         {sales && preview && (
           <div className="mt-3 rounded-lg border border-[var(--surface-edge)] p-3">
-            <p className="text-[var(--fs-body)]">
+            <p className="text-[length:var(--fs-body)]">
               {preview.receipts} receipts. <b>{preview.bottles} bottles</b> of linked wines to take off the stock.
               {preview.unlinked > 0 && ` ${preview.unlinked} products in this file are not linked yet; link them below first if any is a bottle.`}
             </p>
@@ -245,7 +245,7 @@ export function LightspeedV2() {
           </div>
         )}
         {result && (
-          <div className="mt-3 rounded-lg border border-[var(--surface-edge)] p-3 text-[var(--fs-body)]">
+          <div className="mt-3 rounded-lg border border-[var(--surface-edge)] p-3 text-[length:var(--fs-body)]">
             <p>
               <b>{result.sold} bottles</b> came off the stock{result.returned > 0 && `, ${result.returned} went back from voided receipts`}.
               {result.already > 0 && ` ${result.already} lines were already imported.`}
@@ -257,11 +257,11 @@ export function LightspeedV2() {
         )}
       </section>
 
-      <h2 className="block-title mt-8">To change in Lightspeed ({changes})</h2>
+      <h2 className="block-title mt-8">To change in Lightspeed{products.length > 0 ? ` (${changes})` : ''}</h2>
       {products.length === 0 ? (
-        <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">Drop in the Products file from Lightspeed to see what differs.</p>
+        <p className="mt-2 text-[length:var(--fs-body)] text-[var(--text-muted)]">Drop in the Products file from Lightspeed to see what differs.</p>
       ) : changes === 0 ? (
-        <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">Nothing: Lightspeed matches the menu for every linked product.</p>
+        <p className="mt-2 text-[length:var(--fs-body)] text-[var(--text-muted)]">Nothing: Lightspeed matches the menu for every linked product.</p>
       ) : (
         <div className="mt-2 space-y-4">
           <ChangeList
@@ -291,7 +291,7 @@ export function LightspeedV2() {
       {todo.unlinked.length > 0 && (
         <>
           <h2 className="block-title mt-8">Link Lightspeed products ({todo.unlinked.length})</h2>
-          <p className="mt-1 text-[var(--fs-body)] text-[var(--text-muted)]">
+          <p className="mt-1 text-[length:var(--fs-body)] text-[var(--text-muted)]">
             Once each. A best guess is filled in where the name is close; check it, then Link. Pick “Not on our menu” for anything else
             (staff meals, deposits, old items).
           </p>
@@ -315,7 +315,7 @@ export function LightspeedV2() {
                   <li key={p.product_id} className="flex items-center gap-3 px-4 py-2">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{p.name}</span>
-                      <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
+                      <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">
                         {p.kind === 'none' ? 'Not on our menu' : line ? `${line.type} · ${line.name}` : ''}
                       </span>
                     </span>
@@ -336,7 +336,7 @@ function ChangeList({ title, rows }: { title: string; rows: { key: string; name:
   if (rows.length === 0) return null;
   return (
     <div>
-      <h3 className="text-[var(--fs-label)] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+      <h3 className="text-[length:var(--fs-label)] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
         {title} ({rows.length})
       </h3>
       <ul className="card mt-1 divide-y divide-[var(--surface-edge)] overflow-hidden">
@@ -344,7 +344,7 @@ function ChangeList({ title, rows }: { title: string; rows: { key: string; name:
           <li key={r.key} className="flex items-center gap-3 px-4 py-2">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{r.name}</span>
-              <span className="block truncate text-[var(--fs-label)] text-[var(--text-muted)]">{r.sub}</span>
+              <span className="block truncate text-[length:var(--fs-label)] text-[var(--text-muted)]">{r.sub}</span>
             </span>
             <span className="shrink-0 text-right font-semibold tabular-nums">{r.action}</span>
           </li>
@@ -365,7 +365,7 @@ function LinkRow({ product, lines, onLink }: { product: PosProduct; lines: MenuL
     <li className="flex flex-wrap items-center gap-3 px-4 py-2.5">
       <span className="min-w-48 flex-1">
         <span className="block font-semibold leading-snug">{product.name}</span>
-        <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
+        <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">
           {[product.category, product.price != null ? euro(product.price) : null, product.visible === false ? 'hidden on the till' : null].filter(Boolean).join(' · ')}
         </span>
       </span>

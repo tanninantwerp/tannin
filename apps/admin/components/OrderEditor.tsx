@@ -709,7 +709,7 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
               : 'mt-3 flex flex-wrap items-center gap-3 rounded-sm border border-amber-300 bg-amber-50 px-3 py-2'
           }
         >
-          <p className={v2 ? 'flex-1 text-[var(--fs-body)]' : 'flex-1 text-sm text-amber-900'}>
+          <p className={v2 ? 'flex-1 text-[length:var(--fs-body)]' : 'flex-1 text-sm text-amber-900'}>
             {cellarMissing} {cellarMissing === 1 ? 'bottle is' : 'bottles are'} in the cellar but not on this list.
           </p>
           <button onClick={syncCellar} disabled={syncing} className={`btn ${v2 ? 'btn-primary' : 'btn-quiet'} min-h-11 px-4`}>

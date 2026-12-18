@@ -66,27 +66,27 @@ export function StockHome({ manage = false }: { manage?: boolean }) {
       <Link href="/lightspeed" className="tile tile-small mt-3 w-full gap-3">
         <span aria-hidden="true">🧾</span>
         <span className="flex-1">Lightspeed</span>
-        <span className="text-[var(--fs-label)] font-normal text-[var(--text-muted)]">Menu file, price check, sales import</span>
+        <span className="text-[length:var(--fs-label)] font-normal text-[var(--text-muted)]">Menu file, price check, sales import</span>
       </Link>
       </>
       )}
 
       {error && (
-        <p role="alert" className="mt-3 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+        <p role="alert" className="mt-3 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
         </p>
       )}
 
       <div className="mt-4 flex items-baseline justify-between gap-3">
         <h2 className="block-title">Running low ({low.length})</h2>
-        <span className="text-[var(--fs-label)] text-[var(--text-muted)]">
-          {LOW_STOCK} bottles or fewer · {counted} wines counted
+        <span className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
+          {LOW_STOCK} bottles or fewer · {counted} {counted === 1 ? 'wine' : 'wines'} counted
         </span>
       </div>
       {!loaded ? (
-        <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
+        <p className="mt-2 text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading…</p>
       ) : low.length === 0 ? (
-        <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">
+        <p className="mt-2 text-[length:var(--fs-body)] text-[var(--text-muted)]">
           {counted === 0
             ? manage
               ? 'No wine has been counted yet. Open Stock to enter what is in the cellar.'
@@ -142,8 +142,8 @@ function LowRow({
       <div className="flex items-start gap-3">
         <span className={`st-dot mt-1.5 shrink-0 ${q === 0 ? 'is-sold' : 'is-last'}`} aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[var(--fs-emphasis)] font-semibold leading-snug">{wineLabel(wine)}</span>
-          <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
+          <span className="block text-[length:var(--fs-emphasis)] font-semibold leading-snug">{wineLabel(wine)}</span>
+          <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">
             {q === 0 ? 'None left' : q === 1 ? '1 bottle left' : `${q} bottles left`}
             {onOrder > 0 ? ` · ${onOrder} on the order list` : ''}
           </span>
@@ -219,7 +219,7 @@ function SellSheet({ wines, onClose, onSold }: { wines: StockWine[]; onClose: ()
         className="flex h-full w-full flex-col bg-[var(--surface-raised)] sm:h-auto sm:max-h-full sm:max-w-xl sm:rounded-xl sm:border sm:border-[var(--surface-edge)] sm:shadow-2xl"
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--surface-edge)] px-4 py-3">
-          <h2 id="sell-title" className="text-[var(--fs-emphasis)] font-semibold">
+          <h2 id="sell-title" className="text-[length:var(--fs-emphasis)] font-semibold">
             Sell bottles
           </h2>
           <button type="button" onClick={onClose} className="btn btn-quiet min-h-11 px-4">
@@ -229,12 +229,12 @@ function SellSheet({ wines, onClose, onSold }: { wines: StockWine[]; onClose: ()
 
         <div className="grid flex-1 content-start gap-3 overflow-y-auto overscroll-contain px-4 py-4">
           {error && (
-            <p role="alert" className="rounded-lg border-2 border-[var(--danger)] px-3 py-2 text-[var(--fs-body)] text-[var(--danger)]">
+            <p role="alert" className="rounded-lg border-2 border-[var(--danger)] px-3 py-2 text-[length:var(--fs-body)] text-[var(--danger)]">
               {error}
             </p>
           )}
           {done && !picked && (
-            <p role="status" className="rounded-lg border-2 border-[var(--st-on)] px-3 py-2 text-[var(--fs-body)]">
+            <p role="status" className="rounded-lg border-2 border-[var(--st-on)] px-3 py-2 text-[length:var(--fs-body)]">
               ✓ {done}
             </p>
           )}
@@ -265,11 +265,11 @@ function SellSheet({ wines, onClose, onSold }: { wines: StockWine[]; onClose: ()
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block font-semibold leading-snug">{wineLabel(w)}</span>
-                          <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
+                          <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">
                             {[w.vintage, w.region, w.country].filter(Boolean).join(' · ')}
                           </span>
                         </span>
-                        <span className="shrink-0 text-[var(--fs-label)] tabular-nums text-[var(--text-muted)]">
+                        <span className="shrink-0 text-[length:var(--fs-label)] tabular-nums text-[var(--text-muted)]">
                           {w.quantity == null ? 'not counted' : `${w.quantity} in stock`}
                         </span>
                       </button>
@@ -278,14 +278,14 @@ function SellSheet({ wines, onClose, onSold }: { wines: StockWine[]; onClose: ()
                 </ul>
               )}
               {needle && found.length === 0 && (
-                <p className="text-[var(--fs-body)] text-[var(--text-muted)]">No wine matches that.</p>
+                <p className="text-[length:var(--fs-body)] text-[var(--text-muted)]">No wine matches that.</p>
               )}
             </>
           ) : (
             <div className="grid gap-4">
               <div>
-                <p className="text-[var(--fs-emphasis)] font-semibold leading-snug">{wineLabel(picked)}</p>
-                <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+                <p className="text-[length:var(--fs-emphasis)] font-semibold leading-snug">{wineLabel(picked)}</p>
+                <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
                   {picked.quantity == null ? 'Not counted yet: set its count on Stock first.' : `${picked.quantity} in stock`}
                 </p>
               </div>
@@ -296,7 +296,7 @@ function SellSheet({ wines, onClose, onSold }: { wines: StockWine[]; onClose: ()
                     type="button"
                     aria-pressed={qty === n}
                     onClick={() => setQty(n)}
-                    className={`btn min-h-12 min-w-12 px-4 text-[var(--fs-emphasis)] tabular-nums ${qty === n ? 'btn-primary' : 'btn-quiet'}`}
+                    className={`btn min-h-12 min-w-12 px-4 text-[length:var(--fs-emphasis)] tabular-nums ${qty === n ? 'btn-primary' : 'btn-quiet'}`}
                   >
                     {n}
                   </button>
@@ -305,7 +305,7 @@ function SellSheet({ wines, onClose, onSold }: { wines: StockWine[]; onClose: ()
                   <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} className="btn btn-quiet min-h-12 min-w-12" aria-label="One fewer">
                     −
                   </button>
-                  <span className="min-w-10 text-center text-[var(--fs-emphasis)] font-bold tabular-nums">{qty}</span>
+                  <span className="min-w-10 text-center text-[length:var(--fs-emphasis)] font-bold tabular-nums">{qty}</span>
                   <button type="button" onClick={() => setQty((q) => q + 1)} className="btn btn-quiet min-h-12 min-w-12" aria-label="One more">
                     +
                   </button>
@@ -325,7 +325,7 @@ function SellSheet({ wines, onClose, onSold }: { wines: StockWine[]; onClose: ()
                 </button>
               </div>
               {picked.quantity != null && qty > picked.quantity && (
-                <p className="text-[var(--fs-label)] text-[var(--danger)]">
+                <p className="text-[length:var(--fs-label)] text-[var(--danger)]">
                   Only {picked.quantity} in stock. If that is wrong, fix the count on Stock.
                 </p>
               )}

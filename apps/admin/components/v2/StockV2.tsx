@@ -92,7 +92,7 @@ export function StockV2() {
     return (
       <main className="admin-main">
         <PageHead title="Stock" />
-        <p className="mt-4 text-[var(--fs-body)] text-[var(--text-muted)]">{checked ? 'Stock is not open to this login yet.' : 'Loading…'}</p>
+        <p className="mt-4 text-[length:var(--fs-body)] text-[var(--text-muted)]">{checked ? 'Stock is not open to this login yet.' : 'Loading…'}</p>
       </main>
     );
   }
@@ -114,7 +114,7 @@ export function StockV2() {
         }
       />
       {error && (
-        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -161,14 +161,14 @@ export function StockV2() {
 
       <h2 className="block-title mt-8">Last changes</h2>
       {moves.length === 0 ? (
-        <p className="mt-2 text-[var(--fs-body)] text-[var(--text-muted)]">Nothing yet.</p>
+        <p className="mt-2 text-[length:var(--fs-body)] text-[var(--text-muted)]">Nothing yet.</p>
       ) : (
         <ul className="card mt-2 divide-y divide-[var(--surface-edge)] overflow-hidden">
           {moves.map((m) => (
             <li key={m.id} className="flex items-center gap-3 px-4 py-2">
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{m.wine_label}</span>
-                <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
+                <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">
                   {REASON_LABEL[m.reason]}
                   {m.source === 'lightspeed' ? ' (Lightspeed)' : ''} · {when(m.created_at)}
                   {m.created_by_name ? ` · ${m.created_by_name}` : ''}
@@ -178,7 +178,7 @@ export function StockV2() {
                 <span className={`block font-bold ${m.change < 0 ? 'text-[var(--danger)]' : ''}`}>
                   {m.change > 0 ? `+${m.change}` : m.change}
                 </span>
-                <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">now {m.quantity_after}</span>
+                <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">now {m.quantity_after}</span>
               </span>
             </li>
           ))}
@@ -213,7 +213,7 @@ function StockRow({
         />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold leading-snug">{wineLabel(wine)}</span>
-          <span className="block text-[var(--fs-label)] text-[var(--text-muted)]">
+          <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">
             {[wine.vintage, wine.region, wine.country].filter(Boolean).join(' · ')}
             {wine.on_menu === false ? ' · off the menu' : !wine.available && q !== 0 ? ' · sold out' : ''}
           </span>
@@ -222,7 +222,7 @@ function StockRow({
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 pl-6">
         <label className="flex items-center gap-2">
-          <span className="text-[var(--fs-label)] text-[var(--text-muted)]">In stock</span>
+          <span className="text-[length:var(--fs-label)] text-[var(--text-muted)]">In stock</span>
           <input
             defaultValue={q ?? ''}
             placeholder="?"
@@ -234,7 +234,7 @@ function StockRow({
           />
         </label>
         <span className="flex items-center gap-2">
-          <span className="text-[var(--fs-label)] text-[var(--text-muted)]">Bottles in</span>
+          <span className="text-[length:var(--fs-label)] text-[var(--text-muted)]">Bottles in</span>
           <input
             value={inn}
             onChange={(e) => setInn(e.target.value)}

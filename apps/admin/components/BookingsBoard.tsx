@@ -521,7 +521,7 @@ export function BookingsBoard() {
           {bookings.map((b) => (
             <li key={b.id} className={`border-b border-[var(--surface-edge)] py-4 ${SETTLED.includes(b.status) ? 'opacity-60' : ''}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-[var(--fs-emphasis)]">
+                <p className="text-[length:var(--fs-emphasis)]">
                   <strong>{b.time.slice(0, 5)}</strong> · {b.guestName} · {b.partySize}
                 </p>
                 <span className={`chip ${CHIP[b.status]}`}>{b.status.replace('_', ' ')}</span>

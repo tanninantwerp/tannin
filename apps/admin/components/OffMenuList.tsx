@@ -24,7 +24,7 @@ export function OffMenuList({
   if (items.length === 0) return null;
   return (
     <details className="mt-3">
-      <summary className="cursor-pointer text-[var(--fs-label)] text-[var(--text-muted)]">
+      <summary className="cursor-pointer text-[length:var(--fs-label)] text-[var(--text-muted)]">
         Not on the menu ({items.length})
       </summary>
       <ul className="mt-2 flex flex-col">
@@ -36,7 +36,7 @@ export function OffMenuList({
             <div className="min-w-0 flex-1">
               <div className="truncate">{item.name}</div>
               {item.detail && (
-                <div className="truncate text-[var(--fs-label)] italic text-[var(--text-muted)]">
+                <div className="truncate text-[length:var(--fs-label)] italic text-[var(--text-muted)]">
                   {item.detail}
                 </div>
               )}

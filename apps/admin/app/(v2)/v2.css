@@ -304,3 +304,17 @@
 @media (prefers-reduced-motion: reduce) {
   .v2 .scan-flash { animation: none; }
 }
+
+/* Checkboxes (Opening hours "Open" and "Closed all day", Events "Published",
+   Texts filter) were the browser's 13px box: too small for a finger behind
+   the bar (audit 2026-12-18). Bigger box, brand colour. In the components
+   layer so a utility on the element still wins. */
+@layer components {
+  .v2 input[type='checkbox'] {
+    width: 1.375rem;
+    height: 1.375rem;
+    flex-shrink: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+}

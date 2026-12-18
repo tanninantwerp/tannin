@@ -642,7 +642,7 @@ export function WineV2() {
     }
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">Loading the wine list…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading the wine list…</p>;
 
   const needle = query.trim().toLowerCase();
   const onMenuCount = wines.filter((w) => w.on_menu !== false).length;
@@ -713,7 +713,7 @@ export function WineV2() {
       />
 
       {error && (
-        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[var(--fs-body)] text-[var(--danger)]">
+        <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -758,7 +758,7 @@ export function WineV2() {
         </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
         <span className="flex items-center gap-1.5"><StatusDot status="on" /> On the list</span>
         <span className="flex items-center gap-1.5"><StatusDot status="last" /> Last bottle</span>
         <span className="flex items-center gap-1.5"><StatusDot status="sold" /> Sold out</span>
@@ -779,7 +779,7 @@ export function WineV2() {
           setSections((p) => p.map((y) => (x && y.id === x.id ? { ...y, ...change } : y)));
         return (
           <div className="card mt-4 grid gap-3 p-4">
-            <p className="text-[var(--fs-body)] text-[var(--text-muted)]">
+            <p className="text-[length:var(--fs-body)] text-[var(--text-muted)]">
               The headings of the wine list, in the order the website and the printed list show them.
             </p>
             <Field label="Section">
@@ -838,8 +838,8 @@ export function WineV2() {
                   </Field>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">{count} on the list</span>
-                  <label className="flex min-h-11 items-center gap-2 text-[var(--fs-body)]">
+                  <span className="text-[length:var(--fs-label)] text-[var(--text-muted)] tabular-nums">{count} on the list</span>
+                  <label className="flex min-h-11 items-center gap-2 text-[length:var(--fs-body)]">
                     <input
                       type="checkbox"
                       className="h-5 w-5"
@@ -873,10 +873,10 @@ export function WineV2() {
             className="flex h-full w-full flex-col bg-[var(--surface-raised)] sm:h-auto sm:max-h-full sm:max-w-xl sm:rounded-xl sm:border sm:border-[var(--surface-edge)] sm:shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--surface-edge)] px-4 py-3">
-              <h2 id="add-wine-title" className="text-[var(--fs-emphasis)] font-semibold">
+              <h2 id="add-wine-title" className="text-[length:var(--fs-emphasis)] font-semibold">
                 Add a wine
                 {draft.sectionId && (
-                  <span className="block text-[var(--fs-label)] font-normal text-[var(--text-muted)]">to {sectionTitle(draft.sectionId)}</span>
+                  <span className="block text-[length:var(--fs-label)] font-normal text-[var(--text-muted)]">to {sectionTitle(draft.sectionId)}</span>
                 )}
               </h2>
               <button type="button" onClick={() => setAdding(false)} className="btn btn-quiet min-h-11 px-4">
@@ -886,7 +886,7 @@ export function WineV2() {
 
             <div className="grid flex-1 content-start gap-3 overflow-y-auto overscroll-contain px-4 py-4">
               {error && (
-                <p role="alert" className="rounded-lg border-2 border-[var(--danger)] px-3 py-2 text-[var(--fs-body)] text-[var(--danger)]">
+                <p role="alert" className="rounded-lg border-2 border-[var(--danger)] px-3 py-2 text-[length:var(--fs-body)] text-[var(--danger)]">
                   {error}
                 </p>
               )}
@@ -942,7 +942,7 @@ export function WineV2() {
 
       {!editingSections && (
         <>
-          <p className="mt-4 text-[var(--fs-label)] text-[var(--text-muted)]">
+          <p className="mt-4 text-[length:var(--fs-label)] text-[var(--text-muted)]">
             Showing {shown.length} of {listFilter === 'on' ? onMenuCount : listFilter === 'off' ? wines.length - onMenuCount : wines.length}
           </p>
 
@@ -1003,24 +1003,24 @@ export function WineV2() {
                           <span
                             title="Bottles in stock"
                             aria-label={`${stock.get(wine.id)} in stock`}
-                            className={`text-[var(--fs-label)] leading-none tabular-nums ${(stock.get(wine.id) ?? 0) <= LOW_STOCK ? 'font-semibold text-[var(--st-last)]' : 'text-[var(--text-muted)]'}`}
+                            className={`text-[length:var(--fs-label)] leading-none tabular-nums ${(stock.get(wine.id) ?? 0) <= LOW_STOCK ? 'font-semibold text-[var(--st-last)]' : 'text-[var(--text-muted)]'}`}
                           >
                             {stock.get(wine.id)}
                           </span>
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[var(--fs-emphasis)] font-semibold">
+                        <span className="block truncate text-[length:var(--fs-emphasis)] font-semibold">
                           {wine.staff_pick && <span className="mr-1 text-[var(--st-last)]" title="Staff pick">★</span>}
                           {wine.producer} - {wine.name}
                         </span>
-                        {meta && <span className="mt-0.5 block truncate text-[var(--fs-label)] text-[var(--text-muted)]">{meta}</span>}
+                        {meta && <span className="mt-0.5 block truncate text-[length:var(--fs-label)] text-[var(--text-muted)]">{meta}</span>}
                       </span>
                       <span className="hidden sm:inline-flex"><StatusChip status={status} /></span>
                       <span className="shrink-0 text-right">
-                        <span className="block text-[var(--fs-emphasis)] font-bold tabular-nums">{euro(wine.bottle)}</span>
+                        <span className="block text-[length:var(--fs-emphasis)] font-bold tabular-nums">{euro(wine.bottle)}</span>
                         {wine.glass != null && (
-                          <span className="block text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">glass {euro(wine.glass)}</span>
+                          <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)] tabular-nums">glass {euro(wine.glass)}</span>
                         )}
                       </span>
                       <span aria-hidden="true" className="text-[var(--text-muted)]">{isOpen ? '▴' : '▾'}</span>
@@ -1261,7 +1261,7 @@ export function WineV2() {
           </ul>
 
           {shown.length === 0 && (
-            <p className="mt-4 text-[var(--fs-body)] text-[var(--text-muted)]">
+            <p className="mt-4 text-[length:var(--fs-body)] text-[var(--text-muted)]">
               {needle ? 'No wine matches that search.' : 'Nothing here.'}
             </p>
           )}
@@ -1318,7 +1318,7 @@ function InStock({
   return (
     <section>
       <h3 className="block-title">In stock</h3>
-      <p className="mt-1 text-[var(--fs-emphasis)] font-bold tabular-nums">
+      <p className="mt-1 text-[length:var(--fs-emphasis)] font-bold tabular-nums">
         {quantity == null ? <span className="font-normal text-[var(--text-muted)]">Not counted yet</span> : `${quantity} bottle${quantity === 1 ? '' : 's'}`}
       </p>
       <div className="mt-2 flex flex-wrap items-end gap-3">
@@ -1354,7 +1354,7 @@ function InStock({
         </button>
       </div>
       {moves.length > 0 && (
-        <ul className="mt-3 grid gap-1 text-[var(--fs-label)] text-[var(--text-muted)]">
+        <ul className="mt-3 grid gap-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
           {moves.map((m) => (
             <li key={m.id} className="tabular-nums">
               {when(m.created_at)} · {REASON_LABEL[m.reason]} {m.change > 0 ? `+${m.change}` : m.change} → {m.quantity_after}

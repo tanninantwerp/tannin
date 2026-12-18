@@ -144,10 +144,10 @@ export function DayPlanChanges() {
         night. Each change applies the moment you add it - Done just takes you back to the plan.
       </p>
 
-      {error && <p className="mt-3 text-[var(--fs-body)] text-[var(--danger)]">{error}</p>}
+      {error && <p className="mt-3 text-[length:var(--fs-body)] text-[var(--danger)]">{error}</p>}
 
       {loading ? (
-        <p className="mt-6 text-[var(--fs-body)] text-[var(--text-muted)]">One moment…</p>
+        <p className="mt-6 text-[length:var(--fs-body)] text-[var(--text-muted)]">One moment…</p>
       ) : (
         <div className="mt-4 grid grid-cols-1 gap-4 md:max-w-md">
           <div className="card p-4">

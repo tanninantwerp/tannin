@@ -210,7 +210,7 @@ export function BarListEditor() {
     });
   }
 
-  if (loading) return <p className="p-8 text-[var(--fs-body)] text-[var(--text-muted)]">Loading the list…</p>;
+  if (loading) return <p className="p-8 text-[length:var(--fs-body)] text-[var(--text-muted)]">Loading the list…</p>;
 
   return (
     <main className="admin-main">
@@ -239,7 +239,7 @@ export function BarListEditor() {
           setSections((p) => p.map((y) => (x && y.id === x.id ? { ...y, ...change } : y)));
         return (
           <div className="card mt-4 p-4">
-            <p className="text-[var(--fs-label)] text-[var(--text-muted)]">
+            <p className="text-[length:var(--fs-label)] text-[var(--text-muted)]">
               The headings of the bar list, in the order the website shows them. Choose a section to rename, move
               or delete it, or add a new one. To put a drink in another section, use the section picker under its
               name.
@@ -305,7 +305,7 @@ export function BarListEditor() {
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[var(--fs-label)] text-[var(--text-muted)] tabular-nums">
+                  <span className="text-[length:var(--fs-label)] text-[var(--text-muted)] tabular-nums">
                     {count} on the list{hidden > 0 ? `, ${hidden} hidden` : ''}
                     {count === 0 ? ' (not shown on the website until it has a drink)' : ''}
                   </span>
@@ -346,7 +346,7 @@ export function BarListEditor() {
                         onChange={(e) => setRows((p) => p.map((r) => (r.id === row.id ? { ...r, name: e.target.value } : r)))}
                         onBlur={(e) => optimistic(row.id, {}, () => updateDrink(getDb(), row.id, { name: e.target.value.trim() }))}
                         aria-label="Name"
-                        className="min-w-0 flex-1 bg-transparent text-[var(--fs-emphasis)]"
+                        className="min-w-0 flex-1 bg-transparent text-[length:var(--fs-emphasis)]"
                       />
                       {row.sold_out && <span className="chip chip-off">Sold out</span>}
                     </div>
@@ -356,7 +356,7 @@ export function BarListEditor() {
                       onChange={(e) => setRows((p) => p.map((r) => (r.id === row.id ? { ...r, note: e.target.value } : r)))}
                       onBlur={(e) => optimistic(row.id, {}, () => updateDrink(getDb(), row.id, { note: e.target.value.trim() }))}
                       aria-label="Note"
-                      className="mt-0.5 w-full bg-transparent text-[var(--fs-label)] italic text-[var(--text-muted)]"
+                      className="mt-0.5 w-full bg-transparent text-[length:var(--fs-label)] italic text-[var(--text-muted)]"
                     />
                     {editingSections && (
                       <select
@@ -364,7 +364,7 @@ export function BarListEditor() {
                         onChange={(e) => changeSection(row, e.target.value)}
                         aria-label={`Section for ${row.name}`}
                         title="Move to another section"
-                        className="mt-1 max-w-full bg-transparent text-[var(--fs-label)] text-[var(--text-muted)]"
+                        className="mt-1 max-w-full bg-transparent text-[length:var(--fs-label)] text-[var(--text-muted)]"
                       >
                         {sections.map((x) => (
                           <option key={x.id} value={x.id}>
@@ -387,7 +387,7 @@ export function BarListEditor() {
                       optimistic(row.id, { price }, () => updateDrink(getDb(), row.id, { price }));
                     }}
                     aria-label="Price in euros"
-                    className="w-16 shrink-0 bg-transparent text-right text-[var(--fs-emphasis)] font-semibold tabular-nums"
+                    className="w-16 shrink-0 bg-transparent text-right text-[length:var(--fs-emphasis)] font-semibold tabular-nums"
                   />
 
                   <button
