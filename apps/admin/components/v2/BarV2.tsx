@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink, type DrinkWine } from '@tannin/supabase';
 import { VINTAGE_HINT, cleanVintage, sectionSlug, type DrinkCategory } from '@tannin/core';
@@ -11,7 +11,7 @@ import { hasBarcode } from '@/lib/barcode';
 import { SuggestNote } from '@/components/SuggestNote';
 import { applyLabel, type LabelFields, type LabelSide } from '@/lib/labelScan';
 import { OffMenuList } from '../OffMenuList';
-import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
+import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, SectionJump, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
 
 interface Row {
   id: string;
@@ -128,6 +128,8 @@ export function BarV2() {
   const [saved, flash] = useSaved();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  /** The opened row's tasting note field, so a suggestion can see what is typed in it. */
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState<DrinkCategory | null>(null);
   const [draft, setDraft] = useState(BLANK);
@@ -421,12 +423,13 @@ export function BarV2() {
         intro={
           <>
             {onList.length} drinks{soldCount > 0 && <>, {soldCount} sold out</>}. Tap Sold out when one runs out, or tap a
-            drink to change it.
+            drink to change it. Changes save by themselves.
           </>
         }
         more="Changes are live on the website the moment you make them. Off the menu hides a drink from the website and keeps it folded under its section, ready to come back. Edit sections to add, rename or reorder the headings."
       />
 
+      <SaveToast saved={saved} error={error} onDismiss={() => setError(null)} />
       {error && (
         <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
@@ -450,6 +453,9 @@ export function BarV2() {
           {editingSections ? 'Close sections' : 'Edit sections'}
         </button>
       </div>
+      {!needle && !editingSections && (
+        <SectionJump sections={[...sections].sort((a, b) => a.position - b.position).map((x) => ({ id: x.id, title: x.title }))} />
+      )}
 
       {editingSections && (() => {
         const ordered = [...sections].sort((a, b) => a.position - b.position);
@@ -580,7 +586,7 @@ export function BarV2() {
                       </div>
                       <Field label="Tasting note (optional)">
                         <textarea value={draft.tastingNote} onChange={(e) => setDraft({ ...draft, tastingNote: e.target.value })} placeholder="How it tastes" rows={2} className="field w-full" />
-                        <SuggestNote wine={label} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
+                        <SuggestNote wine={label} current={draft.tastingNote} onUse={(note) => setDraft((d) => ({ ...d, tastingNote: note }))} />
                       </Field>
                     </>
                   ) : (
@@ -609,7 +615,7 @@ export function BarV2() {
                 </li>
         );
         return (
-          <section key={section.id} className="mt-8">
+          <section key={section.id} id={`sec-${section.id}`} className="mt-8 scroll-mt-32">
             <div className="flex items-end justify-between gap-3">
               <h2 className="block-title">{section.title}</h2>
               {!needle && section.is_wine ? (
@@ -729,6 +735,7 @@ export function BarV2() {
                         {section.is_wine && (
                           <Field label="Tasting note (optional, shown on the website)">
                             <textarea
+                              ref={noteRef}
                               key={`${k}t${row.tasting_note ?? ''}`}
                               defaultValue={row.tasting_note ?? ''}
                               onBlur={(e) => {
@@ -741,6 +748,7 @@ export function BarV2() {
                             />
                             <SuggestNote
                               wine={rowWine(row)}
+                              current={() => noteRef.current?.value ?? row.tasting_note ?? ''}
                               onUse={(note) => optimistic(row.id, { tasting_note: note }, () => updateDrink(getDb(), row.id, { tastingNote: note }))}
                             />
                           </Field>
@@ -767,7 +775,7 @@ export function BarV2() {
                           </button>
                         </div>
                         <div className="flex items-center justify-between border-t border-[var(--surface-edge)] pt-3">
-                          <button onClick={() => setOpen(null)} className="btn btn-quiet min-h-11 px-4">Done</button>
+                          <button onClick={() => setOpen(null)} className="btn btn-quiet min-h-11 px-4">Close</button>
                           <button onClick={() => remove(row)} className="btn btn-quiet min-h-11 px-4 text-[var(--danger)]">Delete drink</button>
                         </div>
                       </div>
