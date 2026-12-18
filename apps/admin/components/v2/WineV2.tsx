@@ -12,7 +12,7 @@ import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
 import { dropIndex, dropVisible, moveVisible, orderOf, renumber } from '@/lib/wineOrder';
 import { LOW_STOCK, REASON_LABEL, stockError, useInventoryUser, when, type Movement } from '@/lib/stock';
-import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
+import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
 
@@ -700,7 +700,7 @@ export function WineV2() {
           <>
             {onMenuCount} bottles on the list
             {counts.last > 0 && <>, {counts.last} last bottle{counts.last === 1 ? '' : 's'}</>}
-            {counts.sold > 0 && <>, {counts.sold} sold out</>}. Tap a bottle to change it.
+            {counts.sold > 0 && <>, {counts.sold} sold out</>}. Tap a bottle to change it. Changes save by themselves.
           </>
         }
         more={
@@ -712,6 +712,7 @@ export function WineV2() {
         }
       />
 
+      <SaveToast saved={saved} error={error} onDismiss={() => setError(null)} />
       {error && (
         <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
@@ -1010,7 +1011,7 @@ export function WineV2() {
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[length:var(--fs-emphasis)] font-semibold">
+                        <span className="line-clamp-2 block text-[length:var(--fs-emphasis)] font-semibold">
                           {wine.staff_pick && <span className="mr-1 text-[var(--st-last)]" title="Staff pick">★</span>}
                           {wine.producer} - {wine.name}
                         </span>
@@ -1246,7 +1247,7 @@ export function WineV2() {
 
                         <div className="flex items-center justify-between border-t border-[var(--surface-edge)] pt-4">
                           <button onClick={() => setExpanded(null)} className="btn btn-quiet min-h-11 px-4">
-                            Done
+                            Close
                           </button>
                           <button onClick={() => remove(wine)} className="btn btn-quiet min-h-11 px-4 text-[var(--danger)]">
                             Delete wine

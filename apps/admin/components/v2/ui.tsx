@@ -166,3 +166,33 @@ export const WINE_COLOURS = [
   { key: 'red', label: 'Red' },
   { key: 'sweet', label: 'Sweet' },
 ] as const;
+
+/**
+ * "Saved" or the error, pinned to the bottom of the screen, so it shows
+ * wherever the change was made (audit 2026-12-18: the top banner and the
+ * tick beside Price were out of sight when editing Grapes on a phone).
+ * Lists (Wine, Bar, Food) save each change by themselves; this is how they
+ * say so. The error stays until tapped away.
+ */
+export function SaveToast({ saved, error, onDismiss }: { saved: boolean; error: string | null; onDismiss: () => void }) {
+  if (!saved && !error) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4" aria-live="polite">
+      {error ? (
+        <button
+          type="button"
+          role="alert"
+          onClick={onDismiss}
+          className="pointer-events-auto max-w-[36rem] rounded-xl border-2 border-[var(--danger)] bg-[var(--surface-raised)] px-4 py-3 text-left text-[length:var(--fs-body)] text-[var(--danger)] shadow-lg"
+        >
+          {error}
+          <span className="mt-1 block text-[length:var(--fs-label)] text-[var(--text-muted)]">Tap to close</span>
+        </button>
+      ) : (
+        <span className="rounded-full bg-[var(--surface-raised)] px-4 py-2 text-[length:var(--fs-body)] font-semibold shadow-lg ring-1 ring-[var(--surface-edge)]">
+          ✓ Saved
+        </span>
+      )}
+    </div>
+  );
+}

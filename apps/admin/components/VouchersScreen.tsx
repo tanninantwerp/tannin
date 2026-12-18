@@ -61,7 +61,7 @@ const REFUSALS: Record<string, string> = {
   '42501': 'Your login cannot take vouchers. Ask for the Gift vouchers permission on the People screen.',
 };
 
-const euro = (cents: number) => `€ ${voucherAmountLabel(cents)}`;
+const euro = (cents: number) => `€${voucherAmountLabel(cents)}`;
 
 /** Today in Antwerp, as the database counts it, so "expired" agrees with the till. */
 function todayBrussels(): string {

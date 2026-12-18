@@ -11,7 +11,7 @@ import { hasBarcode } from '@/lib/barcode';
 import { SuggestNote } from '@/components/SuggestNote';
 import { applyLabel, type LabelFields, type LabelSide } from '@/lib/labelScan';
 import { OffMenuList } from '../OffMenuList';
-import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
+import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
 
 interface Row {
   id: string;
@@ -421,12 +421,13 @@ export function BarV2() {
         intro={
           <>
             {onList.length} drinks{soldCount > 0 && <>, {soldCount} sold out</>}. Tap Sold out when one runs out, or tap a
-            drink to change it.
+            drink to change it. Changes save by themselves.
           </>
         }
         more="Changes are live on the website the moment you make them. Off the menu hides a drink from the website and keeps it folded under its section, ready to come back. Edit sections to add, rename or reorder the headings."
       />
 
+      <SaveToast saved={saved} error={error} onDismiss={() => setError(null)} />
       {error && (
         <p role="alert" className="mt-4 rounded-lg border-2 border-[var(--danger)] px-4 py-3 text-[length:var(--fs-body)] text-[var(--danger)]">
           {error}
@@ -767,7 +768,7 @@ export function BarV2() {
                           </button>
                         </div>
                         <div className="flex items-center justify-between border-t border-[var(--surface-edge)] pt-3">
-                          <button onClick={() => setOpen(null)} className="btn btn-quiet min-h-11 px-4">Done</button>
+                          <button onClick={() => setOpen(null)} className="btn btn-quiet min-h-11 px-4">Close</button>
                           <button onClick={() => remove(row)} className="btn btn-quiet min-h-11 px-4 text-[var(--danger)]">Delete drink</button>
                         </div>
                       </div>
