@@ -5,7 +5,7 @@ import { createMenuItem, deleteMenuItem, setOnMenu, updateMenuItem } from '@tann
 import type { MenuSectionId, MenuService } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { OffMenuList } from '../OffMenuList';
-import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, SaveToast, SoldOutButton, StatusDot, useSaved } from './ui';
+import { euro, Field, PageHead, parseEuro, priceInput, SavedTick, SaveToast, SectionJump, dishKey, SoldOutButton, StatusDot, useSaved } from './ui';
 
 interface Row {
   id: string;
@@ -65,6 +65,9 @@ export function FoodV2() {
   const [adding, setAdding] = useState<string | null>(null);
   const [draft, setDraft] = useState(BLANK);
   const [addingSection, setAddingSection] = useState(false);
+  // Section arrows and Remove section only while editing sections, so they
+  // are not one tap from the dishes during service (audit 2026-12-18).
+  const [editingSections, setEditingSections] = useState(false);
   const [sectionDraft, setSectionDraft] = useState(BLANK_SECTION);
 
   const load = useCallback(async () => {
@@ -107,6 +110,30 @@ export function FoodV2() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save that.');
       load();
+    }
+  }
+
+  /**
+   * Sold out on one menu, and the same dish on the other menu (Kitchen and
+   * Afterhours list almonds, olives, hummus... as separate rows): offer to
+   * mark that one too, so the kitchen running out is one tap, not two.
+   */
+  function toggleSoldOut(row: Row) {
+    const next = !row.sold_out;
+    const service = sections.find((x) => x.id === row.section_id)?.service;
+    const twins = rows.filter(
+      (r) =>
+        r.id !== row.id &&
+        r.on_menu !== false &&
+        r.sold_out !== next &&
+        dishKey(r.name) === dishKey(row.name) &&
+        sections.find((x) => x.id === r.section_id)?.service !== service,
+    );
+    void optimistic(row.id, { sold_out: next }, () => updateMenuItem(getDb(), row.id, { soldOut: next }));
+    if (twins.length === 0) return;
+    const where = [...new Set(twins.map((t) => SERVICE_LABEL[sections.find((x) => x.id === t.section_id)!.service]))].join(' and ');
+    if (confirm(`${row.name} is also on the ${where} menu. ${next ? 'Mark it sold out there too?' : 'Put it back there too?'}`)) {
+      for (const t of twins) void optimistic(t.id, { sold_out: next }, () => updateMenuItem(getDb(), t.id, { soldOut: next }));
     }
   }
 
@@ -284,6 +311,12 @@ export function FoodV2() {
         aria-label="Search the food menu"
         className="field mt-5 min-h-12 w-full"
       />
+      <div className="mt-2 flex justify-end">
+        <button type="button" onClick={() => setEditingSections((v) => !v)} aria-pressed={editingSections} className="btn btn-quiet min-h-11 px-4">
+          {editingSections ? 'Done with sections' : 'Edit sections'}
+        </button>
+      </div>
+      {!needle && <SectionJump sections={sections.map((x) => ({ id: x.id, title: x.title }))} />}
 
       {sections.map((section) => {
         const all = rows.filter((r) => r.section_id === section.id && r.on_menu !== false);
@@ -296,13 +329,13 @@ export function FoodV2() {
         const sIdx = serviceGroup.findIndex((s) => s.id === section.id);
 
         return (
-          <section key={section.id} className="mt-8">
+          <section key={section.id} id={`sec-${section.id}`} className="mt-8 scroll-mt-32">
             {newService && (
               <p className="mb-4 mt-10 text-[length:var(--fs-emphasis)] font-bold text-[var(--accent)]">{SERVICE_LABEL[section.service]}</p>
             )}
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="block-title flex-1">{section.title}</h2>
-              {!needle && (
+              {!needle && editingSections && (
                 <>
                   <button onClick={() => moveSection(section, -1)} disabled={sIdx === 0} aria-label={`Move ${section.title} up`} title="Move section up" className="btn btn-quiet min-h-10 w-10 px-0">↑</button>
                   <button onClick={() => moveSection(section, 1)} disabled={sIdx === serviceGroup.length - 1} aria-label={`Move ${section.title} down`} title="Move section down" className="btn btn-quiet min-h-10 w-10 px-0">↓</button>
@@ -337,7 +370,7 @@ export function FoodV2() {
                       <SoldOutButton
                         soldOut={row.sold_out}
                         name={row.name}
-                        onToggle={() => optimistic(row.id, { sold_out: !row.sold_out }, () => updateMenuItem(getDb(), row.id, { soldOut: !row.sold_out }))}
+                        onToggle={() => toggleSoldOut(row)}
                       />
                     </div>
 
