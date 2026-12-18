@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { eventIsUpcoming } from '@tannin/core';
 import type { EventItem } from '@tannin/supabase';
 import { EventImage } from './EventImage';
 
@@ -20,10 +21,11 @@ export function Events({ events = [] }: { events?: readonly EventItem[] }) {
   };
 
   const today = new Date().toISOString().slice(0, 10);
-  const upcoming = events.filter((e) => !e.startsOn || e.startsOn >= today);
+  // An event over several days stays under Coming up until its last day.
+  const upcoming = events.filter((e) => eventIsUpcoming(e, today));
   // The archive reads newest first - the last thing that happened, at the top.
   const past = events
-    .filter((e) => e.startsOn && e.startsOn < today)
+    .filter((e) => !eventIsUpcoming(e, today))
     .sort((a, b) => (b.startsOn ?? '').localeCompare(a.startsOn ?? ''));
 
   const HANDLE = { tannin: '@tannin_antwerp', cellar: '@cellar_antwerp' } as const;
@@ -41,6 +43,7 @@ export function Events({ events = [] }: { events?: readonly EventItem[] }) {
           <p className="text-[0.66rem] uppercase tracking-[0.22em] text-[var(--accent)]">
             {t(`kind.${ev.kind}`)}
             {ev.startsOn ? ` · ${fmtDate(ev.startsOn)}` : ''}
+            {ev.startsOn && ev.endsOn && ev.endsOn > ev.startsOn ? ` – ${fmtDate(ev.endsOn)}` : ''}
           </p>
           <h3 className="mt-2 font-[family-name:var(--font-voces)] text-xl leading-tight">{ev.title}</h3>
           {ev.location && (

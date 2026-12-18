@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
-import { SHOP } from '@tannin/core';
+import { SHOP, eventIsUpcoming, groupDateRuns, hoursExceptionKey } from '@tannin/core';
 import type { Wine } from '@tannin/core';
 import type { EventItem, HoursException } from '@tannin/supabase';
 import { Link } from '@/i18n/navigation';
@@ -60,9 +60,10 @@ export function Cellar({
   // three that happened, so the section shows what the shop does.
   const today = new Date().toISOString().slice(0, 10);
   const own = events.filter((e) => e.kind === 'cellar' || e.sourceAccount === 'cellar');
-  const upcoming = own.filter((e) => !e.startsOn || e.startsOn >= today);
+  // An event over several days counts as coming up until its last day.
+  const upcoming = own.filter((e) => eventIsUpcoming(e, today));
   const recent = own
-    .filter((e) => e.startsOn && e.startsOn < today)
+    .filter((e) => !eventIsUpcoming(e, today))
     .sort((a, b) => (b.startsOn ?? '').localeCompare(a.startsOn ?? ''))
     .slice(0, 3);
   const shown = upcoming.length > 0 ? upcoming : recent;
@@ -166,13 +167,13 @@ export function Cellar({
               <div className="mt-6 border-t border-[var(--surface-edge)] pt-4">
                 <h4 className="menu-heading text-[0.66rem]">{tv('exceptionsHeading')}</h4>
                 <dl className="mt-3">
-                  {exceptions.map((ex) => (
+                  {groupDateRuns(exceptions, hoursExceptionKey).map(({ from, to, first: ex }) => (
                     <div
-                      key={ex.date}
+                      key={from}
                       className="flex items-baseline border-b border-[var(--surface-edge)] py-2 last:border-0"
                     >
                       <dt className="text-[0.82rem]">
-                        {fmtShort(ex.date)}
+                        {from === to ? fmtShort(from) : `${fmtShort(from)} – ${fmtShort(to)}`}
                         {ex.note ? <span className="text-[var(--text-muted)]"> · {ex.note}</span> : null}
                       </dt>
                       <span className="rule-dotted" aria-hidden="true" />
@@ -239,7 +240,9 @@ export function Cellar({
                   <div className="p-5">
                     {ev.startsOn && (
                       <p className="text-[0.66rem] uppercase tracking-[0.22em] text-[var(--color-cellar)]">
-                        {fmtDate(ev.startsOn)}
+                        {ev.endsOn && ev.endsOn > ev.startsOn
+                          ? `${fmtDate(ev.startsOn)} – ${fmtDate(ev.endsOn)}`
+                          : fmtDate(ev.startsOn)}
                       </p>
                     )}
                     <h3 className="mt-2 font-[family-name:var(--font-voces)] text-xl leading-tight">
