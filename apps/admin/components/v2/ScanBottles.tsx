@@ -7,7 +7,7 @@ import { findBarcode, wineHitLabel, type BarcodeHit } from '@/lib/barcode';
 import { stockError, useInventoryUser } from '@/lib/stock';
 import { beep, CameraView, TypeCode } from '@/components/BarcodeScanner';
 import { saveBarcode } from '@/components/BarcodeField';
-import { LabelPhoto, labelTitle } from '@/components/LabelPhoto';
+import { LABEL_PHOTO_MAIN, LabelPhoto, labelTitle } from '@/components/LabelPhoto';
 import { matchLabel } from '@/lib/labelMatch';
 import type { LabelFields } from '@/lib/labelScan';
 import { PageHead } from './ui';
@@ -363,7 +363,7 @@ export function ScanBottles() {
           )}
           {!panel && (
             <>
-              <LabelPhoto onRead={onLabel} label="📷 No barcode? Photo of the label" />
+              <LabelPhoto onRead={onLabel} className={LABEL_PHOTO_MAIN} />
               <TypeCode onCode={onCode} />
             </>
           )}

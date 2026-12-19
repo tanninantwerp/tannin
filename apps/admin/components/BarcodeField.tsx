@@ -19,12 +19,15 @@ export function BarcodeField({
   onRemove,
   alsoOn,
   itemName,
+  secondary = false,
 }: {
   codes: readonly string[];
   onAdd: (code: string) => void;
   onRemove: (code: string) => void;
   alsoOn?: (code: string) => string[];
   itemName?: string;
+  /** Plain outlined button, for forms where the label photo is the main button (Sacha, 2026-12-19). */
+  secondary?: boolean;
 }) {
   const [scanning, setScanning] = useState(false);
   const [typed, setTyped] = useState('');
@@ -70,7 +73,7 @@ export function BarcodeField({
             unlockBeep();
             setScanning(true);
           }}
-          className="btn btn-quiet min-h-12 w-full gap-2 border-[var(--accent)] px-5 font-semibold text-[var(--accent)] sm:w-auto"
+          className={`btn btn-quiet min-h-12 w-full gap-2 px-5 sm:w-auto ${secondary ? '' : 'border-[var(--accent)] font-semibold text-[var(--accent)]'}`}
         >
           <CameraIcon /> Scan barcode
         </button>

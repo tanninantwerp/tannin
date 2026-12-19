@@ -5,7 +5,7 @@ import { cleanVintage } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
 import { tasteNote } from '@/lib/actions/wine';
 import { ScanBarcodeDialog } from '@/components/BarcodeScanner';
-import { LabelPhoto, labelTitle } from '@/components/LabelPhoto';
+import { LABEL_PHOTO_MAIN, LabelPhoto, labelTitle } from '@/components/LabelPhoto';
 import { matchLabel } from '@/lib/labelMatch';
 import type { LabelFields } from '@/lib/labelScan';
 import { noteLines } from '@/lib/tastingNote';
@@ -152,12 +152,13 @@ export function TasteV2() {
     <div className="admin-main">
       <PageHead title="Taste" intro="Scan a bottle or type its name, then get its tasting note to help a guest choose." />
 
-      <button type="button" onClick={() => setScanning(true)} className="btn btn-primary mt-4 min-h-14 w-full text-[length:var(--fs-emphasis)]">
+      {/* Label photo first: many bottles have no barcode, every bottle has a label (Sacha, 2026-12-19). */}
+      <div className="mt-4">
+        <LabelPhoto onRead={onLabel} className={LABEL_PHOTO_MAIN} />
+      </div>
+      <button type="button" onClick={() => setScanning(true)} className="btn btn-quiet mt-2 min-h-12 w-full px-4">
         Scan the barcode or QR code
       </button>
-      <div className="mt-3">
-        <LabelPhoto onRead={onLabel} label="📷 No barcode? Photo of the label" />
-      </div>
 
       <label className="mt-4 block">
         <span className="block-title">Or type the wine name</span>
