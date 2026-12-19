@@ -64,6 +64,9 @@ export function LabelPhoto({
   );
 }
 
+/** The big green look for the label photo when it is the main way to find a bottle (Sacha, 2026-12-19). */
+export const LABEL_PHOTO_MAIN = 'btn btn-primary min-h-14 px-4 text-[length:var(--fs-emphasis)]';
+
 /** "Domaine X - Cuvée 2022", from what the label said. */
 export function labelTitle(f: LabelFields): string {
   const head = f.name && f.name !== f.producer ? [f.producer, f.name].filter(Boolean).join(' - ') : f.producer || f.name || '';

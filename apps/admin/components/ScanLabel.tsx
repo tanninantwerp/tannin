@@ -60,6 +60,8 @@ const LABELS: Record<keyof LabelFields, string> = {
  * one, the back label, and the Add form fills itself in. The front fills the
  * fields; the back only fills what is still empty, plus a tasting note when
  * the back label describes the taste. Staff check, then add the price.
+ * Scan the label is the main (green) button and comes before the barcode in
+ * the Add forms, as most bottles have no barcode (Sacha, 2026-12-19).
  * Both buttons open the camera straight away on phones and tablets (Sacha,
  * 2026-12-19); "Choose a saved photo" opens the photo library for the next side.
  */
@@ -110,10 +112,10 @@ export function ScanLabel({ onFill }: { onFill: (fields: LabelFields, side: Labe
       <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
       <input ref={library} type="file" accept="image/*" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => pick('front')} disabled={busy !== null} className="btn btn-quiet min-h-11 px-4">
-          {busy === 'front' ? 'Reading the label…' : 'Scan the label'}
+        <button type="button" onClick={() => pick('front')} disabled={busy !== null} className="btn btn-primary min-h-12 px-5 font-semibold">
+          {busy === 'front' ? 'Reading the label…' : '📷 Scan the label'}
         </button>
-        <button type="button" onClick={() => pick('back')} disabled={busy !== null} className="btn btn-quiet min-h-11 px-4">
+        <button type="button" onClick={() => pick('back')} disabled={busy !== null} className="btn btn-quiet min-h-12 px-4">
           {busy === 'back' ? 'Reading the back…' : 'Add the back label'}
         </button>
       </div>
