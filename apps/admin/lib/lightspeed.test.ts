@@ -55,6 +55,18 @@ describe('the Lightspeed exports', () => {
     expect(readProducts(PRODUCTS)[0]).toEqual({ product_id: '501', name: 'Riesling Trocken glas', category: 'Wijn glas', price: 9, visible: true });
     expect(readProducts(PRODUCTS)[2].visible).toBe(false);
   });
+
+  it('drops NUL bytes, discounts and LINE separators from a real L-Series export', () => {
+    const file =
+      'Company ID;Company Name;Product ID;Product Type;Name;Kitchen Name;PLU;Price;Category Name;Visible;\n' +
+      '38091;VS 50 BV;2109202;Normal;\u0000\u0000\u0000\u0000Henri Giraud Esprit Nature Brut;;F51;95.0;FRANCE;True;\n' +
+      '38091;VS 50 BV;1940612;Normal;LINE;;;0.0;AFRICA N+S;True;\n' +
+      '38091;VS 50 BV;1950001;Reduction Ticket Percentage;-10%;;;0.0;KORTING;True;\n';
+    expect(fileKind(file)).toBe('products');
+    expect(readProducts(file)).toEqual([
+      { product_id: '2109202', name: 'Henri Giraud Esprit Nature Brut', category: 'FRANCE', price: 95, visible: true },
+    ]);
+  });
   it('adds sales up per receipt and product, and leaves unsent items out', () => {
     expect(readSales(SALES)).toEqual([
       { receipt: 'R1', product: '502', name: 'Riesling Trocken fles', quantity: 2, at: '2026-12-06T20:01:00.000Z' },
