@@ -4,12 +4,14 @@ import { useRef, useState } from 'react';
 import { readLabelToFind } from '@/lib/actions/wine';
 import { getDb } from '@/lib/supabase';
 import type { LabelFields } from '@/lib/labelScan';
-import { shrink } from './ScanLabel';
+import { ChoosePhoto, shrink } from './ScanLabel';
 
 /**
  * "Photo of the label": for a bottle with no barcode (Sacha, 2026-12-08). The
  * phone takes or picks a photo, Workers AI reads producer, wine and year, and
  * the page finds the wine on the list with lib/labelMatch.ts. Nothing is saved.
+ * The button opens the camera straight away on phones and tablets (Sacha,
+ * 2026-12-19); "Choose a saved photo" under it opens the photo library.
  */
 export function LabelPhoto({
   onRead,
@@ -21,6 +23,7 @@ export function LabelPhoto({
   className?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const library = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -39,16 +42,19 @@ export function LabelPhoto({
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
+      if (library.current) library.current.value = '';
     }
   }
 
   return (
     <div>
-      {/* No `capture`: on a phone this offers both "Take photo" and the photo library. */}
-      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
+      {/* `capture`: phones and tablets open the back camera at once; computers open the file picker. */}
+      <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
+      <input ref={library} type="file" accept="image/*" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
       <button type="button" onClick={() => input.current?.click()} disabled={busy} className={`${className} w-full`}>
         {busy ? 'Reading the label…' : label}
       </button>
+      <ChoosePhoto onClick={() => library.current?.click()} disabled={busy} />
       {message && (
         <p role="status" className="mt-2 text-[length:var(--fs-label)] text-[var(--text-muted)]">
           {message}
