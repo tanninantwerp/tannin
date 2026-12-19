@@ -603,6 +603,7 @@ export function BarV2() {
                     </div>
                   )}
                   <BarcodeField
+                    secondary={wineMode}
                     codes={draft.barcodes}
                     onAdd={(code) => setDraft((d) => ({ ...d, barcodes: [...d.barcodes, code] }))}
                     onRemove={(code) => setDraft((d) => ({ ...d, barcodes: d.barcodes.filter((c) => c !== code) }))}
