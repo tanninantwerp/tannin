@@ -30,6 +30,20 @@ export async function shrink(file: File): Promise<string> {
   throw new Error('The photo is too large.');
 }
 
+/** Small link under a camera button that opens the photo library instead. */
+export function ChoosePhoto({ onClick, disabled, text = 'Choose a saved photo' }: { onClick: () => void; disabled?: boolean; text?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="mt-1 inline-flex min-h-11 items-center px-1 text-[length:var(--fs-label)] text-[var(--text-muted)] underline underline-offset-2 disabled:opacity-50"
+    >
+      {text}
+    </button>
+  );
+}
+
 const LABELS: Record<keyof LabelFields, string> = {
   producer: 'producer',
   name: 'wine',
@@ -46,17 +60,20 @@ const LABELS: Record<keyof LabelFields, string> = {
  * one, the back label, and the Add form fills itself in. The front fills the
  * fields; the back only fills what is still empty, plus a tasting note when
  * the back label describes the taste. Staff check, then add the price.
+ * Both buttons open the camera straight away on phones and tablets (Sacha,
+ * 2026-12-19); "Choose a saved photo" opens the photo library for the next side.
  */
 export function ScanLabel({ onFill }: { onFill: (fields: LabelFields, side: LabelSide, frontRead: boolean) => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const library = useRef<HTMLInputElement>(null);
   const side = useRef<LabelSide>('front');
   const [busy, setBusy] = useState<LabelSide | null>(null);
   const [frontRead, setFrontRead] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  function pick(s: LabelSide) {
+  function pick(s: LabelSide, fromLibrary = false) {
     side.current = s;
-    input.current?.click();
+    (fromLibrary ? library : input).current?.click();
   }
 
   async function read(file: File | undefined) {
@@ -83,13 +100,15 @@ export function ScanLabel({ onFill }: { onFill: (fields: LabelFields, side: Labe
     } finally {
       setBusy(null);
       if (input.current) input.current.value = '';
+      if (library.current) library.current.value = '';
     }
   }
 
   return (
     <div>
-      {/* No `capture`: on a phone this offers both "Take photo" and the photo library. */}
-      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
+      {/* `capture`: phones and tablets open the back camera at once; computers open the file picker. */}
+      <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
+      <input ref={library} type="file" accept="image/*" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => pick('front')} disabled={busy !== null} className="btn btn-quiet min-h-11 px-4">
           {busy === 'front' ? 'Reading the label…' : 'Scan the label'}
@@ -98,6 +117,11 @@ export function ScanLabel({ onFill }: { onFill: (fields: LabelFields, side: Labe
           {busy === 'back' ? 'Reading the back…' : 'Add the back label'}
         </button>
       </div>
+      <ChoosePhoto
+        onClick={() => pick(frontRead ? 'back' : 'front', true)}
+        disabled={busy !== null}
+        text={frontRead ? 'Choose a saved photo of the back' : 'Choose a saved photo'}
+      />
       {message && <p className="mt-2 text-sm opacity-80">{message}</p>}
     </div>
   );
