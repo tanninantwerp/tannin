@@ -43,9 +43,13 @@ const WEBSITE_TABLES = new Set([
 
 /**
  * Database functions that change what the website shows, and the table they
- * change. reorder_wines (0072) saves the wine list order in one go.
+ * change. reorder_wines (0072) and reorder_drinks (0074) save the wine list
+ * and bar list order in one go.
  */
-const WEBSITE_RPCS = new Map([['reorder_wines', 'wines']]);
+const WEBSITE_RPCS = new Map([
+  ['reorder_wines', 'wines'],
+  ['reorder_drinks', 'drinks'],
+]);
 
 /** Wait this long after the last save, so a reorder or a burst of edits sends one refresh. */
 const REFRESH_DELAY_MS = 1500;
