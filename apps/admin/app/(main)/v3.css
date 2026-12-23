@@ -333,7 +333,8 @@
   cursor: pointer;
 }
 .v3 .v3-chip small { font-weight: 500; opacity: 0.7; font-variant-numeric: tabular-nums; }
-.v3 .v3-chip[aria-pressed='true'] {
+.v3 .v3-chip[aria-pressed='true'],
+.v3 .v3-chip[aria-selected='true'] {
   background: var(--text);
   color: var(--surface);
   border-color: var(--text);
@@ -441,3 +442,9 @@
   .v3 .v3-top { position: static; }
   .v3 .v3-sticky { top: 0; }
 }
+
+/* Vouchers: a thin bar under the amount showing what is left. */
+.v3 .v3-left { display: block; width: 4.5rem; height: 4px; margin: 0.35rem 0 0 auto; border-radius: 2px; background: color-mix(in oklab, var(--text) 12%, transparent); overflow: hidden; }
+.v3 .v3-left > span { display: block; height: 100%; background: var(--accent, #3d8a83); }
+/* Room under the last row so the floating button never covers it. */
+.v3 main:has(.v3-fab), .v3 .admin-main:has(.v3-fab) { padding-bottom: 7rem; }

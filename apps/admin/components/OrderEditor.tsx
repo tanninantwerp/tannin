@@ -87,7 +87,10 @@ const WHEN = new Intl.DateTimeFormat('en-GB', {
  * somebody who cooks it says otherwise. That flag is the whole point: it is the
  * difference between a list the kitchen owns and a guess that looks like one.
  */
-export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
+/** `look="v3"` (new admin): list buttons with counts, search on its own line
+ *  that stays on top, and a floating Add product. /v2 and /old are unchanged. */
+export function OrderEditor({ v2 = false, look }: { v2?: boolean; look?: 'v3' } = {}) {
+  const v3 = look === 'v3';
   const [category, setCategory] = useState<Category>('wine');
   const [items, setItems] = useState<Item[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -640,6 +643,26 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
       )}
 
       {/* The three lists. */}
+      {v3 ? (
+        <div className="v3-sticky mt-4">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search this list…"
+            aria-label={`Search the ${CATEGORY_LABEL[category].toLowerCase()} list`}
+            className="field min-h-11 w-full"
+          />
+          <div role="tablist" aria-label="Which list" className="v3-chips mt-2">
+            {TABS.map(({ key, label }) => (
+              <button key={key} role="tab" aria-selected={category === key} onClick={() => setCategory(key)} className="v3-chip">
+                {label}
+                <small>{items.filter((i) => i.category === key).length}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
       <div role="tablist" aria-label="Which list" className="mt-5 flex gap-1 rounded-2xl border border-[var(--surface-edge)] p-1">
         {TABS.map(({ key, label }) => (
           <button
@@ -657,18 +680,21 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
           </button>
         ))}
       </div>
+      )}
 
       {/* Print and mail sit above the list, and cover the whole basket rather
           than the open tab - a shopping trip is one trip, not three. */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search this list…"
-          aria-label={`Search the ${CATEGORY_LABEL[category].toLowerCase()} list`}
-          className="min-h-11 min-w-48 flex-1 rounded-full border border-[var(--surface-edge)] bg-transparent px-4 text-sm"
-        />
+        {!v3 && (
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search this list…"
+            aria-label={`Search the ${CATEGORY_LABEL[category].toLowerCase()} list`}
+            className="min-h-11 min-w-48 flex-1 rounded-full border border-[var(--surface-edge)] bg-transparent px-4 text-sm"
+          />
+        )}
         {/* Filing the order and sending it are separate acts, so an order that
             is both printed and mailed is still one order in the log. */}
         <button
@@ -700,8 +726,8 @@ export function OrderEditor({ v2 = false }: { v2?: boolean } = {}) {
         <button onClick={() => setSuppliersOpen((v) => !v)} className="btn btn-quiet min-h-11 px-4">
           Suppliers
         </button>
-        <button onClick={() => setAdding((v) => !v)} className="btn btn-primary min-h-11 px-4">
-          Add product
+        <button onClick={() => setAdding((v) => !v)} className={v3 ? 'v3-fab' : 'btn btn-primary min-h-11 px-4'}>
+          {v3 ? '+ Add product' : 'Add product'}
         </button>
       </div>
 

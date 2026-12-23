@@ -770,7 +770,6 @@ export function WineV2() {
         <span className="flex items-center gap-1.5"><StatusDot status="last" /> Last bottle</span>
         <span className="flex items-center gap-1.5"><StatusDot status="sold" /> Sold out</span>
         <span className="flex items-center gap-1.5"><StatusDot status="off" /> Off the menu</span>
-        {stock.size > 0 && <span>Number under a dot: bottles in stock</span>}
       </div>
 
       {editingSections && (() => {

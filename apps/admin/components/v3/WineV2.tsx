@@ -767,9 +767,6 @@ export function WineV2() {
             </button>
           ))}
         </div>
-        {stock.size > 0 && (
-          <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">Number under a dot: bottles in stock</p>
-        )}
       </div>
       {/* The same section row as Bar: tap a section to jump to it (Sacha, 2026-12-23). */}
       {!needle && !editingSections && (
