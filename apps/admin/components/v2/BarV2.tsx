@@ -10,6 +10,7 @@ import { BarcodeField, saveBarcode } from '@/components/BarcodeField';
 import { hasBarcode } from '@/lib/barcode';
 import { SuggestNote } from '@/components/SuggestNote';
 import { applyLabel, type LabelFields, type LabelSide } from '@/lib/labelScan';
+import { dropIndex, dropVisible, moveVisible, orderOf, renumber } from '@/lib/wineOrder';
 import { OffMenuList } from '../OffMenuList';
 import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, SectionJump, SoldOutButton, StatusDot, useSaved, WINE_COLOURS } from './ui';
 
@@ -175,31 +176,181 @@ export function BarV2() {
     }
   }
 
-  /** Swaps a pour with its neighbour within the same section. */
-  async function move(item: Row, items: Row[], direction: -1 | 1) {
-    const idx = items.findIndex((r) => r.id === item.id);
-    const other = items[idx + direction];
-    if (!other) return;
+  /**
+   * The bar list order, saved one section at a time, the same way as the wine
+   * list (Sacha, 2026-12-22: "move them like the wines, with the handle on the
+   * right"). Every move (Move up, Move down, drag) works out the section's
+   * whole new order and saves it as positions 1, 2, 3... in one call
+   * (reorder_drinks, 0074). Saves run one after the other, and once the last
+   * one is done the positions are read back, so quick taps or a second device
+   * cannot leave two drinks on the same number.
+   */
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const saving = useRef(0);
 
-    const [a, b] = [item.position, other.position];
-    // Re-sorted, not just re-valued: a position swap that doesn't also move
-    // the row in this array is invisible until the next load() re-fetches in
-    // order - which reads as "did that even work" rather than a reorder.
-    setRows((prev) => {
-      const updated = prev.map((r) =>
-        r.id === item.id ? { ...r, position: b } : r.id === other.id ? { ...r, position: a } : r,
-      );
-      return updated.sort((x, y) => x.position - y.position);
-    });
+  /** Reads every drink's position (and section) again, keeping all else as it is on screen. */
+  const refreshOrder = useCallback(async () => {
+    const { data, error: err } = await getDb().from('drinks').select('id, position, section_id');
+    if (err || !data || saving.current) return;
+    const fresh = new Map((data as { id: string; position: number; section_id: DrinkCategory }[]).map((r) => [r.id, r]));
+    setRows((prev) =>
+      prev
+        .map((r) => {
+          const f = fresh.get(r.id);
+          return f && (f.position !== r.position || f.section_id !== r.section_id) ? { ...r, position: f.position, section_id: f.section_id } : r;
+        })
+        .sort((a, b) => a.position - b.position),
+    );
+  }, []);
 
-    const [r1, r2] = await Promise.all([
-      getDb().from('drinks').update({ position: b }).eq('id', item.id),
-      getDb().from('drinks').update({ position: a }).eq('id', other.id),
-    ]);
-    if (r1.error || r2.error) {
-      setError((r1.error ?? r2.error)!.message);
-      load();
-    }
+  // Back on the page (another tab, the phone woke up): someone may have
+  // reordered from another device in the meantime.
+  useEffect(() => {
+    const onBack = () => document.visibilityState === 'visible' && void refreshOrder();
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('focus', onBack);
+    return () => {
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('focus', onBack);
+    };
+  }, [refreshOrder]);
+
+  /** All drinks of a section, off-menu ones included, in their current order. */
+  const sectionOrder = (sectionId: string) => orderOf(rowsRef.current.filter((r) => r.section_id === sectionId));
+
+  /** Shows the new order at once, then saves it after any save still running. */
+  function saveOrder(order: string[]) {
+    const current = new Map(rowsRef.current.map((r) => [r.id, r.position]));
+    const changed = renumber(order, current);
+    if (!changed.size) return;
+    setError(null);
+    setRows((prev) => prev.map((r) => (changed.has(r.id) ? { ...r, position: changed.get(r.id)! } : r)).sort((a, b) => a.position - b.position));
+
+    saving.current += 1;
+    saveQueue.current = saveQueue.current
+      .then(async () => {
+        const { error: err } = await getDb().rpc('reorder_drinks', { p_ids: order });
+        if (!err) return;
+        // Until 0074 has run there is no reorder_drinks: write the changed rows instead.
+        if (err.code !== 'PGRST202' && !/reorder_drinks/.test(err.message)) throw err;
+        for (const [id, position] of changed) {
+          const { error: e } = await getDb().from('drinks').update({ position }).eq('id', id);
+          if (e) throw e;
+        }
+      })
+      .then(
+        () => flash(),
+        (e: unknown) => setError(e && typeof e === 'object' && 'message' in e ? `The new order was not saved: ${(e as { message: string }).message}` : 'The new order was not saved.'),
+      )
+      .finally(() => {
+        saving.current -= 1;
+        if (!saving.current) void refreshOrder();
+      });
+  }
+
+  /** Move up (-1) or Move down (+1), past the nearest drink on screen in the same section. */
+  function move(row: Row, visibleIds: string[], direction: -1 | 1) {
+    const order = moveVisible(sectionOrder(row.section_id), new Set(visibleIds), row.id, direction);
+    if (order) saveOrder(order);
+  }
+
+  /**
+   * Drag to reorder, by the grip at the right of each row. Pointer events, so
+   * a finger on a phone or iPad and a mouse work the same. The row follows the
+   * finger, the others make room, and the page scrolls near the top or bottom
+   * edge. Only within the drink's own section.
+   */
+  const rowRefs = useRef(new Map<string, HTMLLIElement>());
+  const [drag, setDrag] = useState<{ id: string; ids: string[]; from: number; to: number; dy: number; height: number } | null>(null);
+  const dragRef = useRef<{
+    id: string;
+    section: string;
+    ids: string[];
+    from: number;
+    tops: number[];
+    heights: number[];
+    startY: number;
+    startScroll: number;
+    lastY: number;
+    to: number;
+    frame: number;
+  } | null>(null);
+
+  function dragUpdate() {
+    const d = dragRef.current;
+    if (!d) return;
+    const dy = d.lastY - d.startY + (window.scrollY - d.startScroll);
+    const centre = d.tops[d.from] + dy + d.heights[d.from] / 2;
+    const middles = d.tops.map((t, i) => t + d.heights[i] / 2).filter((_, i) => i !== d.from);
+    d.to = dropIndex(centre, middles);
+    setDrag({ id: d.id, ids: d.ids, from: d.from, to: d.to, dy, height: d.heights[d.from] });
+  }
+
+  function dragStart(e: React.PointerEvent<HTMLButtonElement>, row: Row, visibleIds: string[]) {
+    if (e.button !== 0 || visibleIds.length < 2) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rects = visibleIds.map((id) => rowRefs.current.get(id)?.getBoundingClientRect());
+    if (rects.some((r) => !r)) return;
+    const d = {
+      id: row.id,
+      section: row.section_id,
+      ids: visibleIds,
+      from: visibleIds.indexOf(row.id),
+      tops: rects.map((r) => r!.top + window.scrollY),
+      heights: rects.map((r) => r!.height),
+      startY: e.clientY,
+      startScroll: window.scrollY,
+      lastY: e.clientY,
+      to: visibleIds.indexOf(row.id),
+      frame: 0,
+    };
+    dragRef.current = d;
+    // Near the top or bottom edge the page scrolls, faster the closer the finger gets.
+    const tick = () => {
+      const cur = dragRef.current;
+      if (!cur) return;
+      const edge = 90;
+      const speed = cur.lastY < edge ? -(edge - cur.lastY) / 4 : cur.lastY > window.innerHeight - edge ? (cur.lastY - (window.innerHeight - edge)) / 4 : 0;
+      if (speed) {
+        window.scrollBy(0, speed);
+        dragUpdate();
+      }
+      cur.frame = requestAnimationFrame(tick);
+    };
+    d.frame = requestAnimationFrame(tick);
+    dragUpdate();
+  }
+
+  function dragMove(e: React.PointerEvent<HTMLButtonElement>) {
+    if (!dragRef.current) return;
+    dragRef.current.lastY = e.clientY;
+    dragUpdate();
+  }
+
+  function dragEnd(commit: boolean) {
+    const d = dragRef.current;
+    if (!d) return;
+    cancelAnimationFrame(d.frame);
+    dragRef.current = null;
+    setDrag(null);
+    if (!commit || d.to === d.from) return;
+    const visibleAfter = d.ids.filter((id) => id !== d.id);
+    visibleAfter.splice(d.to, 0, d.id);
+    saveOrder(dropVisible(sectionOrder(d.section), visibleAfter, d.id));
+  }
+
+  /** How far a row is pushed while another is being dragged over it. */
+  function dragShift(id: string): number {
+    if (!drag) return 0;
+    if (id === drag.id) return drag.dy;
+    const j = drag.ids.indexOf(id);
+    if (j < 0) return 0;
+    if (drag.from < drag.to && j > drag.from && j <= drag.to) return -drag.height;
+    if (drag.to < drag.from && j >= drag.to && j < drag.from) return drag.height;
+    return 0;
   }
 
   /** `top`: opened from the section heading, so the form shows right under it. */
@@ -528,6 +679,8 @@ export function BarV2() {
       {sections.map((section) => {
         const all = rows.filter((r) => r.section_id === section.id && r.on_menu !== false);
         const items = all.filter(matches);
+        /** The drinks on screen in this section, in order: what Move up, Move down and drag move past. */
+        const visibleIds = items.map((r) => r.id);
         const offMenu = rows.filter((r) => r.section_id === section.id && r.on_menu === false && matches(r));
         if (needle && items.length === 0 && offMenu.length === 0) return null;
         const target = draft.sectionId || section.id;
@@ -635,13 +788,31 @@ export function BarV2() {
             </div>
             <ul className="card mt-2 divide-y divide-[var(--surface-edge)] overflow-hidden">
               {!needle && adding === section.id && addTop && addForm}
-              {items.map((row) => {
-                const i = all.findIndex((r) => r.id === row.id);
+              {items.map((row, i) => {
                 const isOpen = open === row.id;
                 const k = `${row.id}-${row.position}`;
+                const shift = dragShift(row.id);
+                const dragging = drag?.id === row.id;
                 return (
-                  <li key={row.id} className={isOpen ? 'bg-[color-mix(in_oklab,var(--text)_3%,transparent)]' : ''}>
-                    <div className="flex items-center gap-3 px-4 py-2.5">
+                  <li
+                    key={row.id}
+                    ref={(el) => {
+                      if (el) rowRefs.current.set(row.id, el);
+                      else rowRefs.current.delete(row.id);
+                    }}
+                    style={
+                      drag && drag.ids.includes(row.id)
+                        ? {
+                            transform: shift ? `translateY(${shift}px)` : undefined,
+                            transition: dragging ? 'none' : 'transform 150ms ease',
+                            position: 'relative',
+                            zIndex: dragging ? 10 : undefined,
+                          }
+                        : undefined
+                    }
+                    className={`${isOpen || dragging ? 'bg-[color-mix(in_oklab,var(--text)_3%,transparent)]' : ''} ${dragging ? 'bg-[var(--surface)] shadow-lg ring-1 ring-[var(--surface-edge)]' : ''}`}
+                  >
+                    <div className="flex items-center gap-3 py-2.5 pl-4">
                       <button
                         type="button"
                         onClick={() => setOpen(isOpen ? null : row.id)}
@@ -660,6 +831,27 @@ export function BarV2() {
                         name={row.name}
                         onToggle={() => optimistic(row.id, { sold_out: !row.sold_out }, () => setDrinkSoldOut(getDb(), row.id, !row.sold_out))}
                       />
+                      <button
+                        type="button"
+                        aria-label={`Drag ${row.name} to reorder ${section.title}`}
+                        title="Drag to reorder"
+                        disabled={visibleIds.length < 2}
+                        onPointerDown={(e) => dragStart(e, row, visibleIds)}
+                        onPointerMove={dragMove}
+                        onPointerUp={() => dragEnd(true)}
+                        onPointerCancel={() => dragEnd(false)}
+                        onLostPointerCapture={() => dragEnd(true)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            move(row, visibleIds, e.key === 'ArrowUp' ? -1 : 1);
+                          }
+                        }}
+                        style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}
+                        className={`-ml-2 flex min-h-12 w-12 shrink-0 select-none items-center justify-center self-stretch text-[1.35rem] leading-none text-[var(--text-muted)] disabled:opacity-30 ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                      >
+                        <span aria-hidden="true">⠿</span>
+                      </button>
                     </div>
 
                     {isOpen && (
@@ -762,8 +954,8 @@ export function BarV2() {
                           alsoOn={(code) => alsoOn(code, row.id)}
                         />
                         <div className="flex flex-wrap gap-2">
-                          <button onClick={() => move(row, all, -1)} disabled={i === 0} className="btn btn-quiet min-h-11 px-4">↑ Move up</button>
-                          <button onClick={() => move(row, all, 1)} disabled={i === all.length - 1} className="btn btn-quiet min-h-11 px-4">↓ Move down</button>
+                          <button onClick={() => move(row, visibleIds, -1)} disabled={i === 0} className="btn btn-quiet min-h-11 px-4">↑ Move up</button>
+                          <button onClick={() => move(row, visibleIds, 1)} disabled={i === items.length - 1} className="btn btn-quiet min-h-11 px-4">↓ Move down</button>
                           <button
                             onClick={() => {
                               setOpen(null);
