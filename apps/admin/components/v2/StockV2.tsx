@@ -119,7 +119,7 @@ export function StockV2() {
         </p>
       )}
 
-      <Link href="/stock/scan" onClick={unlockBeep} className="btn btn-primary mt-5 flex min-h-14 w-full items-center justify-center gap-2 text-[length:var(--fs-emphasis)] font-semibold sm:w-auto sm:px-6">
+      <Link href="/v2/stock/scan" onClick={unlockBeep} className="btn btn-primary mt-5 flex min-h-14 w-full items-center justify-center gap-2 text-[length:var(--fs-emphasis)] font-semibold sm:w-auto sm:px-6">
         <CameraIcon /> Scan bottles
       </Link>
 
