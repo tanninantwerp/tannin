@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { applyTheme, effectiveTheme, NEXT_MODE, readStoredMode, storeMode, type ThemeMode } from '@/lib/theme';
+import { applyTheme, DEFAULT_MODE, effectiveTheme, NEXT_MODE, readStoredMode, storeMode, type ThemeMode } from '@/lib/theme';
 
 const SYMBOL: Record<ThemeMode, string> = {
   auto: '◐',
@@ -26,7 +26,7 @@ const LABEL: Record<ThemeMode, string> = {
  * visibility listener catches the case a throttled background tab misses.
  */
 export function ThemeToggle() {
-  const [mode, setMode] = useState<ThemeMode>('auto');
+  const [mode, setMode] = useState<ThemeMode>(DEFAULT_MODE);
 
   useEffect(() => {
     setMode(readStoredMode());
