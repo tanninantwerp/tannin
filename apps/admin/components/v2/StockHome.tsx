@@ -58,12 +58,12 @@ export function StockHome({ manage = false }: { manage?: boolean }) {
           <span className="tile-icon" aria-hidden="true">🍾</span>
           <span>Sell bottles</span>
         </button>
-        <Link href="/stock" className="tile tile-main">
+        <Link href="/v2/stock" className="tile tile-main">
           <span className="tile-icon" aria-hidden="true">📋</span>
           <span>Stock</span>
         </Link>
       </div>
-      <Link href="/lightspeed" className="tile tile-small mt-3 w-full gap-3">
+      <Link href="/v2/lightspeed" className="tile tile-small mt-3 w-full gap-3">
         <span aria-hidden="true">🧾</span>
         <span className="flex-1">Lightspeed</span>
         <span className="text-[length:var(--fs-label)] font-normal text-[var(--text-muted)]">Menu file, price check, sales import</span>
