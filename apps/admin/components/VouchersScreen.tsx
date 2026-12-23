@@ -103,7 +103,10 @@ const shortDate = (iso: string) =>
  * checks the balance under a lock, so this screen never does the arithmetic
  * that matters - it only shows the answer.
  */
-export function VouchersScreen({ initialCode }: { initialCode: string }) {
+/** `look="v3"` gives the new admin's filter buttons with counts, the floating
+ *  Sell button and a bar for what is left; /v2 and /old keep the plain look. */
+export function VouchersScreen({ initialCode, look }: { initialCode: string; look?: 'v3' }) {
+  const v3 = look === 'v3';
   const [rows, setRows] = useState<Voucher[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -295,6 +298,15 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
     () => (rows ?? []).filter((v) => filter === 'all' || stateOf(v, today) === filter),
     [rows, filter, today],
   );
+
+  const counts = useMemo(() => {
+    const c: Record<Filter, number> = { open: 0, used: 0, expired: 0, void: 0, all: 0 };
+    for (const v of rows ?? []) {
+      c[stateOf(v, today)] += 1;
+      c.all += 1;
+    }
+    return c;
+  }, [rows, today]);
 
   // What is still owed in drinks: the number the accountant asks for.
   const outstanding = useMemo(
@@ -502,8 +514,8 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
             </div>
           </div>
         ) : (
-          <button type="button" onClick={() => setSelling(true)} className="btn btn-quiet min-h-11">
-            Sell a voucher at the bar
+          <button type="button" onClick={() => setSelling(true)} className={v3 ? 'v3-fab' : 'btn btn-quiet min-h-11'}>
+            {v3 ? '+ Sell a voucher' : 'Sell a voucher at the bar'}
           </button>
         )}
       </div>
@@ -513,16 +525,17 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
       <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">
         Still to be spent on open vouchers: <span className="font-semibold text-[var(--text)]">{euro(outstanding)}</span>
       </p>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className={v3 ? 'v3-chips mt-3' : 'mt-3 flex flex-wrap gap-2'}>
         {FILTERS.map((f) => (
           <button
             key={f.key}
             type="button"
             aria-pressed={filter === f.key}
             onClick={() => setFilter(f.key)}
-            className={`btn min-h-9 px-3 ${filter === f.key ? 'btn-primary' : 'btn-quiet'}`}
+            className={v3 ? 'v3-chip' : `btn min-h-9 px-3 ${filter === f.key ? 'btn-primary' : 'btn-quiet'}`}
           >
             {f.label}
+            {v3 && rows && <small>{counts[f.key]}</small>}
           </button>
         ))}
       </div>
@@ -572,6 +585,11 @@ export function VouchersScreen({ initialCode }: { initialCode: string }) {
                 <p className="text-right text-[0.9rem] tabular-nums">
                   {euro(v.balance_cents)}
                   <span className="block text-[length:var(--fs-label)] text-[var(--text-muted)]">of {euro(v.amount_cents)}</span>
+                  {v3 && v.amount_cents > 0 && (
+                    <span className="v3-left" aria-hidden>
+                      <span style={{ width: `${Math.round((100 * Math.max(0, v.balance_cents)) / v.amount_cents)}%` }} />
+                    </span>
+                  )}
                 </p>
               </button>
               {/* Refund lives inside the opened voucher only (2026-12-18 audit):

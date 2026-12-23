@@ -4,7 +4,7 @@ import { OrderEditor } from '@/components/OrderEditor';
 export default function Page() {
   return (
     <V2Gate needs={['menu', 'drinks']}>
-      <OrderEditor v2 />
+      <OrderEditor v2 look="v3" />
     </V2Gate>
   );
 }
