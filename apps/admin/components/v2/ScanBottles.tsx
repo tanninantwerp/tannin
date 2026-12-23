@@ -245,7 +245,7 @@ export function ScanBottles() {
           ))}
         </ul>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link href="/stock" className="btn btn-primary min-h-12 px-5">
+          <Link href="/v2/stock" className="btn btn-primary min-h-12 px-5">
             Back to Stock
           </Link>
           <button type="button" onClick={() => setView('scan')} className="btn btn-quiet min-h-12 px-5">
@@ -420,7 +420,7 @@ export function ScanBottles() {
               Throw away
             </button>
           ) : (
-            <Link href="/stock" className="btn btn-quiet min-h-12 px-4">
+            <Link href="/v2/stock" className="btn btn-quiet min-h-12 px-4">
               Back
             </Link>
           )}

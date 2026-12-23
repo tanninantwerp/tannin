@@ -773,7 +773,7 @@ export function BarV2() {
             <div className="flex items-end justify-between gap-3">
               <h2 className="block-title">{section.title}</h2>
               {!needle && section.is_wine ? (
-                <Link href="/wine" className="btn btn-quiet min-h-11 shrink-0 px-3" title={FROM_WINE_LIST}>
+                <Link href="/v2/wine" className="btn btn-quiet min-h-11 shrink-0 px-3" title={FROM_WINE_LIST}>
                   + Add from the wine list
                 </Link>
               ) : !needle && (
@@ -979,7 +979,7 @@ export function BarV2() {
 
               {!needle && (section.is_wine ? (
                 <li className="p-3">
-                  <Link href="/wine" className="btn btn-quiet min-h-11 w-full" title={FROM_WINE_LIST}>
+                  <Link href="/v2/wine" className="btn btn-quiet min-h-11 w-full" title={FROM_WINE_LIST}>
                     + Add from the wine list
                   </Link>
                 </li>
