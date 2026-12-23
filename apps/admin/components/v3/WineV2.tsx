@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { createDrink } from '@tannin/supabase';
 import { DEFAULT_WINE_SECTIONS, LAST_BOTTLES_SECTION, VINTAGE_HINT, cleanVintage, suggestWineSection, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
+import { useHoldToDrag } from '@/lib/holdToDrag';
 import { ScanLabel } from '@/components/ScanLabel';
 import { BarcodeField, saveBarcode } from '@/components/BarcodeField';
 import { glassKey } from '@/lib/glassName';
@@ -12,7 +13,7 @@ import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
 import { dropIndex, dropVisible, moveVisible, orderOf, renumber } from '@/lib/wineOrder';
 import { LOW_STOCK, REASON_LABEL, stockError, useInventoryUser, when, type Movement } from '@/lib/stock';
-import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
+import { SectionJump, euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
 
@@ -139,7 +140,7 @@ export function WineV2() {
     const st = new URLSearchParams(window.location.search).get('status');
     if (st === 'last' || st === 'sold' || st === 'off' || st === 'all') setListFilter(st);
   }, []);
-  const [sectionFilter, setSectionFilter] = useState<string>('all');
+  const [sectionFilter] = useState<string>('all');
   const [sections, setSections] = useState<Section[]>([]);
   const [editingSections, setEditingSections] = useState(false);
   const [newSection, setNewSection] = useState('');
@@ -457,6 +458,9 @@ export function WineV2() {
     frame: number;
   } | null>(null);
 
+  const isDragging = useCallback(() => dragRef.current !== null, []);
+  const hold = useHoldToDrag(isDragging);
+
   function dragUpdate() {
     const d = dragRef.current;
     if (!d) return;
@@ -763,17 +767,18 @@ export function WineV2() {
             </button>
           ))}
         </div>
-        <div className="v3-jump mt-1" role="group" aria-label="Section">
-          {[{ id: 'all', title: 'All sections' }, ...sections].map((x) => (
-            <button key={x.id} aria-pressed={sectionFilter === x.id} onClick={() => setSectionFilter(x.id)}>
-              {x.title}
-            </button>
-          ))}
-        </div>
         {stock.size > 0 && (
           <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">Number under a dot: bottles in stock</p>
         )}
       </div>
+      {/* The same section row as Bar: tap a section to jump to it (Sacha, 2026-12-23). */}
+      {!needle && !editingSections && (
+        <SectionJump
+          sections={sections
+            .filter((x) => shown.some((w) => ownSection(w) === x.id))
+            .map((x) => ({ id: x.id, title: x.title }))}
+        />
+      )}
       <button onClick={() => openAdd()} className="v3-fab">
         + Add a wine
       </button>
@@ -974,7 +979,9 @@ export function WineV2() {
               return (
                 <Fragment key={wine.id}>
                   {sectionStarts && (
-                    <li className="flex items-center justify-between gap-3 bg-[color-mix(in_oklab,var(--text)_4%,transparent)] py-2 pl-4 pr-2">
+                    <li
+                      id={`sec-${ownSection(wine)}`}
+                      className="flex scroll-mt-56 items-center justify-between gap-3 bg-[color-mix(in_oklab,var(--text)_4%,transparent)] py-2 pl-4 pr-2">
                       <span className="block-title">{sectionTitle(ownSection(wine))}</span>
                       <button
                         type="button"
@@ -1041,12 +1048,18 @@ export function WineV2() {
                     <button
                       type="button"
                       aria-label={`Drag ${wine.producer} - ${wine.name} to reorder ${sectionTitle(ownSection(wine))}`}
-                      title="Drag to reorder"
+                      title="Press and hold, then drag to reorder"
                       disabled={group.length < 2}
-                      onPointerDown={(e) => dragStart(e, wine, group)}
-                      onPointerMove={dragMove}
-                      onPointerUp={() => dragEnd(true)}
-                      onPointerCancel={() => dragEnd(false)}
+                      onPointerDown={(e) => hold.down(e, (ev) => dragStart(ev, wine, group))}
+                      onPointerMove={(e) => hold.move(e) || dragMove(e)}
+                      onPointerUp={() => {
+                        hold.cancel();
+                        dragEnd(true);
+                      }}
+                      onPointerCancel={() => {
+                        hold.cancel();
+                        dragEnd(false);
+                      }}
                       onLostPointerCapture={() => dragEnd(true)}
                       onKeyDown={(e) => {
                         if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -1054,7 +1067,7 @@ export function WineV2() {
                           move(wine, e.key === 'ArrowUp' ? -1 : 1, new Set(group));
                         }
                       }}
-                      style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}
+                      style={{ touchAction: 'pan-y', WebkitTouchCallout: 'none' }}
                       className={`flex w-12 shrink-0 select-none items-center justify-center text-[1.35rem] leading-none text-[var(--text-muted)] disabled:opacity-30 ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
                     >
                       <span aria-hidden="true">⠿</span>

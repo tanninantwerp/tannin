@@ -48,7 +48,7 @@ const MAIN_TILES: Tile[] = [
 ];
 
 const MENU_TILES: Tile[] = [
-  { href: '/print', label: 'Print menus', icon: '🖨', needs: ['menu', 'drinks'] },
+  { href: '/print', label: 'Print', icon: '🖨', needs: ['menu', 'drinks'] },
   { href: '/order', label: 'Order', icon: '📦', needs: ['menu', 'drinks'] },
   { href: '/taste', label: 'Taste', icon: '👃', needs: ['taste'] },
 ];
@@ -405,7 +405,6 @@ export function V2Gate({
           <Dashboard
             tiles={MAIN_TILES.filter((t) => allowed(t, ready))}
             small={MENU_TILES.filter((t) => allowed(t, ready))}
-            canHours={ready.permissions.includes('tables')}
           />
           <StockHome manage={ready.stock} />
           {ready.logs && <VisitorsCard />}

@@ -28,11 +28,17 @@ function isThemeMode(value: string | null): value is ThemeMode {
   return value === 'auto' || value === 'light' || value === 'dark';
 }
 
-/** Defaults to automatic - nobody has to find a setting for this to work. */
+/**
+ * Everyone starts on Night (Sacha, 2026-12-23; was Auto); Day, Night and Auto
+ * stay in the switch and a choice is kept on the device. Keep in sync with
+ * THEME_SCRIPT in app/layout.tsx.
+ */
+export const DEFAULT_MODE: ThemeMode = 'dark';
+
 export function readStoredMode(): ThemeMode {
-  if (typeof window === 'undefined') return 'auto';
+  if (typeof window === 'undefined') return DEFAULT_MODE;
   const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-  return isThemeMode(stored) ? stored : 'auto';
+  return isThemeMode(stored) ? stored : DEFAULT_MODE;
 }
 
 export function storeMode(mode: ThemeMode): void {

@@ -33,3 +33,10 @@ describe('NEXT_MODE', () => {
     expect(NEXT_MODE.dark).toBe('auto');
   });
 });
+
+describe('default', () => {
+  it('starts everyone on Night', async () => {
+    const { DEFAULT_MODE } = await import('./theme');
+    expect(DEFAULT_MODE).toBe('dark');
+  });
+});

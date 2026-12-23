@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createDrink, deleteDrink, setDrinkSoldOut, setOnMenu, updateDrink, type DrinkWine } from '@tannin/supabase';
 import { VINTAGE_HINT, cleanVintage, sectionSlug, type DrinkCategory } from '@tannin/core';
 import { getDb } from '@/lib/supabase';
+import { useHoldToDrag } from '@/lib/holdToDrag';
 import { ScanLabel } from '@/components/ScanLabel';
 import { BarcodeField, saveBarcode } from '@/components/BarcodeField';
 import { hasBarcode } from '@/lib/barcode';
@@ -278,6 +279,9 @@ export function BarV2() {
     to: number;
     frame: number;
   } | null>(null);
+
+  const isDragging = useCallback(() => dragRef.current !== null, []);
+  const hold = useHoldToDrag(isDragging);
 
   function dragUpdate() {
     const d = dragRef.current;
@@ -846,12 +850,18 @@ export function BarV2() {
                       <button
                         type="button"
                         aria-label={`Drag ${row.name} to reorder ${section.title}`}
-                        title="Drag to reorder"
+                        title="Press and hold, then drag to reorder"
                         disabled={visibleIds.length < 2}
-                        onPointerDown={(e) => dragStart(e, row, visibleIds)}
-                        onPointerMove={dragMove}
-                        onPointerUp={() => dragEnd(true)}
-                        onPointerCancel={() => dragEnd(false)}
+                        onPointerDown={(e) => hold.down(e, (ev) => dragStart(ev, row, visibleIds))}
+                        onPointerMove={(e) => hold.move(e) || dragMove(e)}
+                        onPointerUp={() => {
+                        hold.cancel();
+                        dragEnd(true);
+                      }}
+                        onPointerCancel={() => {
+                        hold.cancel();
+                        dragEnd(false);
+                      }}
                         onLostPointerCapture={() => dragEnd(true)}
                         onKeyDown={(e) => {
                           if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -859,7 +869,7 @@ export function BarV2() {
                             move(row, visibleIds, e.key === 'ArrowUp' ? -1 : 1);
                           }
                         }}
-                        style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}
+                        style={{ touchAction: 'pan-y', WebkitTouchCallout: 'none' }}
                         className={`-ml-2 flex min-h-12 w-12 shrink-0 select-none items-center justify-center self-stretch text-[1.35rem] leading-none text-[var(--text-muted)] disabled:opacity-30 ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
                       >
                         <span aria-hidden="true">⠿</span>

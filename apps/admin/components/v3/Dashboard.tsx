@@ -2,16 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { LAST_CALL_KITCHEN } from '@tannin/core';
-import { fetchAllEvents, fetchHoursExceptions, fetchServiceWindowRows } from '@tannin/supabase';
-import type { HoursException, ServiceWindowRow } from '@tannin/supabase';
 import { getDb } from '@/lib/supabase';
-import { BAND_END, BAND_START, bandMinutes, comingUp, todayBand } from '@/lib/today';
 import { fetchNewVoucherCount } from '@/lib/vouchersSeen';
 
 /**
- * The new home (Sacha, 2026-12-23): today's hours as one band, the screens
- * with live counts, then what needs a look. Each part loads on its own and
+ * The new home (Sacha, 2026-12-23): the date, the screens with live counts,
+ * then what needs a look. The hours band and closure pills were taken out the
+ * same day (Sacha: not necessary). Each part loads on its own and
  * stays quiet when it can't (a login without that permission reads nothing).
  */
 
@@ -85,42 +82,18 @@ async function loadCounts(): Promise<Counts> {
 
 const euro0 = (cents: number) => `€${Math.round(cents / 100).toLocaleString('nl-BE')}`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const pct = (m: number) => `${(100 * (Math.min(Math.max(m, BAND_START), BAND_END) - BAND_START)) / (BAND_END - BAND_START)}%`;
 
-export function Dashboard({ tiles, small, canHours }: { tiles: DashTile[]; small: DashTile[]; canHours: boolean }) {
+export function Dashboard({ tiles, small }: { tiles: DashTile[]; small: DashTile[] }) {
   const now = useNow();
-  const [windows, setWindows] = useState<ServiceWindowRow[] | null>(null);
-  const [exceptions, setExceptions] = useState<HoursException[]>([]);
-  const [event, setEvent] = useState<{ title: string; when: string } | null>(null);
   const [counts, setCounts] = useState<Counts>({});
 
   useEffect(() => {
-    const db = getDb();
-    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Brussels' });
-    fetchServiceWindowRows(db).then(setWindows, () => setWindows([]));
-    fetchHoursExceptions(db, today).then(setExceptions, () => undefined);
-    fetchAllEvents(db).then(
-      (all) => {
-        const next = all
-          .filter((e) => e.published !== false && e.startsOn && (e.endsOn ?? e.startsOn) >= today)
-          .sort((a, b) => (a.startsOn ?? '').localeCompare(b.startsOn ?? ''))[0];
-        if (next?.startsOn) {
-          const when = new Date(`${next.startsOn}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-          setEvent({ title: next.title, when });
-        }
-      },
-      () => undefined,
-    );
     const refresh = () => void loadCounts().then(setCounts, () => undefined);
     refresh();
     const onVisible = () => document.visibilityState === 'visible' && refresh();
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
-
-  const band = windows ? todayBand(windows, exceptions, LAST_CALL_KITCHEN, now) : null;
-  const ahead = band ? comingUp(exceptions, band.date) : [];
-  const clock = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
 
   const meter = (parts: [number, string][]) => {
     const total = parts.reduce((s, [n]) => s + n, 0);
@@ -164,68 +137,7 @@ export function Dashboard({ tiles, small, canHours }: { tiles: DashTile[]; small
   return (
     <>
       <section className="dash-day" aria-label="Today">
-        <h1 className="dash-date">{band?.title ?? now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Brussels' })}</h1>
-        {band && (
-          <p className="dash-state">
-            <span className={`dash-dot ${band.open ? 'is-open' : ''}`} aria-hidden="true" />
-            {band.line}
-          </p>
-        )}
-        {band && (
-          <div className="dash-band" role="img" aria-label={band.closed ? 'Closed today' : `Open ${band.opens} to ${band.closes}`}>
-            <div className="dash-track">
-              {!band.closed && band.opens && band.closes && (
-                <>
-                  <span
-                    className="dash-seg is-kitchen"
-                    style={{ left: pct(bandMinutes(band.opens)), right: `calc(100% - ${pct(bandMinutes(band.kitchenUntil ?? band.opens))})` }}
-                  >
-                    {band.kitchenUntil && `Kitchen ${band.opens}`}
-                  </span>
-                  <span
-                    className="dash-seg is-after"
-                    style={{ left: pct(bandMinutes(band.kitchenUntil ?? band.opens)), right: `calc(100% - ${pct(bandMinutes(band.closes))})` }}
-                  >
-                    Afterhours {band.kitchenUntil ?? band.opens}
-                  </span>
-                </>
-              )}
-              {band.closed && <span className="dash-closed">Closed{band.note ? `: ${band.note}` : ''}</span>}
-            </div>
-            {band.now >= BAND_START && band.now <= BAND_END && (
-              <span className="dash-now" style={{ left: pct(band.now) }}>
-                <b>{clock}</b>
-              </span>
-            )}
-            <div className="dash-hours" aria-hidden="true">
-              <span>14:00</span>
-              <span>17:00</span>
-              <span>20:00</span>
-              <span>23:00</span>
-              <span>02:00</span>
-            </div>
-          </div>
-        )}
-        {(ahead.length > 0 || event) && (
-          <div className="dash-ahead">
-            {ahead.slice(0, 3).map((a) =>
-              canHours ? (
-                <Link key={a.date} href="/hours" className={`dash-pill ${a.closed ? 'is-warn' : ''}`}>
-                  {a.text}
-                </Link>
-              ) : (
-                <span key={a.date} className={`dash-pill ${a.closed ? 'is-warn' : ''}`}>
-                  {a.text}
-                </span>
-              ),
-            )}
-            {event && (
-              <span className="dash-pill">
-                <b>{event.title}</b>, {event.when}
-              </span>
-            )}
-          </div>
-        )}
+        <h1 className="dash-date">{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Brussels' })}</h1>
       </section>
 
       <div className="dash-cols">
