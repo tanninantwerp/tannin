@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { applyTheme, effectiveTheme, readStoredMode, storeMode, type ThemeMode } from '@/lib/theme';
+import { applyTheme, DEFAULT_MODE, effectiveTheme, readStoredMode, storeMode, type ThemeMode } from '@/lib/theme';
 
 const OPTIONS: { mode: ThemeMode; label: string; title: string }[] = [
   { mode: 'light', label: '☀ Day', title: 'Light screen' },
@@ -15,7 +15,7 @@ const OPTIONS: { mode: ThemeMode; label: string; title: string }[] = [
  * choice made on one carries to the other.
  */
 export function ThemeSwitch() {
-  const [mode, setMode] = useState<ThemeMode>('auto');
+  const [mode, setMode] = useState<ThemeMode>(DEFAULT_MODE);
 
   useEffect(() => {
     setMode(readStoredMode());

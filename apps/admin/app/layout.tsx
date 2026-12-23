@@ -19,7 +19,7 @@ const THEME_SCRIPT = `
 (function () {
   try {
     var stored = localStorage.getItem('tannin-admin-theme');
-    var mode = stored === 'light' || stored === 'dark' || stored === 'auto' ? stored : 'auto';
+    var mode = stored === 'light' || stored === 'dark' || stored === 'auto' ? stored : 'dark';
     var theme = mode;
     if (mode === 'auto') {
       var hour = new Date().getHours();
