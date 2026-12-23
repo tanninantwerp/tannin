@@ -5,7 +5,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const { code } = await searchParams;
   return (
     <V2Gate needs={['vouchers']}>
-      <VouchersScreen initialCode={code ?? ''} />
+      <VouchersScreen initialCode={code ?? ''} look="v3" />
     </V2Gate>
   );
 }
