@@ -12,6 +12,7 @@ import { ThemeSwitch } from './ThemeSwitch';
 import { StockHome } from './StockHome';
 import { VisitorsCard } from './VisitorsCard';
 import { NewVouchersBadge } from './NewVouchersBadge';
+import { LookSwitch } from '@/components/LookSwitch';
 
 /** The last username signed in on this device (never the PIN). */
 const LAST_USER_KEY = 'tannin-admin-last-user';
@@ -38,16 +39,16 @@ export interface Tile {
  * tile you cannot use is not shown.
  */
 const MAIN_TILES: Tile[] = [
-  { href: '/wine', label: 'Wine', icon: '🍷', needs: ['drinks', 'sold_out'] },
-  { href: '/bar', label: 'Bar', icon: '🥂', needs: ['drinks', 'sold_out'] },
-  { href: '/food', label: 'Food', icon: '🍽', needs: ['menu', 'sold_out'] },
-  { href: '/vouchers', label: 'Vouchers', icon: '🎁', needs: ['vouchers'] },
-  { href: '/taste', label: 'Taste', icon: '👃', needs: ['taste'] },
+  { href: '/v2/wine', label: 'Wine', icon: '🍷', needs: ['drinks', 'sold_out'] },
+  { href: '/v2/bar', label: 'Bar', icon: '🥂', needs: ['drinks', 'sold_out'] },
+  { href: '/v2/food', label: 'Food', icon: '🍽', needs: ['menu', 'sold_out'] },
+  { href: '/v2/vouchers', label: 'Vouchers', icon: '🎁', needs: ['vouchers'] },
+  { href: '/v2/taste', label: 'Taste', icon: '👃', needs: ['taste'] },
 ];
 
 const MENU_TILES: Tile[] = [
-  { href: '/print', label: 'Print menus', icon: '🖨', needs: ['menu', 'drinks'] },
-  { href: '/order', label: 'Order', icon: '📦', needs: ['menu', 'drinks'] },
+  { href: '/v2/print', label: 'Print menus', icon: '🖨', needs: ['menu', 'drinks'] },
+  { href: '/v2/order', label: 'Order', icon: '📦', needs: ['menu', 'drinks'] },
 ];
 
 /** Behind the Settings button (/v2/settings). */
@@ -55,19 +56,19 @@ export const SETTINGS_GROUPS: { title: string; tiles: Tile[] }[] = [
   {
     title: 'Website',
     tiles: [
-      { href: '/events', label: 'Events', icon: '📅', needs: ['marketing'] },
-      { href: '/social', label: 'Social', icon: '📣', needs: ['marketing'] },
-      { href: '/texts', label: 'Texts', icon: '✏️', needs: ['marketing'] },
-      { href: '/pages', label: 'Pages', icon: '📄', needs: ['marketing'] },
-      { href: '/hours', label: 'Opening hours', icon: '🕒', needs: ['tables'] },
+      { href: '/v2/events', label: 'Events', icon: '📅', needs: ['marketing'] },
+      { href: '/v2/social', label: 'Social', icon: '📣', needs: ['marketing'] },
+      { href: '/v2/texts', label: 'Texts', icon: '✏️', needs: ['marketing'] },
+      { href: '/v2/pages', label: 'Pages', icon: '📄', needs: ['marketing'] },
+      { href: '/v2/hours', label: 'Opening hours', icon: '🕒', needs: ['tables'] },
     ],
   },
   {
     title: 'You and the team',
     tiles: [
-      { href: '/people', label: 'People', icon: '👥', needs: ['people'] },
-      { href: '/logs', label: 'Logs', icon: '🧾', needs: 'logs' },
-      { href: '/account', label: 'My PIN', icon: '🔑', needs: 'everyone' },
+      { href: '/v2/people', label: 'People', icon: '👥', needs: ['people'] },
+      { href: '/v2/logs', label: 'Logs', icon: '🧾', needs: 'logs' },
+      { href: '/v2/account', label: 'My PIN', icon: '🔑', needs: 'everyone' },
     ],
   },
 ];
@@ -166,7 +167,7 @@ export function V2Gate({
       /* private mode */
     }
     await getDb().auth.signOut();
-    window.location.href = '/';
+    window.location.href = '/v2';
   }
   const signOutRef = useRef(signOut);
   signOutRef.current = signOut;
@@ -180,7 +181,7 @@ export function V2Gate({
   // Print pages and the original screens send "Back" to whichever hub you came from.
   useEffect(() => {
     try {
-      sessionStorage.setItem(HUB_KEY, '/');
+      sessionStorage.setItem(HUB_KEY, '/v2');
     } catch {
       /* private mode */
     }
@@ -370,15 +371,16 @@ export function V2Gate({
     <>
       <header className="border-b border-[var(--surface-edge)] bg-[var(--surface)] px-3 py-2 sm:sticky sm:top-0 sm:z-20">
         <div className="mx-auto flex max-w-[56rem] flex-wrap items-center justify-between gap-2">
-          <Link href="/" className="whitespace-nowrap text-[1.1rem] font-bold tracking-[0.02em]">
+          <Link href="/v2" className="whitespace-nowrap text-[1.1rem] font-bold tracking-[0.02em]">
             Ta-nnin
           </Link>
+          <LookSwitch />
           <div className="order-last flex w-full justify-center sm:order-none sm:w-auto sm:flex-1 sm:justify-end">
             <ThemeSwitch />
           </div>
           <div className="flex items-center gap-2">
             <Link
-              href="/account"
+              href="/v2/account"
               title="Change my PIN"
               className="hidden truncate text-[length:var(--fs-label)] text-[var(--text-muted)] underline-offset-2 hover:underline md:inline"
             >
@@ -394,7 +396,7 @@ export function V2Gate({
       {variant === 'hub' ? (
         <main className="mx-auto max-w-[56rem] px-4 pb-12 pt-5">
           {(['sold_out', 'menu', 'drinks'] as Permission[]).some((p) => ready.permissions.includes(p)) && (
-            <form action="/find" className="flex gap-2">
+            <form action="/v2/find" className="flex gap-2">
               <input
                 type="search"
                 name="q"
@@ -410,7 +412,7 @@ export function V2Gate({
           <TileRow tiles={MAIN_TILES.filter((t) => allowed(t, ready))} big />
           <TileRow tiles={MENU_TILES.filter((t) => allowed(t, ready))} />
           <StockHome manage={ready.stock} />
-          <Link href="/settings" className="tile tile-small mt-3 w-full gap-3">
+          <Link href="/v2/settings" className="tile tile-small mt-3 w-full gap-3">
             <span aria-hidden="true">⚙️</span>
             <span className="flex-1">Settings</span>
             <span className="text-[length:var(--fs-label)] font-normal text-[var(--text-muted)]">Website, people, my PIN</span>
@@ -420,7 +422,7 @@ export function V2Gate({
       ) : variant === 'settings' ? (
         <>
           <div className="mx-auto max-w-[56rem] px-3 pt-3">
-            <Link href="/" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
+            <Link href="/v2" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
               ← Home
             </Link>
           </div>
@@ -441,7 +443,7 @@ export function V2Gate({
       ) : (
         <>
           <div className="mx-auto max-w-[56rem] px-3 pt-3">
-            <Link href="/" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
+            <Link href="/v2" className="btn btn-quiet inline-flex min-h-11 items-center px-4">
               ← Home
             </Link>
           </div>
@@ -456,7 +458,7 @@ export function V2Gate({
           )}
         </>
       )}
-      <TabBar tiles={MAIN_TILES.filter((t) => allowed(t, ready) && t.href !== '/taste')} />
+      <TabBar tiles={MAIN_TILES.filter((t) => allowed(t, ready) && t.href !== '/v2/taste')} />
     </>
   );
 }
@@ -469,9 +471,9 @@ export function V2Gate({
  */
 function TabBar({ tiles }: { tiles: Tile[] }) {
   const path = usePathname() || '/';
-  const items = [{ href: '/', label: 'Home', icon: '🏠' }, ...tiles.map((t) => ({ href: t.href, label: t.label, icon: t.icon }))];
+  const items = [{ href: '/v2', label: 'Home', icon: '🏠' }, ...tiles.map((t) => ({ href: t.href, label: t.label, icon: t.icon }))];
   if (items.length < 2) return null;
-  const isHere = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
+  const isHere = (href: string) => (href === '/v2' ? path === '/v2' : path === href || path.startsWith(`${href}/`));
   // The tab of the screen you are on is left out (Sacha, 2026-12-18): it only
   // takes room, and the page title already says where you are. On phones the
   // row keeps a little room at each side so Vouchers doesn't touch the edge.
@@ -520,7 +522,7 @@ function TileRow({ tiles, big = false }: { tiles: Tile[]; big?: boolean }) {
             {t.icon}
           </span>
           <span>{t.label}</span>
-          {t.href === '/vouchers' && <NewVouchersBadge />}
+          {t.href === '/v2/vouchers' && <NewVouchersBadge />}
         </Link>
       ))}
     </nav>

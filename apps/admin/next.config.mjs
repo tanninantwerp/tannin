@@ -6,8 +6,6 @@ const nextConfig = {
   // Old bookmarks still land somewhere sensible.
   async redirects() {
     return [
-      { source: '/v2', destination: '/', permanent: false },
-      { source: '/v2/:path*', destination: '/:path*', permanent: false },
       { source: '/menu', destination: '/food', permanent: false },
       { source: '/staff', destination: '/people', permanent: false },
       { source: '/closures', destination: '/hours', permanent: false },

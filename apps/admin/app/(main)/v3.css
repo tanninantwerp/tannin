@@ -1,0 +1,437 @@
+/*
+ * The new admin (2026-12-23), on top of v2.css. Scoped under `.v3`, which only
+ * the (main) layout sets, so /v2 and /old do not change.
+ */
+.v3 {
+  --st-band: color-mix(in oklab, var(--text) 9%, transparent);
+  --kitchen: #2f5d59;
+  --after: #5a1a28;
+}
+:root[data-theme='light'] .v3 {
+  --kitchen: #a8c6c2;
+  --after: #d9a5ae;
+}
+
+/* Top bar */
+.v3 .v3-top {
+  border-bottom: 1px solid var(--surface-edge);
+  background: color-mix(in oklab, var(--surface) 90%, transparent);
+  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0;
+  z-index: 25;
+}
+.v3 .v3-top-in {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.v3 .v3-logo {
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-size: 0.95rem;
+}
+.v3 .v3-me {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--color-green);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+@media (max-width: 639px) {
+  .v3 .v3-top-in > .theme-switch,
+  .v3 .v3-top-in > :nth-child(4) {
+    order: 9;
+  }
+}
+
+/* Home */
+.v3 .v3-home {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 3rem;
+}
+.v3 .v3-find {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-edge);
+  border-radius: 12px;
+  padding: 0 0.9rem;
+  color: var(--text-muted);
+}
+.v3 .v3-find input {
+  flex: 1;
+  min-height: 3rem;
+  background: none;
+  border: 0;
+  outline: 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+.v3 .dash-day {
+  margin-top: 1.25rem;
+}
+.v3 .dash-date {
+  font-size: clamp(2.1rem, 6vw, 3.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-weight: 750;
+}
+.v3 .dash-state {
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+  color: var(--text-muted);
+}
+.v3 .dash-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--st-off);
+  margin-right: 0.5rem;
+  vertical-align: 1px;
+}
+.v3 .dash-dot.is-open {
+  background: var(--st-on);
+  animation: v3-pulse 2.4s infinite;
+}
+@keyframes v3-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--st-on) 60%, transparent); }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v3 .dash-dot.is-open { animation: none; }
+}
+.v3 .dash-band {
+  position: relative;
+  margin-top: 2.4rem;
+}
+.v3 .dash-track {
+  position: relative;
+  height: 3.6rem;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--st-band);
+}
+.v3 .dash-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.v3 .dash-seg.is-kitchen { background: var(--kitchen); }
+.v3 .dash-seg.is-after { background: var(--after); }
+.v3 .dash-closed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 0.9rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.v3 .dash-now {
+  position: absolute;
+  top: -0.5rem;
+  height: calc(3.6rem + 0.5rem);
+  width: 2px;
+  background: var(--text);
+}
+.v3 .dash-now b {
+  position: absolute;
+  top: -1.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  background: var(--text);
+  color: var(--surface);
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.v3 .dash-hours {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.v3 .dash-ahead {
+  margin-top: 0.9rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.v3 .dash-pill {
+  border: 1px solid var(--surface-edge);
+  border-radius: 999px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.v3 .dash-pill b { color: var(--text); font-weight: 600; }
+.v3 .dash-pill.is-warn {
+  border-color: color-mix(in oklab, var(--st-last) 60%, transparent);
+  color: var(--text);
+}
+.v3 .dash-cols {
+  display: grid;
+  gap: 1.75rem;
+  margin-top: 1.75rem;
+}
+@media (min-width: 900px) {
+  .v3 .dash-cols { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+.v3 .dash-h {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.6rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.v3 .dash-h small { font-size: 0.875rem; font-weight: 500; color: var(--text-muted); }
+.v3 .dash-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.v3 .dash-tile {
+  position: relative;
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-edge);
+  border-radius: 18px;
+  padding: 1rem;
+  min-height: 8.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.v3 .dash-tile:hover { border-color: color-mix(in oklab, var(--accent) 50%, transparent); }
+.v3 .dash-ic { font-size: 1.6rem; line-height: 1; }
+.v3 .dash-name { display: block; font-size: 1.3rem; font-weight: 700; margin-top: 0.4rem; }
+.v3 .dash-meter {
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 0.6rem;
+  background: var(--st-band);
+}
+.v3 .dash-meter i { display: block; flex-basis: 0; }
+.v3 .dash-sub { display: block; font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.35rem; }
+.v3 .dash-badge {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  background: var(--color-green-pale);
+  color: var(--color-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.v3 .dash-small {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.v3 .dash-sm {
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-edge);
+  border-radius: 14px;
+  min-height: 3.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.v3 .dash-needs { display: grid; gap: 0.5rem; }
+.v3 .dash-need {
+  display: grid;
+  grid-template-columns: 6px 1fr auto;
+  gap: 0.9rem;
+  align-items: center;
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-edge);
+  border-radius: 14px;
+  padding: 0.75rem 0.75rem 0.75rem 0;
+  overflow: hidden;
+}
+.v3 .dash-need > i { align-self: stretch; border-radius: 0 4px 4px 0; }
+.v3 .dash-need.is-sold > i { background: var(--st-sold); }
+.v3 .dash-need.is-last > i { background: var(--st-last); }
+.v3 .dash-need.is-new > i { background: var(--color-green-pale); }
+.v3 .dash-need-t { font-weight: 650; }
+.v3 .dash-need-s { font-size: 0.875rem; color: var(--text-muted); }
+.v3 .dash-act {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+.v3 .v3-settings {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.25rem;
+  min-height: 3rem;
+  color: var(--text-muted);
+}
+.v3 .v3-home .card { border-radius: 14px; }
+
+/* Inner screens: page titles bigger, filter chips, floating Add */
+.v3 .page-title {
+  font-size: clamp(2rem, 5vw, 2.4rem);
+  letter-spacing: -0.02em;
+  font-weight: 750;
+}
+.v3 .v3-chips {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.v3 .v3-chips::-webkit-scrollbar { display: none; }
+.v3 .v3-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--surface-edge);
+  background: var(--surface-raised);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v3 .v3-chip small { font-weight: 500; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.v3 .v3-chip[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--surface);
+  border-color: var(--text);
+}
+.v3 .v3-jump {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.v3 .v3-jump button {
+  white-space: nowrap;
+  min-height: 2.25rem;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.v3 .v3-jump button[aria-pressed='true'] { color: var(--text); border-color: var(--accent); }
+.v3 .v3-sticky {
+  position: sticky;
+  top: 3.6rem;
+  z-index: 15;
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  padding: 0.6rem 0 0.5rem;
+  margin: 0 -1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.v3 .v3-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom) + 1rem);
+  z-index: 26;
+  min-height: 3.5rem;
+  padding: 0 1.25rem;
+  border-radius: 16px;
+  background: var(--color-green);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+.v3 .v3-list-end { height: 5rem; }
+
+/* List left, opened bottle or drink right, from iPad width (was 1280px in /v2). */
+@media (min-width: 900px) {
+  .v3 .two-pane {
+    max-width: 88rem;
+    padding-right: calc(min(42rem, 46vw) + 2rem);
+  }
+  .v3 .two-pane .open-pane {
+    position: fixed;
+    top: calc(3.6rem + 1rem);
+    right: max(1rem, calc((100vw - 88rem) / 2 + 1rem));
+    width: min(42rem, 46vw);
+    max-height: calc(100vh - 3.6rem - 2rem - var(--tabbar-h, 0px));
+    overflow-y: auto;
+    z-index: 20;
+    background: var(--surface-raised);
+    border: 1px solid var(--surface-edge);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+  }
+}
+
+/* Cards and rows a little softer */
+.v3 .card { border-radius: 16px; }
+
+/* Print: a small drawing of each paper */
+.v3 .print-sheet {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  margin: 0 auto;
+  padding: 10px;
+  background: #faf8f4;
+  border-radius: 5px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.22);
+}
+.v3 .print-sheet i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #d4cec2;
+}
+.v3 .print-sheet i.is-head {
+  height: 7px;
+  width: 50%;
+  background: #2f5d59;
+  margin-bottom: 3px;
+}
+
+/* The tab bar has Home below 1280px, so the extra Home button only shows on a wide screen. */
+@media (max-width: 1279px) {
+  .v3 .v3-back { display: none; }
+}
+@media (max-width: 639px) {
+  .v3 .dash-seg { font-size: 0.6875rem; padding: 0.45rem 0.4rem; }
+}

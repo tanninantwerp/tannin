@@ -340,3 +340,28 @@
     box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
   }
 }
+
+/* New / Old switch at the top (LookSwitch, 2026-12-23). */
+.v2 .look-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--surface-edge);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.v2 .look-switch > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+}
+.v2 .look-switch .look-on {
+  background: var(--text);
+  color: var(--surface);
+}
+.v2 .look-switch .look-off {
+  color: var(--text-muted);
+}
