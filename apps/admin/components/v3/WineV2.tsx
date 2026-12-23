@@ -141,6 +141,8 @@ export function WineV2() {
     if (st === 'last' || st === 'sold' || st === 'off' || st === 'all') setListFilter(st);
   }, []);
   const [sectionFilter, setSectionFilter] = useState<string>('all');
+  // All sections in one list (Sacha, 2026-12-23: the sideways row showed only about 3 on a phone).
+  const [pickingSection, setPickingSection] = useState(false);
   const [sections, setSections] = useState<Section[]>([]);
   const [editingSections, setEditingSections] = useState(false);
   const [newSection, setNewSection] = useState('');
@@ -767,13 +769,40 @@ export function WineV2() {
             </button>
           ))}
         </div>
-        <div className="v3-jump mt-1" role="group" aria-label="Section">
-          {[{ id: 'all', title: 'All sections' }, ...sections].map((x) => (
-            <button key={x.id} aria-pressed={sectionFilter === x.id} onClick={() => setSectionFilter(x.id)}>
-              {x.title}
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          className="v3-chip mt-2"
+          aria-expanded={pickingSection}
+          onClick={() => setPickingSection((v) => !v)}
+        >
+          Section: {sectionFilter === 'all' ? 'All sections' : sectionTitle(sectionFilter)} <span aria-hidden="true">▾</span>
+        </button>
+        {pickingSection && (
+          <div className="v3-picker" role="group" aria-label="Section">
+            {[{ id: 'all', title: 'All sections' }, ...sections].map((x) => {
+              const n =
+                x.id === 'all'
+                  ? wines.length
+                  : x.id === LAST_BOTTLES_SECTION
+                    ? wines.filter((w) => w.last_bottle && w.on_menu !== false).length
+                    : wines.filter((w) => ownSection(w) === x.id).length;
+              return (
+                <button
+                  key={x.id}
+                  type="button"
+                  aria-pressed={sectionFilter === x.id}
+                  onClick={() => {
+                    setSectionFilter(x.id);
+                    setPickingSection(false);
+                  }}
+                >
+                  <span>{x.title}</span>
+                  <small>{n}</small>
+                </button>
+              );
+            })}
+          </div>
+        )}
         {stock.size > 0 && (
           <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">Number under a dot: bottles in stock</p>
         )}
