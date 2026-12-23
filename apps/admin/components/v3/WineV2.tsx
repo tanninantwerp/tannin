@@ -13,7 +13,7 @@ import { applyLabel } from '@/lib/labelScan';
 import { SuggestNote } from '@/components/SuggestNote';
 import { dropIndex, dropVisible, moveVisible, orderOf, renumber } from '@/lib/wineOrder';
 import { LOW_STOCK, REASON_LABEL, stockError, useInventoryUser, when, type Movement } from '@/lib/stock';
-import { euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
+import { SectionJump, euro, Field, glassNote, grapeList, PageHead, parseEuro, priceInput, SavedTick, SaveToast, StatusChip, StatusDot, StatusSwitch, useSaved, type Status } from './ui';
 
 type Colour = 'sparkling' | 'white' | 'orange' | 'rose' | 'red' | 'sweet';
 
@@ -140,7 +140,7 @@ export function WineV2() {
     const st = new URLSearchParams(window.location.search).get('status');
     if (st === 'last' || st === 'sold' || st === 'off' || st === 'all') setListFilter(st);
   }, []);
-  const [sectionFilter, setSectionFilter] = useState<string>('all');
+  const [sectionFilter] = useState<string>('all');
   const [sections, setSections] = useState<Section[]>([]);
   const [editingSections, setEditingSections] = useState(false);
   const [newSection, setNewSection] = useState('');
@@ -767,17 +767,18 @@ export function WineV2() {
             </button>
           ))}
         </div>
-        <div className="v3-jump mt-1" role="group" aria-label="Section">
-          {[{ id: 'all', title: 'All sections' }, ...sections].map((x) => (
-            <button key={x.id} aria-pressed={sectionFilter === x.id} onClick={() => setSectionFilter(x.id)}>
-              {x.title}
-            </button>
-          ))}
-        </div>
         {stock.size > 0 && (
           <p className="mt-1 text-[length:var(--fs-label)] text-[var(--text-muted)]">Number under a dot: bottles in stock</p>
         )}
       </div>
+      {/* The same section row as Bar: tap a section to jump to it (Sacha, 2026-12-23). */}
+      {!needle && !editingSections && (
+        <SectionJump
+          sections={sections
+            .filter((x) => shown.some((w) => ownSection(w) === x.id))
+            .map((x) => ({ id: x.id, title: x.title }))}
+        />
+      )}
       <button onClick={() => openAdd()} className="v3-fab">
         + Add a wine
       </button>
@@ -978,7 +979,9 @@ export function WineV2() {
               return (
                 <Fragment key={wine.id}>
                   {sectionStarts && (
-                    <li className="flex items-center justify-between gap-3 bg-[color-mix(in_oklab,var(--text)_4%,transparent)] py-2 pl-4 pr-2">
+                    <li
+                      id={`sec-${ownSection(wine)}`}
+                      className="flex scroll-mt-56 items-center justify-between gap-3 bg-[color-mix(in_oklab,var(--text)_4%,transparent)] py-2 pl-4 pr-2">
                       <span className="block-title">{sectionTitle(ownSection(wine))}</span>
                       <button
                         type="button"
